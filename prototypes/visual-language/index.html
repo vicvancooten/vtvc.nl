@@ -1,6 +1,6 @@
 <!doctype html>
-<!-- PROTOTYPE, throwaway. Round 3, all built on "Name first" from round 2.
-     ?variant=G|H|I, ?view=page|phone|cv, ?theme=auto|light|dark, ?signals=live|quiet, ?track=1|2|3.
+<!-- PROTOTYPE, throwaway. Round 4: "Music sets the colour" from round 3, with an icon beside each Signal.
+     ?variant=J|K,  ?view=page|phone|cv, ?theme=auto|light|dark, ?signals=live|quiet, ?track=1..5 (4 and 5 are awkward covers).
      Tracks, bird values, email address and CV history are placeholders. -->
 <html lang="en">
 <head>
@@ -36,6 +36,9 @@ h1{font-weight:600;letter-spacing:-.04em;line-height:1}
 [data-track="1"]{--album:#1f6372;--art:radial-gradient(circle at 30% 28%,#f3d9a4 0 16%,transparent 16.4%),linear-gradient(168deg,#2b6777 0 46%,#17424f 46.3% 66%,#c8553d 66.3%)}
 [data-track="2"]{--album:#b02a5b;--art:radial-gradient(circle at 50% 112%,#ffd166 0 38%,#ef476f 38.4% 62%,#6a1b4d 62.4%)}
 [data-track="3"]{--album:#3350c4;--art:linear-gradient(90deg,#1d2b64 0 24%,#f2efe6 24.3% 34%,#3f5bd8 34.3% 62%,#f2efe6 62.3% 66%,#1d2b64 66.3%)}
+
+[data-track="4"]{--album:#ffe100;--art:radial-gradient(circle at 68% 34%,#111 0 20%,transparent 20.4%),#ffe100}
+[data-track="5"]{--album:#8a8a8a;--art:linear-gradient(135deg,#0a0a0a 0 50%,#f4f4f4 50.3%)}
 
 /* ---------- the record: --d is its size, --beat the length of one visible beat ---------- */
 .rec{position:relative;width:var(--d);height:var(--d);flex:none}
@@ -100,8 +103,12 @@ h1{font-weight:600;letter-spacing:-.04em;line-height:1}
 .H .bird>svg{width:44px;height:39px;fill:#d2542a;flex:none}
 
 /* ---------- I  The music sets the colour ---------- */
-[data-v=I]{--deep:light-dark(color-mix(in oklab,var(--album),#000 52%),color-mix(in oklab,var(--album),#fff 78%));
-  --bg:light-dark(color-mix(in oklab,var(--album),#fff 82%),color-mix(in oklab,var(--album),#000 74%));--ink:var(--deep);--soft:color-mix(in oklab,var(--deep),var(--bg) 24%);--line:color-mix(in oklab,var(--deep),var(--bg) 70%);transition:background .8s,color .8s}
+/* take only the hue from the cover; lightness is fixed and chroma capped, so any cover stays readable */
+[data-v=J],[data-v=K]{--deep:light-dark(oklch(from var(--album) .27 min(c,.085) h),oklch(from var(--album) .91 min(c,.05) h));
+  --bg:light-dark(oklch(from var(--album) .92 min(c,.04) h),oklch(from var(--album) .19 min(c,.045) h));
+  --mid:light-dark(oklch(from var(--album) .5 min(c,.16) h),oklch(from var(--album) .74 min(c,.13) h));
+  --soft:light-dark(oklch(from var(--album) .42 min(c,.06) h),oklch(from var(--album) .75 min(c,.05) h));
+  --ink:var(--deep);--line:color-mix(in oklab,var(--deep),var(--bg) 72%)}
 .I{min-height:var(--h);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;max-width:1180px;margin:auto;padding:32px;gap:80px;--d:min(268px,36vh)}
 .I h1{font-size:80px;margin-left:-.045em}
 .I .role{margin-top:14px}
@@ -112,12 +119,22 @@ h1{font-weight:600;letter-spacing:-.04em;line-height:1}
 .I .ring{border-color:var(--deep);inset:calc(var(--d)*-.5)}.sigt small,.sigt b{text-shadow:0 0 6px var(--bg),0 0 6px var(--bg)}
 .I .live .ring{animation-name:ring3}
 @keyframes ring3{0%{transform:scale(.5);opacity:.6}100%{transform:scale(1);opacity:0}}
-.I .bird{align-self:end}
+.sg{display:flex;gap:13px;align-items:center}
+.sg>svg{width:40px;height:36px;flex:none;fill:var(--mid);overflow:visible}
+.sg .sigt{line-height:1.3}.sg .sigt b,.sg .sigt span{display:block}
+.beating .sg>svg{animation:nod var(--beat) infinite;transform-origin:50% 100%}
+.I .duo .sigt{width:168px}
+.I .duo .sg{align-self:center}
+/* K: both Signals under the text, pictures alone on the right */
+.K{--d:min(290px,38vh)}
+.K .sigs{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:30px;padding-top:24px;border-top:1px solid var(--line);max-width:590px}
+.K .art{display:grid;gap:20px}.K .art img{width:var(--d);position:relative;z-index:1}
 
 @media(min-width:821px) and (max-height:700px){
   body{font-size:17px}.p p+p{margin-top:.6em}
   .G{padding-block:18px 20px;gap:10px}.top3 h1{font-size:60px}.top3 .p{margin:18px 0}.top3 .role{margin-top:8px}.top3>img{width:220px}.G .sigs{--d:84px;padding-top:18px}
   .I h1{font-size:64px}.I .p{margin:18px 0}
+  .K .sigs{margin-top:20px;padding-top:16px}
   .H .p{margin:22px 0}.H .bird{margin-top:22px;padding-top:18px}
 }
 @media(max-width:820px){
@@ -130,7 +147,8 @@ h1{font-weight:600;letter-spacing:-.04em;line-height:1}
   .G .sigs{grid-template-columns:auto 1fr;--d:92px;gap:22px 18px;padding-top:14px}.G .sigs .bird{grid-column:1/-1}
   .wire .b{width:19px;height:17px;margin-left:-9.5px}
   .H{--d:230px}.H .play{margin-top:46px;gap:40px;order:2}
-  .I{--d:128px}.I .duo{gap:26px 20px}
+  .J{--d:128px}.J .duo{gap:26px 16px}.sg{gap:10px}.sg>svg{width:32px;height:29px}
+  .K{--d:calc(50vw - 31px)}.K .art{order:-1;display:flex;gap:18px}.K .sigs{grid-template-columns:1fr;gap:20px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
 
@@ -152,10 +170,9 @@ h1{font-weight:600;letter-spacing:-.04em;line-height:1}
 .cvG .hd img{width:33mm;margin-bottom:0}
 .cvG .hd .c{margin-top:5mm;padding-bottom:1mm}
 .cvG .wire{margin-top:1mm}.cvG .wire .b{width:6.2mm;height:5.5mm;margin-left:-3mm}
-.cvG .bd{padding:10mm 18mm 0 56mm}
-.cvG h2{margin:9mm 0 4mm -38mm}
-.cvG .job{margin-top:4.6mm;position:relative}.cvG h2+.job{margin-top:0}
-.cvG .job .yr{position:absolute;left:-38mm;top:.25mm}
+.cvG .bd{padding:10mm 18mm 0 60mm}
+.cvG h2{color:var(--pine);margin:9mm 0 4mm -38mm}
+.cvG .job .yr{position:absolute;left:-42mm;top:.25mm}
 
 /* H: a line through the career, square photo in the corner */
 .cvH .hd{display:grid;grid-template-columns:1fr 64mm;height:64mm}
@@ -165,24 +182,23 @@ h1{font-weight:600;letter-spacing:-.04em;line-height:1}
 .cvH .bd{padding:10mm 22mm 0 18mm}
 .cvH .lead{max-width:150mm}
 .cvH h2{margin:9mm 0 5mm;color:var(--pine)}
-.cvH .job{position:relative;padding:0 0 5mm 8mm}
-.cvH .job::before{content:"";position:absolute;left:1.3mm;top:2.4mm;bottom:-2.4mm;width:.35mm;background:var(--pine)}
-.cvH .job.end::before{display:none}
-.cvH .job::after{content:"";position:absolute;left:0;top:1.3mm;width:3mm;height:3mm;border-radius:50%;background:#fff;border:.5mm solid var(--pine)}
-.cvH .job.now::after{background:var(--pine)}
-.cvH .job .yr::before{content:"  "}
+.a4 .job{position:relative;--x:0mm}
+.cvH .job,.cvI .job{padding:0 0 5mm 8mm;margin:0}
+.a4 .job::before{content:"";position:absolute;left:calc(var(--x) + 1.33mm);top:2.6mm;bottom:-2.6mm;width:.34mm;background:var(--pine)}
+.a4 .job::after{content:"";position:absolute;left:var(--x);top:1.2mm;width:3mm;height:3mm;border-radius:50%;background:#fff;border:.5mm solid var(--pine)}
+.a4 .job.now::after{background:var(--pine)}
+.a4 .job.end::before{display:none}
+.cvG .job{--x:-7mm;padding-bottom:5mm;margin:0}
 
 /* I: the rings from the page, still, around the photo */
-.cvI{--pine:#1f6372}
 .cvI .rings{position:absolute;right:20mm;top:18mm;width:40mm;height:40mm}
 .cvI .rings i{position:absolute;border-radius:50%;border:.28mm solid var(--pine)}
 .cvI .rings img{position:absolute;inset:0;width:100%;border-radius:50%}
-.cvI .hd{padding:20mm 0 0 20mm;height:86mm;position:relative}
+.cvI .hd{padding:20mm 0 0 20mm;height:91mm;position:relative}
 .cvI h1{font-size:49pt;line-height:.94;margin-left:-.045em;color:color-mix(in oklab,var(--pine),#000 45%)}
 .cvI .hd .c{margin-top:7mm}
 .cvI .bd{padding:0 28mm 0 20mm;position:relative}
 .cvI h2{margin:9mm 0 4mm;color:var(--pine)}
-.cvI .job{margin-top:4.6mm}.cvI h2+.job{margin-top:0}
 
 /* ---------- prototype bar (not part of the design, press H to hide) ---------- */
 .phones{min-height:var(--h);background:#cfd2d4;display:flex;flex-wrap:wrap;gap:36px;justify-content:center;padding:28px 16px}
@@ -206,12 +222,12 @@ const T={
      'Writing code got faster, so the bottlenecks moved. I go after them across the whole company, and push for ownership and quality in my team. Speed only matters when what you ship actually reaches your customers.'],
   skills:'Leadership, product thinking, agentic engineering, architecture, full\u2011stack development'
 };
-const TR={1:{t:'Slow Harbour',a:'The Night Ferries',al:'Tidewater',bpm:84},2:{t:'Paper Lanterns',a:'Odd Weather',al:'Festival of Small Things',bpm:122},3:{t:'Night Bus',a:'Field Notes',al:'Last Stop',bpm:174}};
-const NAMES={G:'On the wire',H:'Record as picture',I:'Music sets the colour'};
+const TR={1:{t:'Slow Harbour',a:'The Night Ferries',al:'Tidewater',bpm:84},2:{t:'Paper Lanterns',a:'Odd Weather',al:'Festival of Small Things',bpm:122},3:{t:'Night Bus',a:'Field Notes',al:'Last Stop',bpm:174},4:{t:'Lemon Year',a:'Bright Side Club',al:'Lemon Year',bpm:128,n:'yellow'},5:{t:'Half Light',a:'Mono',al:'Contrast',bpm:96,n:'grey'}};
+const NAMES={J:'Icons beside',K:'Icons below'};
 const SPECIES=14, BIRD='Robin';
 const q=new URLSearchParams(location.search);
-const S={variant:q.get('variant')||'G',view:q.get('view')||'page',theme:q.get('theme')||'auto',signals:q.get('signals')||'live',track:q.get('track')||'2'};
-if(!NAMES[S.variant])S.variant='G';
+const S={variant:q.get('variant')||'J',cv:q.get('cv')||'I',view:q.get('view')||'page',theme:q.get('theme')||'auto',signals:q.get('signals')||'live',track:q.get('track')||'2'};
+if(!NAMES[S.variant])S.variant='J';
 const bare=q.has('bare');document.documentElement.classList.toggle('bare',bare);
 let sound=false;
 
@@ -230,13 +246,14 @@ const sleeve=()=>`<div class="rec sleeve ${on()?'live':'quiet'}">${rings}<div cl
 const SPOTS=[4,7.2,9.6,21,33,35.6,38.4,47,58.5,61,73,82,84.8,93];
 const wire=(spots,sag=14,last=8)=>`<div class="wire ${on()?'beating':''}" role="img" aria-label="${spots.length} birds on a wire"><svg class="w" viewBox="0 0 100 16" preserveAspectRatio="none"><path d="M0 1Q50 ${1+sag*2} 100 1" fill="none" stroke="var(--ink)" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg>${spots.map((x,n)=>{const u=x/100,y=4*sag*u*(1-u),k=.82+((n*37)%10)/28;return `<span class="b ${n===last?'last':''}" style="left:${x}%;bottom:${(15-y-.6).toFixed(1)}px;--n:${n}"><i style="transform:scale(${(n*7)%3?k:-k},${k});transform-origin:50% 100%">${birdSvg}</i></span>`}).join('')}</div>`;
 
+const noteSvg='<svg viewBox="0 0 32 28" aria-hidden="true"><path d="M11 5.6 27 2v17.6a4.6 3.8-18 1 1-2.6-3.3V8.4L13.6 10.9v12.2a4.6 3.8-18 1 1-2.6-3.3Z"/></svg>';
+const sNow=()=>{const t=TR[S.track];return `<div class="sg now">${noteSvg}<p class="sigt"><small>${on()?'Now playing':'Album of the week'}</small><b>${on()?t.t:t.al}</b><span>${t.a}</span></p></div>`};
+const sBird=`<div class="sg">${birdSvg}<p class="sigt"><a href="https://birb.vtvc.nl"><small>Last bird heard at home</small><b>${BIRD}</b><span>${SPECIES} species today</span></a></p></div>`;
 const page={
-G:()=>`<div class="G"><div class="top3"><div><h1>${T.name}</h1>${role}${text()}${links}</div>${img}</div>
-  <div>${wire(SPOTS)}<div class="sigs">${sleeve()}${nowT()}<div class="bird">${birdT}</div></div></div></div>`,
-H:()=>`<div class="H"><div><div class="who">${img}<div><h1>${T.name}</h1>${role}</div></div>${text()}${links}<div class="bird">${birdSvg}${birdT}</div></div>
-  <div class="play">${rec()}${nowT()}</div></div>`,
-I:()=>`<div class="I"><div><h1>${T.name}</h1>${role}${text()}${links}</div>
-  <div class="duo">${img}<div class="bird">${birdT}</div>${rec()}${nowT()}</div></div>`
+J:()=>`<div class="I J ${on()?'beating':''}"><div><h1>${T.name}</h1>${role}${text()}${links}</div>
+  <div class="duo">${img}${sBird}${rec()}${sNow()}</div></div>`,
+K:()=>`<div class="I K ${on()?'beating':''}"><div><h1>${T.name}</h1>${role}${text()}${links}<div class="sigs">${sNow()}${sBird}</div></div>
+  <div class="art">${img}${rec()}</div></div>`
 };
 
 const F=['One line on what you were responsible for, and for whom.','One line on something that changed because of you, with a number to back it up.','One line on what you built yourself, and what it is still used for.'];
@@ -246,7 +263,7 @@ const contact='<p class="soft">hello@example.com, vtvc.nl, LinkedIn, GitHub</p>'
 const cv={
 G:()=>`<article class="a4 cvG"><div class="hd"><div><h1>${T.name}</h1><div class="c"><p>${T.role}, ${T.city}</p>${contact}</div></div>${img}</div>${wire([9,12.4,58],9,2)}<div class="bd">${body()}</div></article>`,
 H:()=>`<article class="a4 cvH"><div class="hd"><div><h1>${T.name}</h1><div class="c"><p>${T.role}, ${T.city}</p>${contact}</div></div>${img}</div><div class="bd">${body()}</div></article>`,
-I:()=>`<article class="a4 cvI"><div class="rings">${[1,2,3,4,5,6,7].map(n=>`<i style="inset:${-n*(5+n*.9)}mm;opacity:${(.72-n*.09).toFixed(2)}"></i>`).join('')}${img}</div><div class="hd"><h1>Vic<br>van Cooten</h1><div class="c"><p>${T.role}, ${T.city}</p>${contact}</div></div><div class="bd">${body()}</div></article>`
+I:()=>`<article class="a4 cvI"><div class="rings">${[1,2,3,4,5].map(n=>`<i style="inset:${-n*(3.6+n*.5)}mm;opacity:${(.8-n*.13).toFixed(2)}"></i>`).join('')}${img}</div><div class="hd"><h1>Vic<br>van Cooten</h1><div class="c"><p>${T.role}, ${T.city}</p>${contact}</div></div><div class="bd">${body()}</div></article>`
 };
 
 // synthetic beat, only to judge whether the movement fits music
@@ -270,12 +287,12 @@ function draw(){
   r.dataset.theme=S.theme;b.dataset.v=S.view==='page'?S.variant:'';b.dataset.track=S.track;
   // very fast tracks move on every second beat, otherwise it gets nervous
   b.style.setProperty('--beat',(bpm>150?120:60)/bpm+'s');
-  app.innerHTML=S.view==='cv'?`<div class="desk">${cv[S.variant]()}</div>`
+  app.innerHTML=S.view==='cv'?`<div class="desk">${cv[S.cv]()}</div>`
     :S.view==='phone'?`<div class="phones">${['light','dark'].map(t=>`<iframe title="${t} phone" src="${href({view:'page',theme:t})}&bare=1"></iframe>`).join('')}</div>`
     :page[S.variant]();
   const c=app.querySelector('[data-cv]');if(c)c.href=href({view:'cv'});
   const group=(k,vs,f=v=>v)=>vs.map(v=>`<button data-k="${k}" data-x="${v}" class="${S[k]===v?'on':''}">${f(v)}</button>`).join('');
-  bar.innerHTML=`<button data-step="-1" aria-label="Previous">←</button><b>${S.variant} ${NAMES[S.variant]}</b><button data-step="1" aria-label="Next">→</button><i></i>${group('view',['page','phone','cv'])}<i></i>${group('theme',['auto','light','dark'])}<i></i>${group('signals',['live','quiet'],v=>v==='live'?'playing':'quiet')}<i></i>${group('track',['1','2','3'],v=>TR[v].bpm+' bpm')}<button data-sound class="${sound?'on':''}">sound</button><output></output>`;
+  bar.innerHTML=`<button data-step="-1" aria-label="Previous">←</button><b>${S.variant} ${NAMES[S.variant]}</b><button data-step="1" aria-label="Next">→</button><i></i>${group('view',['page','phone','cv'])}<i></i>${group('theme',['auto','light','dark'])}<i></i>${group('signals',['live','quiet'],v=>v==='live'?'playing':'quiet')}<i></i>${group('track',['1','2','3','4','5'],v=>TR[v].n||TR[v].bpm+' bpm')}<button data-sound class="${sound?'on':''}">sound</button><output></output>`;
   history.replaceState(0,'',href({})+(bare?'&bare=1':''));fit();play();
 }
 const step=n=>{const k=Object.keys(NAMES);S.variant=k[(k.indexOf(S.variant)+n+k.length)%k.length];scrollTo(0,0);draw()};

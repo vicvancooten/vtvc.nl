@@ -1,8 +1,11 @@
 # Prototype: visual language (throwaway)
 
-Question: what should the website and the CV look like? Round 2: three clean directions, one page. Round 1 (Statement, Portrait, Card) is in commit ca8cbd5; all rejected as overdone.
+Question: what should the website and the CV look like?
 
-Run: `python3 -m http.server 4321 --directory prototypes/visual-language`, then open <http://localhost:4321/?variant=G>.
+Round 4: "Music sets the colour" with an icon beside each Signal. CV: header with rings around the photo, plus the timeline dots for experience.
+Earlier rounds: 1 is ca8cbd5 (too much), 2 is 8045d1e ("Name first" won), 3 is 4eeba32 (birds on a wire, record as picture, music sets the colour).
 
-Arrow keys switch direction, H hides the bar. The bar switches view, theme, playing or quiet, and tempo; "sound" plays a synthetic beat.
-Tracks, bird values, the email address and the CV history are placeholders.
+Run: `python3 -m http.server 4321 --directory prototypes/visual-language`, then open <http://localhost:4321/?variant=J>.
+
+Arrow keys switch direction, H hides the bar. "sound" plays a synthetic beat.
+Tracks, covers, bird values, the email address and the CV history are placeholders.
