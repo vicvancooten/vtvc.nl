@@ -218,7 +218,7 @@ h1{font-weight:600;letter-spacing:-.04em;line-height:1}
 {
 const T={
   name:'Vic van Cooten', role:'Software Lead at Valona Intelligence', city:'Utrecht',
-  p:['I lead 8 engineers building real production software with AI agents. I care about the product as much as the code, and still build a lot myself.',
+  p:['I lead an international team of 8 engineers building real production software with agentic engineering. I care about the product as much as the engineering, and still build a lot myself.',
      'Writing code got faster, so the bottlenecks moved. I go after them across the whole company, and push for ownership and quality in my team. Speed only matters when what you ship actually reaches your customers.'],
   skills:'Leadership, product thinking, agentic engineering, architecture, full\u2011stack development'
 };
@@ -258,7 +258,7 @@ K:()=>`<div class="I K ${on()?'beating':''}"><div><h1>${T.name}</h1>${role}${tex
 
 const F=['One line on what you were responsible for, and for whom.','One line on something that changed because of you, with a number to back it up.','One line on what you built yourself, and what it is still used for.'];
 const job=(t,y,l,c='')=>`<div class="job ${c}"><p><b>${t}</b> <span class="yr">${y}</span></p>${l.length?`<ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}</div>`;
-const body=()=>`<p class="lead">${T.p[0]} ${T.p[1]}</p><h2>Experience</h2>${job('Software Lead, Valona Intelligence','20XX to now',['Lead an international team of 8 engineers building production software with AI agents.','Go after bottlenecks across the whole company, not only in engineering.',F[1]],'now')}${job('Earlier role, company','20XX to 20XX',F)}${job('Earlier role, company','20XX to 20XX',F.slice(0,2),'end')}<h2>Skills</h2><p>${T.skills}</p><h2>Education</h2>${job('Degree, school','20XX to 20XX',[],'end')}`;
+const body=()=>`<p class="lead">${T.p[0]} ${T.p[1]}</p><h2>Experience</h2>${job('Software Lead, Valona Intelligence','20XX to now',['Lead an international team of 8 engineers building production software with agentic engineering.','Go after bottlenecks across the whole company, not only in engineering.',F[1]],'now')}${job('Earlier role, company','20XX to 20XX',F)}${job('Earlier role, company','20XX to 20XX',F.slice(0,2),'end')}<h2>Skills</h2><p>${T.skills}</p><h2>Education</h2>${job('Degree, school','20XX to 20XX',[],'end')}`;
 const contact='<p class="soft">hello@example.com, vtvc.nl, LinkedIn, GitHub</p>';
 const cv={
 G:()=>`<article class="a4 cvG"><div class="hd"><div><h1>${T.name}</h1><div class="c"><p>${T.role}, ${T.city}</p>${contact}</div></div>${img}</div>${wire([9,12.4,58],9,2)}<div class="bd">${body()}</div></article>`,

@@ -8,4 +8,5 @@ Earlier rounds: 1 is ca8cbd5 (too much), 2 is 8045d1e ("Name first" won), 3 is 4
 Run: `python3 -m http.server 4321 --directory prototypes/visual-language`, then open <http://localhost:4321/?variant=J>.
 
 Arrow keys switch direction, H hides the bar. "sound" plays a synthetic beat.
+Outcome: J for the page, the ring header with timeline for the CV.
 Tracks, covers, bird values, the email address and the CV history are placeholders.
