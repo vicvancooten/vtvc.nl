@@ -1,0 +1,144 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway. Question: what do people see of vtvc.nl outside the page itself?
+     Three share images (?variant=A|B|C), with switches for colour, favicon, title, description and CV link. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prototype</title>
+<link rel="icon" id="icon">
+<style>
+@font-face{font-family:Hanken;src:url(hanken.woff2);font-weight:100 900}
+*{box-sizing:border-box;margin:0;min-width:0}
+body{font:400 15px/1.5 Hanken,system-ui,sans-serif;background:#d9dbdd;color:#1b1b1d;-webkit-font-smoothing:antialiased;padding-bottom:150px}
+main{max-width:1040px;margin:auto;padding:28px 20px;display:grid;gap:34px}
+h2{font-size:13px;font-weight:600;color:#55585c;margin-bottom:10px}
+svg.card{display:block;width:100%;height:auto}
+.row{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.feed{width:552px;max-width:100%;background:#fff;border:1px solid #0002;border-radius:8px;overflow:hidden}
+.feed div{padding:10px 14px}.feed b{display:block;font-weight:600}.feed small{color:#666}
+.chat{width:330px;background:#fff;border-radius:14px;padding:8px}
+.chat .u{display:flex;gap:10px;background:#f0f1f3;border-radius:8px;overflow:hidden}
+.chat .u svg{width:88px;height:88px;flex:none}
+.chat .u div{padding:8px 8px 8px 0;font-size:13px;line-height:1.35}
+.chat .u b{display:block}
+.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.chat p{padding:6px 4px 0;font-size:13px;color:#2457c5}
+.tabs{display:flex;gap:2px;padding:8px 8px 0;border-radius:10px 10px 0 0;width:500px;max-width:100%}
+.tabs span{display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:8px 8px 0 0;font:400 12px/16px system-ui,sans-serif;white-space:nowrap;overflow:hidden;width:176px;flex:none}
+.tabs img{width:16px;height:16px;flex:none}
+.tabs.l{background:#dee1e6;color:#3c4043}.tabs.l span:first-child{background:#fff}
+.tabs.d{background:#202124;color:#bdc1c6}.tabs.d span:first-child{background:#35363a;color:#e8eaed}
+.tabs.many span{width:44px}
+.big{display:flex;gap:14px;padding:14px;border-radius:10px;align-items:center}
+.big img{width:96px;height:96px}
+.search{background:#fff;border-radius:10px;padding:18px 22px;width:640px;max-width:100%;font-family:arial,sans-serif}
+.search .site{display:flex;gap:10px;align-items:center;font-size:12px;line-height:1.35;color:#4d5156}
+.search .site i{width:28px;height:28px;border-radius:50%;background:#f1f3f4;display:grid;place-items:center}
+.search .site img{width:18px;height:18px}
+.search h3{font:400 20px/1.3 arial,sans-serif;color:#1a0dab;margin:6px 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.search p{font-size:14px;line-height:1.58;color:#4d5156}
+.note{color:#55585c;font-size:13px;margin-top:8px;max-width:640px}
+.file{background:#fff;border-radius:14px;padding:12px;width:330px;font-size:13px}
+.file u{color:#2457c5;text-decoration:none}
+#bar{position:fixed;left:50%;bottom:12px;translate:-50% 0;background:#111;color:#fff;border-radius:14px;padding:8px 10px;display:grid;gap:2px;font:500 12px/1 system-ui,sans-serif;width:max-content;max-width:calc(100vw - 16px);box-shadow:0 6px 30px #0006}
+#bar div{display:flex;gap:2px;align-items:center;flex-wrap:wrap}
+#bar em{font-style:normal;color:#ffffff80;width:76px}
+#bar button{font:inherit;color:#fff;background:none;border:0;border-radius:99px;padding:5px 9px;cursor:pointer}
+#bar button:hover{background:#fff2}#bar button.on{background:#fff;color:#111}
+.bare #bar{display:none}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav id="bar"></nav>
+<script>
+const NAME='Vic van Cooten', ROLE='Software Lead at Valona Intelligence';
+const VARIANTS={A:'Rings, like the CV',B:'Photo and record, like the page',C:'Words only, centred'};
+// fixed colours: bg, text, quiet text, accent (rings and record)
+const COLOURS={
+  green:{bg:'#2c5a48',ink:'#f4f8f5',soft:'#c3d8cd',acc:'#9fd0b9'},
+  pale:{bg:'oklch(.92 .04 166)',ink:'oklch(.27 .06 166)',soft:'oklch(.42 .055 166)',acc:'#2c5a48'},
+  night:{bg:'oklch(.19 .035 166)',ink:'oklch(.93 .025 166)',soft:'oklch(.75 .04 166)',acc:'oklch(.72 .09 166)'},
+  blue:{bg:'oklch(.34 .09 265)',ink:'oklch(.96 .015 265)',soft:'oklch(.82 .05 265)',acc:'oklch(.76 .1 265)'}};
+const TITLES={role:NAME+', Software Lead',full:NAME+' · '+ROLE,name:NAME};
+const DESCS={
+  facts:'Software Lead at Valona Intelligence in Utrecht. I lead an international team of 8 engineers building production software with agentic engineering.',
+  voice:'I lead an international team of 8 engineers building real production software with agentic engineering. I care about the product as much as the engineering.',
+  skills:'Software Lead at Valona Intelligence, Utrecht. Leadership, product thinking, agentic engineering, architecture and full-stack development.'};
+
+// ---------- favicons, 32×32. b = background, f = foreground ----------
+const ICONS={
+  record:(b,f)=>`<circle cx="16" cy="16" r="16" fill="${b}"/><circle cx="16" cy="16" r="6.5" fill="${f}"/><circle cx="16" cy="16" r="2" fill="${b}"/>`,
+  rings:(b,f)=>`<circle cx="16" cy="16" r="16" fill="${b}"/><circle cx="16" cy="16" r="10" fill="none" stroke="${f}" stroke-width="3"/><circle cx="16" cy="16" r="4" fill="${f}"/>`,
+  V:(b,f)=>`<rect width="32" height="32" rx="7" fill="${b}"/><path d="M5.5 7h6l4.5 12.5L20.500 7h6L19 26h-6Z" fill="${f}"/>`,
+  bird:(b,f)=>`<rect width="32" height="32" rx="7" fill="${b}"/><g transform="translate(3.2 4.8) scale(.8)" fill="${f}"><path fill-rule="evenodd" d="M31 9.3 27.7 7.5C26.7 4.2 23.5 2.5 20.3 3.3 17.3 4 15.7 6.3 14.2 9 12.2 12.4 8.4 15 1.2 18.4L.6 20.6C4.6 20.3 7.6 20.1 10 20.6 12.7 23.6 17.4 24.3 21.2 22.1 25.6 19.5 27.5 15.4 27.5 11.2ZM23.4 6.9a1 1 0 1 0 0 2 1 1 0 1 0 0-2Z"/><path d="M15.200 22.5h1.6V28h-1.6zM19 22.5h1.6V28H19z"/></g>`,
+  note:(b,f)=>`<rect width="32" height="32" rx="7" fill="${b}"/><g transform="translate(3.500 5) scale(.82)" fill="${f}"><path d="M11 5.6 27 2v17.6a4.6 3.8-18 1 1-2.6-3.3V8.4L13.6 10.9v12.2a4.6 3.8-18 1 1-2.6-3.3Z"/></g>`};
+const tone=c=>c==='blue'?['#2b4a86','#eef2fb','#a9c0ee','#14213d']:['#2c5a48','#eef6f1','#9fd0b9','#0f241b'];
+const icon=(name,dark)=>{const [b,f,db,df]=tone(S.colour),flip=dark&&S.tab==='adapts';
+  return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">${ICONS[name](flip?db:b,flip?df:f)}</svg>`)};
+
+// ---------- share images, 1200×630 ----------
+let uid=0;
+const t=(x,y,size,fill,text,weight=400,extra='')=>`<text x="${x}" y="${y}" font-size="${size}" font-weight="${weight}" fill="${fill}" ${extra}>${text}</text>`;
+const tight=size=>`letter-spacing="${-size*.035}"`;
+function photo(x,y,d,round){const id='c'+uid++;
+  return `<clipPath id="${id}"><rect x="${x}" y="${y}" width="${d}" height="${d}" rx="${round?d/2:10}"/></clipPath><image href="photo-square.jpg" x="${x}" y="${y}" width="${d}" height="${d}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})"/>`}
+const rings=(cx,cy,r,c,n=5,gap=30)=>Array.from({length:n},(_,i)=>`<circle cx="${cx}" cy="${cy}" r="${r+(i+1)*(gap+i*5)}" fill="none" stroke="${c}" stroke-width="2.5" opacity="${(.75-i*(.6/n)).toFixed(2)}"/>`).join('');
+const CARDS={
+  A:(c,cv)=>`${rings(890,315,170,c.acc)}${photo(720,145,340,true)}
+    ${t(80,278,118,c.ink,'Vic',600,tight(118))}${t(80,392,118,c.ink,'van Cooten',600,tight(118))}
+    ${t(84,470,34,c.soft,cv?'Curriculum vitae':ROLE)}${t(84,560,28,c.soft,cv?'vtvc.nl/cv':'vtvc.nl',500)}`,
+  B:(c,cv)=>`${rings(900,455,130,c.acc,4,14)}${photo(770,45,260,false)}
+    <circle cx="900" cy="455" r="130" fill="${c.acc}"/>${[112,94,76].map(r=>`<circle cx="900" cy="455" r="${r}" fill="none" stroke="${c.bg}" stroke-width="2" opacity=".35"/>`).join('')}<circle cx="900" cy="455" r="20" fill="${c.bg}"/>
+    ${t(90,300,92,c.ink,NAME,600,tight(92))}
+    ${t(93,362,32,c.soft,ROLE)}${t(93,408,32,c.soft,cv?'Curriculum vitae':'Utrecht')}${t(93,560,28,c.soft,cv?'vtvc.nl/cv':'vtvc.nl',500)}`,
+  C:(c,cv)=>{const m='text-anchor="middle"';return `${rings(600,315,300,c.acc,6,26)}
+    ${t(600,265,148,c.ink,'Vic van',600,m+' '+tight(148))}${t(600,400,148,c.ink,'Cooten',600,m+' '+tight(148))}
+    ${t(600,490,34,c.soft,cv?'Curriculum vitae':ROLE,400,m)}${t(600,560,28,c.soft,cv?'vtvc.nl/cv':'vtvc.nl',500,m)}`}};
+const card=(cv=false,square=false)=>{const c=COLOURS[S.colour];
+  return `<svg class="card" viewBox="0 0 1200 630" ${square?'preserveAspectRatio="xMidYMid slice"':''} font-family="Hanken" role="img" aria-label="Share image"><rect width="1200" height="630" fill="${c.bg}"/>${CARDS[S.variant](c,cv)}</svg>`};
+
+// ---------- page ----------
+const q=new URLSearchParams(location.search);
+const S={variant:q.get('variant')||'A',colour:q.get('colour')||'green',icon:q.get('icon')||'record',tab:q.get('tab')||'adapts',title:q.get('title')||'role',desc:q.get('desc')||'facts',cv:q.get('cv')||'pdf'};
+document.documentElement.classList.toggle('bare',q.has('bare'));
+const app=document.getElementById('app'),bar=document.getElementById('bar');
+const feed=(cv,title)=>`<div class="feed">${card(cv)}<div><b>${title}</b><small>vtvc.nl</small></div></div>`;
+const chat=(cv,title,desc,url)=>`<div class="chat"><div class="u">${card(cv,true)}<div><b class="clamp">${title}</b><span class="clamp">${desc}</span></div></div><p>${url}</p></div>`;
+const result=(title,url,desc)=>`<div class="search"><div class="site"><i><img src="${icon(S.icon,false)}" alt=""></i><div>${NAME}<br>${url}</div></div><h3>${title}</h3><p class="clamp">${desc}</p></div>`;
+const tabs=(dark,title,many)=>{const i=`<img src="${icon(S.icon,dark)}" alt="">`;
+  return `<div class="tabs ${dark?'d':'l'} ${many?'many':''}"><span>${i}${many?'':title}</span>${many?Array(7).fill(`<span>${i}</span>`).join(''):`<span>Inbox</span>`}</div>`};
+
+function draw(){
+  uid=0;
+  const title=TITLES[S.title],desc=DESCS[S.desc];
+  const cvTitle=NAME+', CV';
+  document.title=title;document.getElementById('icon').href=icon(S.icon,matchMedia('(prefers-color-scheme:dark)').matches);
+  app.innerHTML=`
+  <section><h2>Share image, full size (1200×630)</h2>${card()}</section>
+  <section><h2>Pasted in a feed, and in a chat that crops to a square</h2><div class="row">${feed(false,title)}${chat(false,title,desc,'https://vtvc.nl')}</div></section>
+  <section><h2>Browser tab, real size (this tab shows it too)</h2><div class="row">${[false,true].map(d=>`<div>${tabs(d,title)}<div style="height:8px"></div>${tabs(d,title,true)}</div>`).join('')}</div>
+    <h2 style="margin-top:18px">All five, enlarged and at 16 pixels</h2><div class="row">${[false,true].map(d=>`<div class="big" style="background:${d?'#35363a':'#fff'}">${Object.keys(ICONS).map(n=>`<div style="display:grid;gap:10px;justify-items:center;color:${d?'#e8eaed':'#333'};font-weight:${n===S.icon?700:400};text-decoration:${n===S.icon?'underline':'none'}"><img src="${icon(n,d)}" alt="${n}" style="width:64px;height:64px"><img src="${icon(n,d)}" alt="" style="width:16px;height:16px"><small>${n}</small></div>`).join('')}</div>`).join('')}</div></section>
+  <section><h2>Search result</h2>${result(title,'https://vtvc.nl',desc)}<p class="note">Title ${title.length} characters, description ${desc.length}. A search engine may cut or rewrite either; about 60 and 155 usually survive.</p></section>
+  <section><h2>The CV link</h2>${S.cv==='pdf'
+    ?`<div class="row"><div class="file"><u>https://vtvc.nl/vic-van-cooten-cv.pdf</u></div>${result('[PDF] '+cvTitle,'https://vtvc.nl › vic-van-cooten-cv.pdf','Software Lead at Valona Intelligence, Utrecht. I lead an international team of 8 engineers building real production software with agentic engineering…')}</div>
+      <p class="note">“Read my CV” opens the PDF itself. A pasted link normally shows no image or description, only the address. The title and file name are all we set.</p>`
+    :`<div class="row">${feed(true,cvTitle)}${chat(true,cvTitle,'The CV of '+NAME+', '+ROLE+'.','https://vtvc.nl/cv')}</div>
+      <p class="note">“Read my CV” opens a web page at /cv that shows the CV and offers the PDF. That page gets this preview. It is one more page to keep good on a phone.</p>`}</section>`;
+  const row=(k,label,keys,f=v=>v)=>`<div><em>${label}</em>${keys.map(v=>`<button data-k="${k}" data-x="${v}" class="${S[k]===v?'on':''}">${f(v)}</button>`).join('')}</div>`;
+  bar.innerHTML=row('variant','image ← →',Object.keys(VARIANTS),v=>v+' '+VARIANTS[v])
+    +row('colour','colour',Object.keys(COLOURS))+row('icon','favicon',Object.keys(ICONS))
+    +row('tab','dark tabs',['adapts','same'],v=>v==='same'?'same colours':'colours swap')
+    +row('title','title',Object.keys(TITLES),v=>({role:'name, role',full:'name · role at company',name:'name only'})[v])
+    +row('desc','description',Object.keys(DESCS))+row('cv','CV link',['pdf','page'],v=>v==='pdf'?'the PDF itself':'a page with its own preview');
+  history.replaceState(0,'','?'+new URLSearchParams(S)+(q.has('bare')?'&bare':''));
+}
+bar.onclick=e=>{const b=e.target.closest('button');if(b){S[b.dataset.k]=b.dataset.x;draw()}};
+addEventListener('keydown',e=>{const k=Object.keys(VARIANTS),n=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;
+  if(n){e.preventDefault();S.variant=k[(k.indexOf(S.variant)+n+k.length)%k.length];draw()}
+  if(e.key==='h')document.documentElement.classList.toggle('bare')});
+draw();
+</script>
+</body>
+</html>
