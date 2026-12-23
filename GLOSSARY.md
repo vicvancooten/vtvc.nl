@@ -8,6 +8,10 @@ Vic's personal website and CV: a short professional first impression, made livel
 One small live thing on the page, showing something that is happening now or happened recently.
 _Avoid_: Tile, widget, KPI, integration
 
+**Record**:
+The music Signal as a whole. It shows the now playing, or otherwise the album or track of the week.
+_Avoid_: Player, widget, turntable
+
 **Album of the week**:
 The album Vic spent the most time listening to over the last seven days, counting only albums with at least three different tracks played. Never picked by hand. Shown when there is no now playing; after seven days without music, the previous choice stays.
 _Avoid_: Favourite album, top album
