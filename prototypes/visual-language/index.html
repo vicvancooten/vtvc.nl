@@ -1,0 +1,254 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway. Three visual directions for the vtvc.nl page and CV header,
+     switchable via ?variant=A|B|C, ?view=page|phone|cv, ?theme=auto|light|dark, ?signals=live|quiet.
+     Signal values, email address and CV history are placeholders. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prototype: vtvc.nl visual language</title>
+<style>
+@font-face{font-family:Schibsted;src:url(fonts/schibsted.woff2);font-weight:400 900}
+@font-face{font-family:Newsreader;src:url(fonts/newsreader.woff2);font-weight:200 800}
+@font-face{font-family:Newsreader;src:url(fonts/newsreader-italic.woff2);font-weight:200 800;font-style:italic}
+@font-face{font-family:Alegreya Sans;src:url(fonts/alegreya-sans-400.woff2);font-weight:400}
+@font-face{font-family:Alegreya Sans;src:url(fonts/alegreya-sans-500.woff2);font-weight:500}
+@font-face{font-family:Alegreya Sans;src:url(fonts/alegreya-sans-700.woff2);font-weight:700}
+@font-face{font-family:Alegreya Sans;src:url(fonts/alegreya-sans-800.woff2);font-weight:800}
+
+:root{color-scheme:light dark}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;margin:0}
+body{background:var(--bg);color:var(--ink);text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-underline-offset:.18em;text-decoration-thickness:.07em}
+a:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+img{display:block;max-width:100%}
+h1,h2,p{font:inherit}
+
+/* placeholder record, shaped later in its own ticket */
+.rec{flex:none;aspect-ratio:1;border-radius:50%;position:relative;
+  background:radial-gradient(circle at 30% 28%,#f3d9a4 0 16%,transparent 16.5%),linear-gradient(168deg,#2b6777 0 46%,#17424f 46.5% 66%,#c8553d 66.5%)}
+.rec::after{content:"";position:absolute;inset:44%;border-radius:50%;background:var(--hole,var(--bg))}
+.rec.on{animation:spin 6s linear infinite}
+.rec.still{border-radius:0}.rec.still::after{display:none}
+@keyframes spin{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.rec.on{animation:none}}
+
+/* ---------- A  Statement: the sentence is the page ---------- */
+[data-v=A]{--bg:light-dark(#fff,#0c0c0d);--ink:light-dark(#0c0c0d,#f4f4f2);--soft:light-dark(#5e5e62,#a2a2a6);--acc:light-dark(#1d3fff,#93a5ff);
+  font:400 17px/1.5 Schibsted,system-ui,sans-serif}
+.A{min-height:100svh;padding:clamp(20px,3.6vh,40px) clamp(20px,3.4vw,56px);display:grid;grid-template-rows:auto 1fr auto;gap:clamp(24px,4vh,48px)}
+.A header{display:flex;justify-content:space-between;gap:24px}
+.A header b{font-weight:700;display:block}
+.A header span{color:var(--soft)}
+.A nav{display:flex;gap:22px}
+.A .say{align-self:center;font-weight:750;font-size:min(7.5vw,15.2vh);line-height:.98;letter-spacing:-.042em;text-wrap:balance}
+.A .foot{display:grid;grid-template-columns:auto minmax(0,1.5fr) minmax(0,1fr);gap:clamp(24px,3.4vw,56px);align-items:end}
+.A .foot>img{width:clamp(120px,21vh,190px);aspect-ratio:1;object-fit:cover}
+.A .foot p{max-width:62ch}
+.A .skills{color:var(--soft);margin-top:.7em}
+.A .act{display:flex;gap:26px;margin-top:1.1em;font-weight:700}
+.A .act a{color:var(--acc)}
+.A .sig{list-style:none;padding:0;display:grid;gap:10px;justify-self:end}
+.A .sig li{display:grid;grid-template-columns:64px 1fr;gap:16px;align-items:center;line-height:1.3}
+.A .sig .rec{width:64px}
+.A .sig small{display:block;font-size:14px;color:var(--soft)}
+@media(max-width:820px){
+  .A{gap:30px;font-size:17px}
+  .A header nav{display:none}
+  .A .say{font-size:13.2vw;align-self:start;line-height:1}
+  .A .foot{grid-template-columns:1fr;align-items:start;gap:28px}
+  .A .foot>img{width:104px;order:-1}
+  .A .sig{justify-self:start}
+  .A .act{flex-wrap:wrap;gap:12px 18px}.A .act .only-s a{color:var(--soft);font-weight:400}
+}
+@media(min-width:821px){.A .only-s{display:none}}
+
+@media(min-width:821px) and (max-height:700px){.A{gap:18px;font-size:16px}.A .say{font-size:min(7.5vw,14vh)}.A .foot>img{width:112px}}
+
+/* ---------- B  Portrait: the photo carries it ---------- */
+[data-v=B]{--bg:light-dark(#fafbf9,#0f1512);--ink:light-dark(#19211c,#e9ede8);--soft:light-dark(#59645d,#9fada4);--deep:light-dark(#1b2a22,#1a2620);--pale:#e6ece6;
+  font:400 20px/1.5 Newsreader,Georgia,serif;font-optical-sizing:auto}
+.B{min-height:100svh;display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr)}
+.B .txt{padding:clamp(24px,5vh,56px) clamp(28px,5.4vw,96px);display:flex;flex-direction:column;justify-content:space-between;gap:28px}
+.B .who b{font-weight:600}
+.B .who span{color:var(--soft)}
+.B .say{font-size:min(4.5vw,8.6vh);line-height:1.06;letter-spacing:-.022em;font-weight:400;text-wrap:balance;max-width:15em}
+.B .main p{max-width:35em;margin-top:1.1em}
+.B .main .skills{font-style:italic;color:var(--soft);margin-top:.8em}
+.B .act{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:baseline}
+.B .act a:nth-child(-n+2){font-weight:600}
+.B .act a:nth-child(n+3){color:var(--soft)}
+.B .side{display:grid;grid-template-rows:minmax(0,1fr) auto;height:100svh;position:sticky;top:0;background:var(--deep);color:var(--pale)}
+.B .side img{width:100%;height:100%;object-fit:cover;object-position:54% 22%}
+.B .sig{list-style:none;padding:18px 28px;display:flex;flex-wrap:wrap;gap:10px 36px;align-items:start;font-size:17px;line-height:1.25;--hole:var(--deep)}
+.B .sig li{display:flex;gap:14px;align-items:center}
+.B .sig .rec{width:62px}.B .sig em{display:block;font-style:normal}.B .sig em+em{opacity:.78}
+.B .sig small{display:block;font-size:14.5px;font-style:italic;opacity:.78}
+@media(max-width:820px){
+  .B{display:flex;flex-direction:column;font-size:19px}
+  .B .side{display:contents}
+  .B .side img{order:-1;height:44svh;object-position:54% 14%}
+  .B .txt{order:0;padding:26px 22px 30px}
+  .B .say{font-size:9.6vw}.B .act{gap:10px 18px}
+  .B .sig{order:1;background:var(--deep);color:var(--pale);padding:22px}
+}
+
+@media(min-width:821px) and (max-height:700px){.B{font-size:17.5px}.B .say{font-size:min(4.5vw,8vh)}.B .txt{gap:16px;padding-block:22px}}
+
+/* ---------- C  Card: one ink, one size, one coloured sheet ---------- */
+[data-v=C]{--bg:light-dark(#f2b56f,#20120a);--ink:light-dark(#29140a,#f2b56f);--soft:light-dark(#29140abf,#f2b56fb8);--field:#f2b56f;
+  font:400 23px/1.34 "Alegreya Sans",Candara,sans-serif}
+.C{min-height:100svh;padding:clamp(24px,5vh,60px) clamp(22px,4.6vw,80px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(28px,5vw,90px);align-content:center;align-items:start;max-width:1500px;margin:auto}
+.C .say,.C h1{font-weight:800}
+.C dl{display:grid;grid-template-columns:6.4em minmax(0,31em);gap:clamp(12px,2.3vh,24px) 1.4em}
+.C dt{color:var(--soft)}
+.C dd{margin:0}
+.C .ph{background:var(--field);width:min(30vw,52vh,440px)}
+.C .ph img{width:100%;aspect-ratio:1;object-fit:cover;filter:grayscale(1) contrast(1.12) brightness(1.18);mix-blend-mode:multiply}
+.C .side{display:grid;gap:20px}
+.C .rec{display:inline-block;width:1.5em;vertical-align:-.42em;margin-right:.35em}
+.C .links{display:flex;flex-wrap:wrap;gap:4px 1em}.C .links a{font-weight:700;white-space:nowrap}
+.C .links a:nth-child(n+3){font-weight:400}
+@media(max-width:820px){
+  .C{grid-template-columns:1fr;font-size:20px;align-content:start;gap:24px}
+  .C .side{order:-1}.C .ph{width:46vw}
+  .C dl{grid-template-columns:1fr;gap:0}
+  .C dd{margin-bottom:16px}
+}
+
+/* ---------- CV headers on A4 ---------- */
+.desk{min-height:100svh;background:#cfd2d4;padding:32px 16px 110px;overflow-x:auto}
+.a4{color-scheme:light;width:210mm;height:297mm;margin:auto;background:#fff;color:var(--ink);overflow:hidden;box-shadow:0 2px 20px #0003;position:relative}
+.a4 .ghost i{display:block;height:7px;background:currentColor;opacity:.13;margin-top:9px}
+.a4 .ghost i:last-child{width:62%}
+.cvA{padding:16mm 17mm;font-size:10.5pt;line-height:1.45}
+.cvA .top{display:grid;grid-template-columns:1fr 30mm;gap:10mm;align-items:end}
+.cvA h1{font-size:46pt;font-weight:750;letter-spacing:-.045em;line-height:.92}
+.cvA .meta{margin-top:5mm;color:var(--soft)} .cvA .meta b{color:var(--ink)}
+.cvA .intro{font-size:14.5pt;font-weight:600;line-height:1.28;letter-spacing:-.012em;margin:11mm 0 10mm;max-width:155mm}
+.cvA h2{font-weight:750;font-size:14.5pt;letter-spacing:-.02em;margin:8mm 0 3mm}
+.cvA .role{display:flex;justify-content:space-between;font-weight:700}
+.cvA .role+p{max-width:150mm}.cvA .role span,.cvA .role+p{font-weight:400}
+.cvB{font-size:11.5pt;line-height:1.42}
+.cvB .top{display:grid;grid-template-columns:1fr 62mm;height:78mm;background:#1b2a22;color:#e6ece6}
+.cvB .top div{padding:14mm 12mm 11mm 20mm;display:flex;flex-direction:column;justify-content:space-between}
+.cvB .top img{width:62mm;height:78mm;object-fit:cover;object-position:52% 14%}
+.cvB h1{font-size:35pt;line-height:1;letter-spacing:-.02em}
+.cvB .body{padding:11mm 20mm}
+.cvB .intro{font-size:15pt;line-height:1.35}
+.cvB h2{font-size:17pt;margin:8mm 0 3mm}
+.cvB .role{display:flex;justify-content:space-between;font-weight:600}.cvB .role span{font-weight:400;font-style:italic}
+.cvC{font-size:12.5pt;line-height:1.36;--ink:#29140a;--soft:#29140abf}
+.cvC .top{background:var(--field);padding:16mm 18mm 13mm;display:flex;justify-content:space-between;gap:10mm}
+.cvC .top .ph{width:40mm;flex:none}
+.cvC .top img{aspect-ratio:1;width:100%;filter:grayscale(1) contrast(1.12) brightness(1.18);mix-blend-mode:multiply}
+.cvC h1,.cvC .role{font-weight:800}
+.cvC .role span{font-weight:400}
+.cvC .body{padding:11mm 18mm;display:grid;gap:7mm}
+.cvC section{display:grid;grid-template-columns:28mm 1fr;gap:6mm}
+.cvC h2{color:var(--soft)}
+
+/* ---------- phone frame + prototype bar (not part of the design) ---------- */
+.phones{min-height:100svh;background:#cfd2d4;display:flex;flex-wrap:wrap;gap:36px;justify-content:center;padding:28px 16px 110px}
+.phones iframe{width:390px;height:760px;border:0;border-radius:26px;box-shadow:0 4px 30px #0004;background:#fff}
+#bar{position:fixed;z-index:9;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:4px;align-items:center;background:#111;color:#fff;border-radius:99px;padding:6px 10px;font:500 13px/1 system-ui,sans-serif;box-shadow:0 4px 18px #0006;white-space:nowrap;border:1px solid #fff4;max-width:98vw;overflow-x:auto}
+#bar button{font:inherit;color:#fff;background:none;border:0;border-radius:99px;padding:9px 11px;cursor:pointer}
+#bar button:hover{background:#fff2}#bar button.on{background:#fff;color:#111}
+#bar b{min-width:92px;text-align:center}#bar i{width:1px;height:18px;background:#fff4;margin:0 4px}
+#bar output{color:#ffffffb0;padding:0 8px}
+@media print{#bar{display:none}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+{
+const T={
+  name:'Vic van Cooten', role:'Software Lead at Valona Intelligence', city:'Utrecht',
+  say:'Speed only matters when what you ship actually reaches your customers.',
+  p:'True before AI, truer now. I lead 8 engineers building real production software with AI agents. I care about the product as much as the code. Writing code got faster, so the bottlenecks moved. I go after them across the whole company, push for ownership and quality in my team, and still build a lot myself.',
+  skills:'Leadership, product thinking, agentic engineering, architecture, full\u2011stack development'
+};
+const NAMES={A:'Statement',B:'Portrait',C:'Card'};
+const q=new URLSearchParams(location.search);
+const S={variant:q.get('variant')||'A',view:q.get('view')||'page',theme:q.get('theme')||'auto',signals:q.get('signals')||'live'};
+const bare=q.has('bare');
+const L={cv:'<a href="?variant=X&view=cv" data-cv>Read my CV</a>',mail:'<a href="mailto:hello@example.com">Email me</a>',li:'<a href="#">LinkedIn</a>',gh:'<a href="https://github.com/vicvancooten">GitHub</a>'};
+const sig=()=>S.signals==='live'
+  ?{rec:'on',rl:'Now playing',rt:'Slow Harbour, The Night Ferries',bl:'Birds today',bt:'7 species, last a robin',beer:'A saison, this week'}
+  :{rec:'still',rl:'Album of the week',rt:'Tidewater, The Night Ferries',bl:'Birds today',bt:'None yet',beer:''};
+
+const page={
+A(){const s=sig();return `<div class="A">
+  <header><p><b>${T.name}</b><span>${T.role}, ${T.city}</span></p><nav>${L.li}${L.gh}</nav></header>
+  <h1 class="say">${T.say}</h1>
+  <div class="foot"><img src="photo-square.jpg" alt="Portrait of ${T.name}">
+    <div><p>${T.p}</p><p class="skills">${T.skills}</p><p class="act">${L.cv}${L.mail}<span class="only-s">${L.li}</span><span class="only-s">${L.gh}</span></p></div>
+    <ul class="sig"><li><span class="rec ${s.rec}"></span><span><small>${s.rl}</small>${s.rt}</span></li>
+      <li><span></span><span><small>${s.bl}</small>${s.bt}</span></li>
+      ${s.beer?`<li><span></span><span><small>Last beer</small>${s.beer}</span></li>`:''}</ul></div></div>`},
+B(){const s=sig();return `<div class="B">
+  <div class="txt"><p class="who"><b>${T.name}</b><br><span>${T.role}, ${T.city}</span></p>
+    <div class="main"><h1 class="say">${T.say}</h1><p>${T.p}</p><p class="skills">${T.skills}</p></div>
+    <p class="act">${L.cv}${L.mail}${L.li}${L.gh}</p></div>
+  <div class="side"><img src="photo-tall.jpg" alt="Portrait of ${T.name}">
+    <ul class="sig"><li><span class="rec ${s.rec}"></span><span><small>${s.rl}</small>${s.rt.split(', ').map(x=>`<em>${x}</em>`).join('')}</span></li>
+      <li><span><small>${s.bl}</small>${s.bt}</span></li>
+      ${s.beer?`<li><span><small>Last beer</small>${s.beer}</span></li>`:''}</ul></div></div>`},
+C(){const s=sig();return `<div class="C"><dl>
+    <dt>Name</dt><dd><h1>${T.name}</h1></dd>
+    <dt>Work</dt><dd>${T.role}, ${T.city}</dd>
+    <dt>Belief</dt><dd><p class="say">${T.say}</p>${T.p}</dd>
+    <dt>Practice</dt><dd>${T.skills}</dd>
+    <dt>${s.rl}</dt><dd><span class="rec ${s.rec}"></span>${s.rt}</dd>
+    <dt>${s.bl}</dt><dd>${s.bt}</dd>
+    ${s.beer?`<dt>Last beer</dt><dd>${s.beer}</dd>`:''}
+    <dt>More</dt><dd class="links">${L.cv}${L.mail}${L.li}${L.gh}</dd></dl>
+  <div class="side"><div class="ph"><img src="photo-square.jpg" alt="Portrait of ${T.name}"></div></div></div>`}
+};
+
+const now='I lead an international team of 8 engineers building production software with AI agents, and go after bottlenecks across the whole company.';
+const ghost=n=>`<div class="ghost">${'<i></i>'.repeat(n)}</div>`;
+const contact='hello@example.com, vtvc.nl, LinkedIn, GitHub';
+const cv={
+A:()=>`<article class="a4 cvA"><div class="top"><div><h1>Vic<br>van Cooten</h1><p class="meta"><b>${T.role}</b><br>${T.city}, ${contact}</p></div><img src="photo-square.jpg" alt=""></div>
+  <p class="intro">${T.say} ${T.p.slice(0,T.p.indexOf(' Writing'))}</p>
+  <h2>Experience</h2><p class="role">Software Lead, Valona Intelligence <span>Start year to now</span></p><p>${now}</p>${ghost(4)}<br><p class="role">Earlier role <span>Years</span></p>${ghost(4)}
+  <h2>Skills</h2><p>${T.skills}</p>${ghost(2)}<h2>Education</h2>${ghost(2)}</article>`,
+B:()=>`<article class="a4 cvB"><div class="top"><div><h1>${T.name}</h1><p>${T.role}<br>${T.city}<br>${contact}</p></div><img src="photo-tall.jpg" alt=""></div>
+  <div class="body"><p class="intro">${T.say} ${T.p.slice(0,T.p.indexOf(' Writing'))}</p>
+  <h2>Experience</h2><p class="role">Software Lead, Valona Intelligence <span>Start year to now</span></p><p>${now}</p>${ghost(4)}<br><p class="role">Earlier role <span>Years</span></p>${ghost(4)}
+  <h2>Skills</h2><p>${T.skills}</p>${ghost(2)}<h2>Education</h2>${ghost(2)}</div></article>`,
+C:()=>`<article class="a4 cvC"><div class="top"><div><h1>${T.name}</h1><p>${T.role}<br>${T.city}<br>${contact}</p></div><div class="ph"><img src="photo-square.jpg" alt=""></div></div>
+  <div class="body"><section><h2>Belief</h2><p>${T.say} ${T.p.slice(0,T.p.indexOf(' Writing'))}</p></section>
+  <section><h2>Now</h2><div><p class="role">Software Lead, Valona Intelligence <span>since start year</span></p><p>${now}</p>${ghost(4)}</div></section>
+  <section><h2>Before</h2><div><p class="role">Earlier role <span>years</span></p>${ghost(5)}</div></section>
+  <section><h2>Practice</h2><div><p>${T.skills}</p>${ghost(2)}</div></section><section><h2>Education</h2>${ghost(2)}</section></div></article>`
+};
+
+const app=document.getElementById('app'), bar=document.createElement('nav');
+bar.id='bar'; if(!bare)document.body.append(bar);
+const href=o=>'?'+new URLSearchParams({...S,...o});
+function fit(){const o=bar.querySelector('output');if(!o)return;const d=document.documentElement;
+  const over=d.scrollHeight-innerHeight;o.textContent=S.view==='page'?`${innerWidth}×${innerHeight} ${over>0?`scrolls ${over}px`:'fits'}`:''}
+function draw(){
+  document.documentElement.dataset.theme=S.theme;document.body.dataset.v=S.variant;
+  app.innerHTML=S.view==='cv'?`<div class="desk">${cv[S.variant]()}</div>`
+    :S.view==='phone'?`<div class="phones">${['light','dark'].map(t=>`<iframe title="${t} phone" src="${href({view:'page',theme:t})}&bare=1"></iframe>`).join('')}</div>`
+    :page[S.variant]();
+  const c=app.querySelector('[data-cv]');if(c)c.href=href({view:'cv'});
+  const group=(k,vs)=>vs.map(v=>`<button data-k="${k}" data-x="${v}" class="${S[k]===v?'on':''}">${v}</button>`).join('');
+  bar.innerHTML=`<button data-step="-1" aria-label="Previous">←</button><b>${S.variant} ${NAMES[S.variant]}</b><button data-step="1" aria-label="Next">→</button><i></i>${group('view',['page','phone','cv'])}<i></i>${group('theme',['auto','light','dark'])}<i></i>${group('signals',['live','quiet'])}<output></output>`;
+  history.replaceState(0,'',href({})+(bare?'&bare=1':''));fit();
+}
+const step=n=>{const k=Object.keys(NAMES);S.variant=k[(k.indexOf(S.variant)+n+k.length)%k.length];scrollTo(0,0);draw()};
+bar.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.step)step(+b.dataset.step);else{S[b.dataset.k]=b.dataset.x;draw()}};
+addEventListener('keydown',e=>{if(bare)return;if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
+addEventListener('resize',fit);addEventListener('load',fit);document.fonts.ready.then(fit);
+draw();
+}
+</script>
+</body>
+</html>
