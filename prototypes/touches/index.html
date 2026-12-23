@@ -1,0 +1,382 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway. Question (issue #23): which small touches does the page get beyond the record?
+     Bundles via ?variant=A|B|C, the chosen set is D (default), every touch also switchable on its own.
+     Tracks, covers, bird values, the email address and the Spotify mark are placeholders. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vic van Cooten</title>
+<style>
+@font-face{font-family:Hanken;src:url(fonts/hanken.woff2);font-weight:100 900}
+@property --album{syntax:'<color>';inherits:true;initial-value:#b02a5b}
+:root{color-scheme:light dark;--foot:64px}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+:root.bare{--foot:0px}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0}
+body{
+  --deep:light-dark(oklch(from var(--album) .27 min(c,.085) h),oklch(from var(--album) .91 min(c,.05) h));
+  --bg:light-dark(oklch(from var(--album) .92 min(c,.04) h),oklch(from var(--album) .19 min(c,.045) h));
+  --mid:light-dark(oklch(from var(--album) .5 min(c,.16) h),oklch(from var(--album) .74 min(c,.13) h));
+  --soft:light-dark(oklch(from var(--album) .42 min(c,.06) h),oklch(from var(--album) .75 min(c,.05) h));
+  background:var(--bg);color:var(--deep);font:400 18px/1.6 Hanken,system-ui,sans-serif;-webkit-font-smoothing:antialiased;
+  overflow-x:clip;padding-bottom:var(--foot);transition:--album .6s linear;-webkit-tap-highlight-color:transparent}
+a{color:inherit;text-underline-offset:.22em;text-decoration-thickness:1px}
+button{font:inherit;color:inherit}
+h1{font-weight:600;letter-spacing:-.045em;line-height:1;font-size:80px;margin-left:-.045em}
+img{display:block;object-fit:cover;aspect-ratio:1}
+svg{overflow:visible}
+
+.page{min-height:calc(100svh - var(--foot));display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;max-width:1180px;margin:auto;padding:32px;gap:80px;--d:min(268px,33vh);overflow:clip}
+.role,.soft{color:var(--soft)}.role{margin-top:14px}
+.p{margin:26px 0;max-width:590px}.p p+p{margin-top:.8em}
+.act{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+.act .btn{background:var(--deep);color:var(--bg);text-decoration:none;font-weight:500;padding:8px 18px;border-radius:6px}
+.duo{display:grid;grid-template-columns:var(--d) auto;gap:22px;align-items:end}
+.me{position:relative;z-index:1;width:var(--d);height:var(--d)}
+.me img{position:relative;width:100%;border-radius:8px}
+.sg{display:flex;gap:13px;align-items:center;align-self:center;position:relative;z-index:2}
+.icon{position:relative;width:40px;height:36px;flex:none;border:0;background:none;display:block}
+.icon>svg{width:40px;height:36px;fill:var(--mid)}
+.sigt{width:168px;line-height:1.3;text-shadow:0 0 6px var(--bg),0 0 6px var(--bg)}
+.sigt small{display:block;font-size:15px;color:var(--soft);margin-bottom:2px}
+.sigt b,.sigt span{display:block}.sigt b{font-weight:600}
+.sigt a{text-decoration:none}
+.music .sigt b,.music .sigt span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.music .txt{height:8.4em;display:flex;flex-direction:column;justify-content:center}
+.mark{display:flex;align-items:center;height:26px;margin-top:6px;text-shadow:none}
+.mark svg{width:21px;height:21px;fill:currentColor}
+
+/* ---------- the record, as settled in #12 ---------- */
+.rec{position:relative;width:var(--d);--c:calc(var(--d)*.74);height:var(--c)}
+.rec>*,.vinyl>*,.bump>*,.flick>*{position:absolute}
+.bump,.flick,.spinner{inset:0}
+.cover{width:var(--c);height:var(--c);border-radius:8px;box-shadow:0 1px 12px #0004;z-index:1;background:var(--art) center/cover}
+.vinyl{left:calc(var(--c)*.02);top:calc(var(--c)*.02);width:calc(var(--c)*.96);height:calc(var(--c)*.96);transition:transform .8s cubic-bezier(.3,.8,.2,1)}
+.playing .vinyl{transform:translateX(38.7%)}
+.playing.pop .vinyl{transition:transform .7s cubic-bezier(.25,1.75,.4,1)}
+.playing.swap .vinyl{transform:none;transition-duration:.3s;transition-timing-function:cubic-bezier(.5,0,.8,.4)}
+.disc{border-radius:50%;--v:color-mix(in oklab,var(--album),#000 62%);background:radial-gradient(circle,var(--bg) 0 3%,transparent 3.6%),radial-gradient(circle,var(--album) 0 31%,transparent 31.6%),repeating-radial-gradient(circle,var(--v) 0 2px,color-mix(in oklab,var(--v),#fff 9%) 2px 3px)}
+.disc::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(#fff0 0 8%,#ffffff30 13%,#fff0 18% 58%,#ffffff30 63%,#fff0 68%)}
+.disc::before{content:"";position:absolute;width:5%;height:5%;left:47.5%;top:27%;border-radius:50%;background:#fffc;z-index:1}
+.ring,.burst{position:absolute;border-radius:50%;opacity:0;pointer-events:none;width:calc(var(--d)*2);height:calc(var(--d)*2);left:calc(var(--d)*-.355);top:calc(var(--d)*-.63)}
+.ring{border:1.6px solid var(--deep)}
+.burst{border:7px solid var(--mid)}
+.playing .spinner{animation:spin 9s linear infinite}
+.playing.beat .bump{animation:pulse var(--beat) infinite}
+.playing.beat .ring{animation:ring calc(var(--beat)*4) linear infinite;animation-delay:calc(var(--beat)*var(--i)*-1)}
+.playing.beat .icon>svg{animation:nod var(--beat) infinite;transform-origin:50% 100%}
+@keyframes spin{to{transform:rotate(1turn)}}
+@keyframes pulse{0%{transform:scale(1);animation-timing-function:cubic-bezier(.1,.8,.3,1)}14%{transform:scale(1.055);animation-timing-function:cubic-bezier(.3,0,.5,1)}62%,100%{transform:scale(1)}}
+@keyframes ring{0%{transform:scale(.5);opacity:.6}100%{transform:scale(1);opacity:0}}
+@keyframes nod{0%,60%,100%{transform:none}16%{transform:translateY(-2px)}}
+.wash{position:fixed;z-index:-1;border-radius:50%;pointer-events:none;background:light-dark(oklch(from var(--album) .92 min(c,.04) h),oklch(from var(--album) .19 min(c,.045) h))}
+
+/* ---------- THE TOUCHES ---------- */
+/* keyboard focus: in every bundle, not a choice */
+:focus-visible{outline:2px solid var(--mid);outline-offset:4px;border-radius:4px}
+
+/* links: plain */
+[data-links=plain] .act a:not(.btn):hover,[data-links=plain] .music a:hover b{text-decoration:underline;text-decoration-thickness:2px}
+[data-links=plain] .act .btn:hover{background:color-mix(in oklab,var(--deep),var(--bg) 18%)}
+/* links: quiet. the underline warms to the icon colour, the button takes it too */
+[data-links=quiet] .act a:not(.btn){text-decoration-color:color-mix(in oklab,var(--deep) 35%,transparent);transition:text-decoration-color .15s,color .15s}
+[data-links=quiet] .act a:not(.btn):hover{text-decoration-color:var(--mid);text-decoration-thickness:2px;color:var(--mid)}
+[data-links=quiet] .act .btn{transition:background-color .15s,translate .15s}
+[data-links=quiet] .act .btn:hover{background:color-mix(in oklab,var(--deep),var(--mid) 55%);translate:0 -1px}
+[data-links=quiet] .music a:hover b{text-decoration:underline;text-decoration-color:var(--mid);text-decoration-thickness:2px}
+/* links: lively. the underline draws in, the arrows move */
+[data-links=lively] .act a:not(.btn),[data-links=lively] .music a b{text-decoration:none;background:linear-gradient(var(--mid),var(--mid)) 0 100%/0 2px no-repeat;transition:background-size .28s cubic-bezier(.2,.8,.2,1)}
+[data-links=lively] .act a:not(.btn):hover,[data-links=lively] .act a:not(.btn):focus-visible,[data-links=lively] .music a:hover b{background-size:100% 2px}
+[data-links=lively] .btn::after{content:"→";display:inline-block;margin-left:.5em;transition:translate .25s cubic-bezier(.25,1.75,.4,1)}
+[data-links=lively] .btn:hover::after{translate:5px 0}
+[data-links=lively] a.out::after{content:"↗";display:inline-block;font-size:.8em;margin-left:.2em;color:var(--soft);transition:translate .25s}
+[data-links=lively] a.out:hover::after{translate:2px -3px}
+.act a:active,.copy:active{scale:.96}
+
+/* copy the email address */
+.mail{display:inline-flex;align-items:center;gap:6px}
+.copy{position:relative;display:none;border:0;background:none;cursor:pointer;padding:5px;margin:-5px;color:var(--soft)}
+[data-copy=on] .copy{display:flex}
+.copy:hover{color:var(--mid)}
+.copy svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8}
+.tip{position:absolute;bottom:calc(100% + 4px);left:50%;translate:-50% 4px;opacity:0;pointer-events:none;background:var(--deep);color:var(--bg);font-size:13px;line-height:1;padding:6px 9px;border-radius:5px;white-space:nowrap;transition:opacity .2s,translate .2s}
+.copied .tip{opacity:1;translate:-50% 0}
+
+/* selected text in the cover's colour */
+[data-select=on] ::selection{background:var(--mid);color:var(--bg);text-shadow:none}
+
+/* photo */
+.echo{position:absolute;inset:0;border:1.6px solid var(--mid);border-radius:8px;opacity:0;pointer-events:none}
+.tint{position:absolute;inset:0;border-radius:8px;background:var(--mid);mix-blend-mode:color;opacity:0;pointer-events:none;transition:opacity .35s}
+[data-photo=tint] .tint{opacity:1}
+[data-photo=tint] .me:is(.shown,:hover) .tint{opacity:0}
+[data-photo=tint] .me{isolation:isolate}
+
+/* bird */
+[data-bird=hop] .bird{cursor:pointer}
+.beak{transform-origin:27.4px 9.3px}
+.chirps{fill:none;stroke:var(--mid);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.chirps>g{display:none}
+[data-chirp=beak] .c-beak,[data-chirp=ripple] .c-ripple,[data-chirp=notes] .c-notes{display:inline}
+.chirps path{opacity:0}
+.c-notes path{fill:var(--mid);stroke-width:.7}
+
+/* record */
+@media(hover:hover){[data-peek=on] .weekly .rec:hover .vinyl{transform:translateX(17%)}}
+[data-peek=on] .weekly .rec.peek .vinyl{transform:translateX(17%)}
+[data-peek=on] .weekly .rec{cursor:pointer}
+[data-spin=on] .playing .vinyl{cursor:grab;touch-action:none}
+[data-spin=on] .playing .vinyl:active{cursor:grabbing}
+
+@media(min-width:821px) and (max-height:760px){body{font-size:17px}h1{font-size:64px}.p{margin:18px 0}.p p+p{margin-top:.6em}.role{margin-top:8px}}
+@media(max-width:820px){
+  body{font-size:17px}h1{font-size:46px}
+  .page{display:flex;flex-direction:column;align-items:stretch;gap:30px;padding:28px 22px;--d:136px}
+  .act{gap:10px 13px;font-size:16px}.act .btn{padding-inline:12px}
+  .duo{grid-template-columns:var(--d) minmax(0,1fr);gap:30px 18px}
+  .cover,.me img,.tint,.echo{border-radius:4px}.sg{gap:10px}.icon,.icon>svg{width:32px;height:29px}.sigt{width:auto}
+}
+body.still *,body.still *::before,body.still *::after{animation:none!important;transition:none!important}
+body.still{transition:none}
+@media(prefers-reduced-motion:reduce){body,*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- prototype controls, not part of the design (H hides) ---------- */
+.proto{position:fixed;left:50%;bottom:10px;translate:-50% 0;z-index:9;font:500 13px/1.2 system-ui,sans-serif;color:#fff;color-scheme:dark;display:flex;flex-direction:column;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 16px);text-shadow:none}
+.pill,.knobs{background:#111;border:1px solid #555;box-shadow:0 4px 24px #0006}
+.pill{display:flex;gap:4px;align-items:center;border-radius:20px;padding:5px 8px;flex-wrap:wrap;justify-content:center}
+.knobs{border-radius:14px;padding:10px 12px;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;max-height:60vh;overflow:auto}
+.knobs[hidden]{display:none}
+.knobs label{color:#aaa}.knobs div{display:flex;flex-wrap:wrap;gap:3px}
+.proto button{color:#fff;background:#fff1;border:0;border-radius:99px;padding:7px 10px;cursor:pointer}
+.proto button:hover{background:#fff3}.proto button.on{background:#fff;color:#111}
+.proto b{min-width:150px;text-align:center}
+.bare .proto{display:none}
+.phones{min-height:calc(100svh - var(--foot));display:flex;flex-wrap:wrap;gap:36px;justify-content:center;padding:28px 16px}
+.phones iframe{width:390px;height:760px;border:0;border-radius:26px;box-shadow:0 4px 30px #0004}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div class="proto"><div class="knobs" id="knobs" hidden></div><div class="pill" id="pill"></div></div>
+<script>
+{
+const svg=(body,title,artist,ink)=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">${body}<g font-family="Georgia,serif" fill="${ink}"><text x="14" y="30" font-size="17" letter-spacing="2">${artist}</text><text x="14" y="284" font-size="21" font-weight="bold">${title}</text></g></svg>`)}")`;
+const T=[
+ {t:'Paper Lanterns',a:'Odd Weather',bpm:122,c:'#b02a5b',art:svg('<path fill="#6a1b4d" d="M0 0h300v300H0z"/><circle cx="150" cy="340" r="190" fill="#ef476f"/><circle cx="150" cy="340" r="118" fill="#ffd166"/>','Festival of Small Things','ODD WEATHER','#fff4d8')},
+ {t:'Slow Harbour',a:'The Night Ferries',bpm:84,c:'#1f6372',art:svg('<path fill="#2b6777" d="M0 0h300v300H0z"/><path fill="#17424f" d="M0 130h300v170H0z"/><path fill="#c8553d" d="M0 205h300v95H0z"/><circle cx="90" cy="84" r="44" fill="#f3d9a4"/>','TIDEWATER','THE NIGHT FERRIES','#f7ead0')},
+ {t:'Lemon Year',a:'Bright Side Club',bpm:128,c:'#ffe100',art:svg('<path fill="#ffe100" d="M0 0h300v300H0z"/><circle cx="204" cy="102" r="62" fill="#111"/>','LEMON YEAR','BRIGHT SIDE CLUB','#111')}
+];
+const WEEK={t:'Slow Weather',a:'Halden',c:'#2f7d4a',art:svg('<path fill="#2f7d4a" d="M0 0h300v300H0z"/><path fill="#dbe8c8" d="M0 300 150 70 300 300z"/><circle cx="232" cy="78" r="30" fill="#f2b04a"/>','SLOW WEATHER','HALDEN','#10301d')};
+const BIRDS=['Robin','Blackbird','Great tit','Eurasian wren'];
+
+const TOUCH={ // key: [label, values, labels]
+ links:['links and button',['plain','quiet','lively'],['plain','quiet','lively']],
+ load:['first load',['none','record','rise'],['all at once','record comes out','text rises in']],
+ photo:['photo',['none','rings','tint'],['nothing','rings','tinted until pointed at']],
+ bird:['bird',['none','hop'],['nothing','hops and chirps']],
+ chirp:['chirp',['beak','ripple','notes'],['beak opens','ripples','little notes']],
+ arrive:['new bird',['cut','arrive'],['just swaps','hops in']],
+ peek:['record when quiet',['off','on'],['nothing','peeks out']],
+ spin:['record while playing',['off','on'],['nothing','can be spun by hand']],
+ copy:['copy email',['off','on']],
+ select:['text selection',['off','on'],['default','cover colour']],
+ tab:['tab title',['name','note'],['name only','♪ while playing']]
+};
+const BUNDLES={
+ A:['Still',{links:'plain',load:'none',photo:'none',bird:'none',chirp:'beak',arrive:'cut',peek:'off',spin:'off',copy:'off',select:'off',tab:'name'}],
+ B:['Quiet',{links:'quiet',load:'record',photo:'none',bird:'hop',chirp:'beak',arrive:'arrive',peek:'on',spin:'off',copy:'on',select:'on',tab:'name'}],
+ C:['Playful',{links:'lively',load:'rise',photo:'rings',bird:'hop',chirp:'beak',arrive:'arrive',peek:'off',spin:'on',copy:'on',select:'on',tab:'note'}],
+ D:['Chosen',{links:'lively',load:'record',photo:'none',bird:'hop',chirp:'beak',arrive:'arrive',peek:'on',spin:'on',copy:'on',select:'on',tab:'name'}]
+};
+const VIEW={motion:['motion',['full','reduced']],theme:['theme',['auto','light','dark']],view:['view',['page','phone']]};
+
+const q=new URLSearchParams(location.search);
+const S={variant:BUNDLES[q.get('variant')]?q.get('variant'):'D',state:q.get('state')==='quiet'?'quiet':'playing',track:0,bird:0,species:14};
+const touch={...BUNDLES[S.variant][1]};
+for(const k in TOUCH)if(TOUCH[k][1].includes(q.get(k)))touch[k]=q.get(k);
+for(const k in VIEW)S[k]=VIEW[k][1].includes(q.get(k))?q.get(k):VIEW[k][1][0];
+const bare=q.has('bare');document.documentElement.classList.toggle('bare',bare);
+let open=false,timers=[];
+
+const app=document.getElementById('app'),pill=document.getElementById('pill'),knobs=document.getElementById('knobs'),body=document.body,root=document.documentElement;
+const $=s=>app.querySelector(s);
+const track=()=>S.state==='playing'?T[S.track]:WEEK;
+const still=()=>S.motion==='reduced'||matchMedia('(prefers-reduced-motion:reduce)').matches;
+const move=(el,frames,opts)=>{if(el&&!still())return el.animate(frames,opts)};
+const OUT='cubic-bezier(.15,.8,.25,1)';
+
+const BIRD='<svg viewBox="0 0 32 28" aria-hidden="true"><path fill-rule="evenodd" d="M27.7 7.5C26.7 4.2 23.5 2.5 20.3 3.3 17.3 4 15.7 6.3 14.2 9 12.2 12.4 8.4 15 1.2 18.4L.6 20.6C4.6 20.3 7.6 20.1 10 20.6 12.7 23.6 17.4 24.3 21.2 22.1 25.6 19.5 27.5 15.4 27.5 11.2ZM23.4 6.9a1 1 0 1 0 0 2 1 1 0 1 0 0-2Z"/><path d="M15.2 22.5h1V28h-1zM18.6 22.5h1V28h-1z"/><path class="beak up" d="M27.3 7.3 31 9.3 27.3 9.5Z"/><path class="beak down" d="M27.3 9.1 31 9.3 27.3 11.3Z"/><g class="chirps"><g class="c-beak"><path d="M32.8 6.8 35.6 4.9"/><path d="M33.6 9.4H37.2"/><path d="M32.8 12 35.6 13.9"/></g><g class="c-ripple"><path d="M33 6.6a4 4 0 0 1 0 5.4"/><path d="M35.6 4.6a7 7 0 0 1 0 9.4"/></g><g class="c-notes"><path d="M33.2 9.2a1.1.9 0 1 0 .1 0ZM34.300 10V5.5l1.8 1"/><path d="M34.200 5.5a1.1.9 0 1 0 .1 0ZM35.300 6.3V1.8l1.8 1"/></g></g></svg>';
+const NOTE='<svg viewBox="0 0 32 28" aria-hidden="true"><path d="M11 5.6 27 2v17.6a4.6 3.8-18 1 1-2.6-3.3V8.4L13.6 10.9v12.2a4.6 3.8-18 1 1-2.6-3.3Z"/></svg>';
+const MARK='<span class="mark" aria-label="Spotify"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24ZM5.2 7.6c4.6-1.400 10.2-.9 14 1.4l-1 1.7c-3.3-2-8.400-2.500-12.500-1.200Zm.7 4c3.900-1.100 8.500-.6 11.6 1.3l-.9 1.5c-2.700-1.600-6.700-2.100-10.200-1.100Zm.6 3.700c3.100-.8 6.600-.5 9.1 1.100l-.7 1.200c-2.200-1.3-5.100-1.600-8-.9Z"/></svg></span>';
+const COPY='<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M13 4.5V4a1.500 1.500 0 0 0-1.500-1.500h-7A1.500 1.500 0 0 0 3 4v7.500A1.500 1.500 0 0 0 4.500 13H5"/></svg>';
+const rings=[0,1,2,3].map(i=>`<i class="ring" style="--i:${i}"></i>`).join('');
+
+const page=()=>`<div class="page"><div class="words"><h1>Vic van Cooten</h1><p class="role">Software Lead at Valona Intelligence, Utrecht</p>
+<div class="p"><p>I lead an international team of 8 engineers building real production software with agentic engineering. I care about the product as much as the engineering, and still build a lot myself.</p>
+<p>Writing code got faster, so the bottlenecks moved. I go after them across the whole company, and push for ownership and quality in my team. Speed only matters when what you ship actually reaches your customers.</p>
+<p class="soft">Leadership, product thinking, agentic engineering, architecture, full&#8209;stack development</p></div>
+<p class="act"><a class="btn" href="#">Read my CV</a><span class="mail"><a href="#">Email me</a><button class="copy" aria-label="Copy email address">${COPY}<span class="tip" role="status">Copied</span></button></span><a class="out" href="#">LinkedIn</a><a class="out" href="#">GitHub</a></p></div>
+<div class="duo"><div class="me"><i class="echo"></i><i class="echo"></i><i class="echo"></i><img src="photo-square.jpg" alt="Portrait of Vic van Cooten"><i class="tint"></i></div>
+<div class="sg birds"><button class="icon bird" aria-label="Bird">${BIRD}</button><p class="sigt"><small>Last bird heard at home</small><span class="who"></span></p></div>
+<div class="rec">${rings}<div class="vinyl"><div class="bump"><div class="flick"><div class="spinner disc"></div></div></div></div><div class="cover"></div></div>
+<div class="sg music"><span class="icon">${NOTE}</span><div class="sigt"><div class="txt"></div></div></div></div></div>`;
+
+function words(){
+  const t=track(),p=S.state==='playing';
+  $('.music .txt').innerHTML=`<small>${p?'Now playing':'Album of the week'}</small><a href="#"><b>${t.t}</b><span>${t.a}</span></a>${MARK}`;
+  document.title=(p&&touch.tab==='note'?'♪ ':'')+'Vic van Cooten';
+}
+function birdWords(){$('.who').innerHTML=`<b>${BIRDS[S.bird]}</b><span>${S.species} species today</span>`}
+function paint(){
+  const t=track();body.style.setProperty('--album',t.c);$('.cover').style.setProperty('--art',t.art);words();
+  let b=S.state==='playing'?t.bpm:0;while(b>140)b/=2;while(b&&b<70)b*=2;
+  body.style.setProperty('--beat',b?60/b+'s':'1s');$('.page').classList.toggle('beat',!!b);
+}
+function mood(){const el=$('.page');el.classList.toggle('playing',S.state==='playing');el.classList.toggle('weekly',S.state!=='playing');$('.rec').classList.remove('peek')}
+function sync(){const zero=document.timeline.currentTime+80;for(const a of document.getAnimations())if(/^(pulse|ring|nod)$/.test(a.animationName||''))a.startTime=zero}
+
+/* the song change, as settled in #12 */
+function clean(){document.querySelectorAll('.wash,.burst').forEach(e=>e.remove());body.style.background='';body.style.transition=''}
+function wash(){
+  const r=$('.rec').getBoundingClientRect(),x=r.left+r.height/2,y=r.top+r.height/2;
+  const R=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
+  const w=document.createElement('div');w.className='wash';
+  w.style.cssText=`left:${x-R}px;top:${y-R}px;width:${2*R}px;height:${2*R}px;--album:${track().c}`;
+  body.style.background=getComputedStyle(body).backgroundColor;body.append(w);paint();
+  w.animate([{transform:'scale(0)'},{transform:'scale(1)'}],{duration:750,easing:'cubic-bezier(.3,.1,.2,1)',fill:'forwards'}).onfinish=clean;
+}
+function show(){
+  move($('.spinner'),[{transform:'rotate(-900deg)'},{transform:'rotate(0deg)'}],{duration:1100,easing:OUT,composite:'add'});
+  move($('.music .txt'),[{transform:'translateY(14px)',opacity:0},{transform:'none',opacity:1}],{duration:500,easing:OUT});
+  const ring=document.createElement('i');ring.className='burst';$('.rec').prepend(ring);
+  ring.animate([{transform:'scale(.3)',opacity:.9},{transform:'scale(1.15)',opacity:0}],{duration:900,easing:OUT}).onfinish=()=>ring.remove();
+  move($('.music .icon>svg'),[{transform:'none'},{transform:'scale(1.45) rotate(-12deg)',offset:.35},{transform:'none'}],{duration:600,easing:OUT});
+}
+function change(pop){
+  timers.forEach(clearTimeout);timers=[];clean();
+  const el=$('.page');el.classList.toggle('pop',pop&&!still());mood();
+  if(still()){paint();return}
+  if(!pop){paint();return requestAnimationFrame(sync)}
+  el.classList.add('swap');
+  timers.push(setTimeout(()=>{wash();el.classList.remove('swap');requestAnimationFrame(sync);show()},320));
+}
+
+/* ---------- THE TOUCHES ---------- */
+function firstLoad(){
+  if(still())return;
+  if(touch.load==='rise'){
+    [...app.querySelectorAll('.words>h1,.words>.role,.words>.p,.words>.act,.duo>*')].forEach((e,i)=>e.animate([{translate:'0 14px',opacity:0},{translate:'0 0',opacity:1}],{duration:550,delay:i*70,easing:OUT,fill:'backwards'}));
+  }
+  if(touch.load==='record'&&S.state==='playing'){
+    const el=$('.page');el.classList.remove('playing');
+    timers.push(setTimeout(()=>{el.classList.add('pop','playing');requestAnimationFrame(sync);show()},450));
+  }
+}
+function ringsOut(){app.querySelectorAll('.echo').forEach((e,i)=>move(e,[{transform:'scale(1)',opacity:.7},{transform:'scale(1.32)',opacity:0}],{duration:900,delay:i*150,easing:OUT}))}
+function hop(){
+  move($('.bird>svg'),[{translate:'0 0',rotate:'0deg'},{translate:'0 -11px',rotate:'-10deg',offset:.3},{translate:'0 0',rotate:'0deg',offset:.55},{translate:'0 -5px',offset:.75},{translate:'0 0'}],{duration:600,easing:'ease-out',composite:'add'});
+}
+/* two quick calls: chirp-chirp */
+function chirp(){
+  const marks=[...app.querySelectorAll(`.c-${touch.chirp} path`)];
+  if(still()){marks.forEach(m=>m.style.opacity=1);clearTimeout(chirp.t);chirp.t=setTimeout(()=>marks.forEach(m=>m.style.opacity=''),700);return}
+  marks.forEach(m=>m.getAnimations().forEach(a=>a.cancel()));
+  const open=(el,deg)=>[0,230].forEach(delay=>el.animate([{rotate:'0deg'},{rotate:deg+'deg',offset:.35},{rotate:deg+'deg',offset:.6},{rotate:'0deg'}],{duration:180,delay}));
+  open($('.beak.up'),-24);open($('.beak.down'),28);
+  if(touch.chirp==='beak'){
+    // short strokes that shoot out of the beak
+    marks.forEach(m=>{const n=m.getTotalLength();[0,230].forEach(delay=>m.animate([{opacity:1,strokeDasharray:`${n} ${n}`,strokeDashoffset:n},{opacity:1,strokeDasharray:`${n} ${n}`,strokeDashoffset:0,offset:.5},{opacity:1,strokeDasharray:`${n} ${n}`,strokeDashoffset:-n}],{duration:210,delay,easing:'ease-out'}))});
+  }else if(touch.chirp==='ripple'){
+    marks.forEach((m,i)=>m.animate([{opacity:0},{opacity:1,offset:.3},{opacity:0}],{duration:420,delay:i*120,iterations:1}));
+  }else{
+    marks.forEach((m,i)=>m.animate([{opacity:0,translate:'-1px 2px'},{opacity:1,translate:'0 0',offset:.3},{opacity:0,translate:'2px -5px'}],{duration:800,delay:i*230,easing:'ease-out'}));
+  }
+}
+function newBird(){
+  S.bird=(S.bird+1)%BIRDS.length;S.species++;birdWords();
+  if(touch.arrive!=='arrive')return;
+  move($('.bird>svg'),[{translate:'-26px -18px',opacity:0},{translate:'0 0',opacity:1,offset:.6},{translate:'0 -5px',offset:.8},{translate:'0 0'}],{duration:700,easing:'ease-out'});
+  move($('.who'),[{translate:'0 10px',opacity:0},{translate:'0 0',opacity:1}],{duration:500,delay:200,easing:OUT,fill:'backwards'});
+}
+/* spin the record by hand: rotate with the pointer, coast on release */
+function flick(rec){
+  const vinyl=rec.querySelector('.vinyl'),f=rec.querySelector('.flick');
+  let angle=0,last=null,speed=0,raf,time=0;
+  const at=e=>{const r=vinyl.getBoundingClientRect();return Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2)*180/Math.PI};
+  const set=()=>f.style.rotate=angle+'deg';
+  vinyl.onpointerdown=e=>{if(touch.spin!=='on'||S.state!=='playing')return;cancelAnimationFrame(raf);vinyl.setPointerCapture(e.pointerId);last=at(e);speed=0;time=e.timeStamp};
+  vinyl.onpointermove=e=>{if(last===null)return;const a=at(e),d=(a-last+540)%360-180;angle+=d;speed=d/Math.max(1,e.timeStamp-time);last=a;time=e.timeStamp;set()};
+  vinyl.onpointerup=vinyl.onpointercancel=e=>{
+    if(last===null)return;last=null;if(still()||e.timeStamp-time>80)return;
+    let prev=performance.now();
+    const run=now=>{const dt=now-prev;prev=now;angle+=speed*dt;speed*=Math.exp(-dt/700);set();if(Math.abs(speed)>.02)raf=requestAnimationFrame(run)};
+    raf=requestAnimationFrame(run);
+  };
+}
+function wire(){
+  const me=$('.me'),rec=$('.rec');
+  me.onpointerenter=e=>{if(touch.photo==='rings'&&e.pointerType==='mouse')ringsOut()};
+  me.onclick=()=>{
+    if(touch.photo==='rings')ringsOut();
+    if(touch.photo==='tint')me.classList.toggle('shown');
+  };
+  const b=$('.bird');
+  b.disabled=touch.bird!=='hop';
+  b.onpointerenter=e=>{if(e.pointerType==='mouse'&&touch.bird==='hop')hop()};
+  b.onclick=()=>{
+    if(touch.bird!=='hop')return;
+    if(matchMedia('(hover:none)').matches){hop();timers.push(setTimeout(chirp,450))}else chirp();
+  };
+  rec.onclick=()=>{
+    if(touch.peek!=='on'||S.state==='playing')return;
+    if(matchMedia('(hover:none)').matches)rec.classList.toggle('peek');
+  };
+  flick(rec);
+  $('.copy').onclick=e=>{
+    const c=e.currentTarget;navigator.clipboard?.writeText('hello@example.com').catch(()=>{});
+    c.classList.add('copied');clearTimeout(c.t);c.t=setTimeout(()=>c.classList.remove('copied'),1400);
+  };
+  app.querySelectorAll('a[href="#"]').forEach(a=>a.addEventListener('click',e=>e.preventDefault()));
+  $('.music').addEventListener('click',e=>{if(e.target.closest('a'))e.preventDefault()});
+}
+
+/* ---------- prototype controls ---------- */
+const bundleOf=()=>Object.keys(BUNDLES).find(k=>Object.entries(BUNDLES[k][1]).every(([t,v])=>touch[t]===v));
+const href=(o={})=>'?'+new URLSearchParams({variant:S.variant,...touch,state:S.state,motion:S.motion,theme:S.theme,view:S.view,...o});
+const btn=(k,v,label,on)=>`<button data-k="${k}" data-x="${v}" class="${on?'on':''}">${label}</button>`;
+function chrome(){
+  root.dataset.theme=S.theme;Object.assign(body.dataset,touch);body.classList.toggle('still',S.motion==='reduced');
+  const mixed=bundleOf()!==S.variant;
+  pill.innerHTML=`<button data-step="-1" aria-label="Previous bundle">←</button><b>${S.variant} · ${BUNDLES[S.variant][0]}${mixed?' (changed)':''}</b><button data-step="1" aria-label="Next bundle">→</button>
+  <button data-do="music">${S.state==='playing'?'stop music':'start music'}</button><button data-do="song">next song</button><button data-do="bird">new bird</button><button data-do="reload">reload page</button><button data-do="open" class="${open?'on':''}">mix touches</button>`;
+  knobs.hidden=!open;
+  knobs.innerHTML=Object.entries({...TOUCH,...VIEW}).map(([k,[label,vs,ls=vs]])=>`<label>${label}</label><div>${vs.map((v,i)=>btn(k,v,ls[i],(k in TOUCH?touch[k]:S[k])===v)).join('')}</div>`).join('');
+  history.replaceState(0,'',href()+(bare?'&bare=1':''));
+}
+function build(){
+  timers.forEach(clearTimeout);timers=[];clean();chrome();
+  if(S.view==='phone'){app.innerHTML=`<div class="phones">${['light','dark'].map(t=>`<iframe title="${t} phone" src="${href({view:'page',theme:t})}&bare=1"></iframe>`).join('')}</div>`;body.style.setProperty('--album',track().c);return}
+  app.innerHTML=page();mood();paint();birdWords();wire();firstLoad();requestAnimationFrame(sync);
+}
+const step=n=>{const k=Object.keys(BUNDLES);S.variant=k[(k.indexOf(S.variant)+n+k.length)%k.length];Object.assign(touch,BUNDLES[S.variant][1]);build()};
+document.querySelector('.proto').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const d=b.dataset.do,page=S.view==='page';
+  if(b.dataset.step)return step(+b.dataset.step);
+  if(d==='open'){open=!open;return chrome()}
+  if(d==='reload')return build();
+  if(d==='bird')return page&&newBird();
+  if(d==='music'){S.state=S.state==='playing'?'quiet':'playing';chrome();return page&&change(S.state==='playing')}
+  if(d==='song'){S.track=(S.track+1)%T.length;S.state='playing';chrome();return page&&change(true)}
+  const k=b.dataset.k;if(!k)return;
+  if(k in TOUCH)touch[k]=b.dataset.x;else S[k]=b.dataset.x;
+  build();
+};
+addEventListener('keydown',e=>{if(bare)return;if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1);if(e.key==='h')root.classList.toggle('bare')});
+build();
+}
+</script>
+</body>
+</html>
