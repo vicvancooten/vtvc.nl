@@ -12,4 +12,4 @@ Arrow keys switch variant, H hides the bar. "more choices" holds the other open 
 
 Tracks, covers, bird values and the Spotify mark are placeholders.
 
-Outcome: B with the tinted record, strong bump, one turn every 9 s, rings, the "wash" song change, a 0.6 s colour fade and the Spotify icon. These are the defaults.
+Outcome: B with the tinted record, medium bump, one turn every 9 s, rings, the "wash" song change, a 0.6 s colour fade and the Spotify icon. These are the defaults.
