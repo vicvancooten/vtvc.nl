@@ -9,8 +9,12 @@ One small live thing on the page, showing something that is happening now or hap
 _Avoid_: Tile, widget, KPI, integration
 
 **Album of the week**:
-The album Vic played most over the last seven days, unless Vic picked one by hand. Shown when there is no now playing; after seven days without music, the previous one stays.
+The album Vic spent the most time listening to over the last seven days, counting only albums with at least three different tracks played. Never picked by hand. Shown when there is no now playing; after seven days without music, the previous choice stays.
 _Avoid_: Favourite album, top album
+
+**Track of the week**:
+The track Vic played most often over the last seven days. Takes the place of the album of the week when there was music but no album qualified.
+_Avoid_: Favourite track, top track, last played
 
 **Now playing**:
 The track Vic is listening to at this moment. Music only: a podcast or audiobook is not now playing.
