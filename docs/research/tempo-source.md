@@ -1,6 +1,10 @@
 # Tempo source for the record
 
-Research for [#4](https://github.com/vicvancooten/vtvc.nl/issues/4), dated 2026-12-23. Constraints come from [#3](https://github.com/vicvancooten/vtvc.nl/issues/3). Nothing here was tested with a Spotify key.
+Research for [#4](https://github.com/vicvancooten/vtvc.nl/issues/4), dated 2026-12-23. Constraints come from [#3](https://github.com/vicvancooten/vtvc.nl/issues/3). The research itself used no Spotify key; the key test below was run afterwards.
+
+## Key test result
+
+Run on 2026-12-23 with the existing app (Personal tier), client credentials flow. The token request and `GET /v1/tracks/{id}` returned 200; `GET /v1/audio-features/{id}` returned 403 for both test tracks. **Spotify does not give this app tempo, so the "No" row applies: ReccoBeats, with GetSongBPM as fallback.**
 
 ## Recommendation
 
@@ -123,7 +127,6 @@ Also:
 
 ## Not verified
 
-- Whether the existing app returns tempo, and which tier it is in.
 - Whether a previously extended app owned by an individual keeps Business access for good.
 - GetSongBPM coverage, accuracy and current terms first hand.
 - Coverage of the owner's usual music by any source. The test set is small and was not taken from real listening history.
