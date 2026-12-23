@@ -1,0 +1,21 @@
+# vtvc.nl
+
+Vic's personal website and CV: a short professional first impression, made lively by a few live glimpses of what is happening right now.
+
+## Language
+
+**Signal**:
+One small live thing on the page, showing something that is happening now or happened recently.
+_Avoid_: Tile, widget, KPI, integration
+
+**Album of the week**:
+The album Vic played most over the last seven days, unless Vic picked one by hand. Shown when there is no now playing.
+_Avoid_: Favourite album, top album
+
+**Now playing**:
+The track Vic is listening to at this moment.
+_Avoid_: Current song, last played
+
+**Home fact**:
+A single value from Vic's home that has been individually approved for public display. Never reveals presence, routine or location.
+_Avoid_: Sensor, KPI
