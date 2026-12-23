@@ -4,7 +4,7 @@ The site is one page with a few Signals and little traffic, and the fastest firs
 
 ## Considered Options
 
-- **Next.js on Vercel**: ships about 116 kB of JavaScript (brotli) for the same page. It refreshes values only when someone visits, and its free timer runs once a day, too rarely to collect a complete listening history for the album of the week. Home facts would need a separate store.
+- **Next.js on Vercel**: ships about 116 kB of JavaScript (brotli) for the same page. It refreshes values only when someone visits, and its free timer runs once a day, so the first response could show a "now playing" that is a day old. Home facts would need a separate store.
 - **Next.js on Cloudflare**: the same JavaScript cost, on an adapter still in beta.
 - **Astro on Vercel**: no JavaScript, but the same refresh and storage drawbacks as Next.js on Vercel. This is the fallback.
 

@@ -9,16 +9,12 @@ One small live thing on the page, showing something that is happening now or hap
 _Avoid_: Tile, widget, KPI, integration
 
 **Record**:
-The music Signal as a whole. It shows the now playing, or otherwise the album or track of the week.
+The music Signal as a whole. It shows the now playing, or otherwise Lately.
 _Avoid_: Player, widget, turntable
 
-**Album of the week**:
-The album Vic spent the most time listening to over the last seven days, counting only albums with at least three different tracks played. Never picked by hand. Shown when there is no now playing; after seven days without music, the previous choice stays.
-_Avoid_: Favourite album, top album
-
-**Track of the week**:
-The track Vic played most often over the last seven days. Takes the place of the album of the week when there was music but no album qualified.
-_Avoid_: Favourite track, top track, last played
+**Lately**:
+The album of the track at the top of Spotify's own list of what Vic played most over roughly the last four weeks. Shown when there is no now playing. Never worked out by us, and not necessarily Vic's most played album.
+_Avoid_: Album of the week, track of the week, album of the month, top album
 
 **Now playing**:
 The track Vic is listening to at this moment. Music only: a podcast or audiobook is not now playing.
