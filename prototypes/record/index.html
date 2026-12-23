@@ -1,0 +1,285 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway. Question (issue #12): how does the record look and behave?
+     Three treatments of the cover on the chosen layout, switchable via ?variant=A|B|C, plus knobs for every other open choice.
+     Tracks, covers, bird values and the Spotify mark are placeholders. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prototype: vtvc.nl record</title>
+<style>
+@font-face{font-family:Hanken;src:url(fonts/hanken.woff2);font-weight:100 900}
+/* registered, so the whole page can fade from one cover colour to the next */
+@property --album{syntax:'<color>';inherits:true;initial-value:#b02a5b}
+:root{color-scheme:light dark;--foot:64px}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+:root.bare{--foot:0px}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0}
+body{
+  --deep:light-dark(oklch(from var(--album) .27 min(c,.085) h),oklch(from var(--album) .91 min(c,.05) h));
+  --bg:light-dark(oklch(from var(--album) .92 min(c,.04) h),oklch(from var(--album) .19 min(c,.045) h));
+  --mid:light-dark(oklch(from var(--album) .5 min(c,.16) h),oklch(from var(--album) .74 min(c,.13) h));
+  --soft:light-dark(oklch(from var(--album) .42 min(c,.06) h),oklch(from var(--album) .75 min(c,.05) h));
+  background:var(--bg);color:var(--deep);font:400 18px/1.6 Hanken,system-ui,sans-serif;-webkit-font-smoothing:antialiased;
+  overflow-x:clip;padding-bottom:var(--foot);transition:--album var(--colt,.6s) linear}
+a{color:inherit;text-underline-offset:.22em;text-decoration-thickness:1px}
+h1{font-weight:600;letter-spacing:-.045em;line-height:1;font-size:80px;margin-left:-.045em}
+img{display:block;object-fit:cover;aspect-ratio:1}
+
+.page{min-height:calc(100svh - var(--foot));display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;max-width:1180px;margin:auto;padding:32px;gap:80px;--d:min(268px,33vh);overflow:clip}
+.role,.soft{color:var(--soft)}.role{margin-top:14px}
+.p{margin:26px 0;max-width:590px}.p p+p{margin-top:.8em}
+.act{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+.act a:first-child{background:var(--deep);color:var(--bg);text-decoration:none;font-weight:500;padding:8px 18px;border-radius:6px}
+.duo{display:grid;grid-template-columns:var(--d) auto;gap:22px;align-items:end}
+.duo>img{width:var(--d);border-radius:8px;position:relative;z-index:1}
+.sg{display:flex;gap:13px;align-items:center;align-self:center;position:relative;z-index:2}
+.sg>svg{width:40px;height:36px;flex:none;fill:var(--mid);overflow:visible}
+.sigt{width:168px;line-height:1.3;text-shadow:0 0 6px var(--bg),0 0 6px var(--bg)}
+.sigt small{display:block;font-size:15px;color:var(--soft);margin-bottom:2px}
+.sigt b,.sigt span{display:block}.sigt b{font-weight:600}
+.sigt a{text-decoration:none}.sigt a:hover b{text-decoration:underline}
+/* two lines at most, height reserved, so a long title never shifts anything */
+.music .sigt b,.music .sigt span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.music .txt{height:8.4em;display:flex;flex-direction:column;justify-content:center}
+.mark{display:flex;align-items:center;gap:6px;height:26px;margin-top:6px;text-shadow:none}
+.mark svg{width:21px;height:21px;fill:currentColor}
+.mark em{font:normal 700 17px/1 system-ui,sans-serif;letter-spacing:-.02em}
+[data-mark=none] .mark{display:none}[data-mark=icon] .mark em{display:none}
+
+/* ---------- the record. --d is the size of the photo, --beat the length of one visible beat ---------- */
+.rec{position:relative;width:var(--d);height:var(--d)}
+.rec>*,.vinyl>*,.bump>*,.disc>*{position:absolute}
+.vinyl,.bump,.spinner,.disc,.cover{inset:0}
+.art{background:var(--art) center/cover}
+.spinner{border-radius:50%}
+.disc{border-radius:50%}
+.ring{opacity:0;border:1.6px solid var(--deep);border-radius:50%;pointer-events:none}
+
+/* A  the cover is the record */
+[data-v=A] .disc{transition:border-radius .7s,transform .35s,opacity .35s}
+[data-v=A] .hole{position:absolute;inset:46.5%;border-radius:50%;background:var(--bg);transition:opacity .5s}
+[data-v=A] .grooves{position:absolute;inset:0;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 5px,#0000000f 5px 6px);transition:opacity .5s}
+[data-v=A] .ring{inset:calc(var(--d)*-.5)}
+[data-v=A][data-quiet=square] .page.weekly .disc{border-radius:8px}
+[data-v=A][data-quiet=square] .page.weekly .spinner{animation:none}
+[data-v=A][data-quiet=square] .page.weekly :is(.hole,.grooves){opacity:0}
+
+/* B  cover in its sleeve, record slides out */
+[data-v=B] .rec{--c:calc(var(--d)*.74);height:var(--c)}
+[data-v=B] .cover{width:var(--c);height:var(--c);border-radius:8px;box-shadow:0 1px 12px #0004;z-index:1}
+[data-v=B] .vinyl{inset:auto;left:calc(var(--c)*.02);top:calc(var(--c)*.02);width:calc(var(--c)*.96);height:calc(var(--c)*.96);transition:transform .8s cubic-bezier(.3,.8,.2,1)}
+[data-v=B] .page.playing .vinyl{transform:translateX(38.7%)}
+[data-v=B] .page.playing.swap .vinyl{transform:none;transition-duration:.35s}
+[data-v=B] .disc{--v:#161616;background:radial-gradient(circle,var(--bg) 0 3%,transparent 3.6%,transparent 30%,#0000 30%),radial-gradient(circle,var(--album) 0 31%,transparent 31.6%),repeating-radial-gradient(circle,var(--v) 0 2px,color-mix(in oklab,var(--v),#fff 9%) 2px 3px)}
+[data-v=B][data-vinyl=tinted] .disc{--v:color-mix(in oklab,var(--album),#000 62%)}
+/* a fixed sheen, so the spinning can be seen on a plain record */
+[data-v=B] .disc::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(#fff0 0 8%,#ffffff30 13%,#fff0 18% 58%,#ffffff30 63%,#fff0 68%)}
+[data-v=B] .disc::before{content:"";position:absolute;width:5%;height:5%;left:47.5%;top:27%;border-radius:50%;background:#fffc;z-index:1}
+[data-v=B] .ring{width:calc(var(--d)*2);height:calc(var(--d)*2);left:calc(var(--d)*-.355);top:calc(var(--d)*-.63)}
+
+/* C  still cover, only rings */
+[data-v=C] .cover{border-radius:8px;z-index:1;transition:opacity .35s}
+[data-v=C] .ring{inset:0;border-radius:8px;border-width:2px}
+[data-v=C] .swap .cover{opacity:0}
+
+[data-v=A] .swap .disc{transform:scale(.6);opacity:0}
+
+/* motion: only transform and opacity */
+.page.playing .spinner{animation:spin var(--spin,9s) linear infinite}
+.page.playing.beat .bump{animation:var(--pulse,pulse-m) var(--beat) infinite}
+.page.playing.beat .ring{animation:var(--ringk) calc(var(--beat)*4) linear infinite;animation-delay:calc(var(--beat)*var(--i)*-1)}
+.page.playing.beat .sg>svg{animation:nod var(--beat) infinite;transform-origin:50% 100%}
+[data-v=A]{--ringk:ring-round}[data-v=B]{--ringk:ring-round}[data-v=C]{--ringk:ring-square}
+[data-rings=off] .ring{display:none}
+@keyframes spin{to{transform:rotate(1turn)}}
+@keyframes pulse-s{0%{transform:scale(1);animation-timing-function:cubic-bezier(.1,.8,.3,1)}14%{transform:scale(1.025);animation-timing-function:cubic-bezier(.3,0,.5,1)}62%,100%{transform:scale(1)}}
+@keyframes pulse-m{0%{transform:scale(1);animation-timing-function:cubic-bezier(.1,.8,.3,1)}14%{transform:scale(1.055);animation-timing-function:cubic-bezier(.3,0,.5,1)}62%,100%{transform:scale(1)}}
+@keyframes pulse-l{0%{transform:scale(1);animation-timing-function:cubic-bezier(.1,.8,.3,1)}14%{transform:scale(1.1);animation-timing-function:cubic-bezier(.3,0,.5,1)}62%,100%{transform:scale(1)}}
+@keyframes ring-round{0%{transform:scale(.5);opacity:.6}100%{transform:scale(1);opacity:0}}
+@keyframes ring-square{0%{transform:scale(1);opacity:.6}100%{transform:scale(1.75);opacity:0}}
+@keyframes nod{0%,60%,100%{transform:none}16%{transform:translateY(-2px)}}
+
+/* cross-fade: the old cover lies on top and fades away */
+.ghost{animation:ghost .6s ease forwards;z-index:3;pointer-events:none}
+@keyframes ghost{to{opacity:0}}
+
+@media(min-width:821px) and (max-height:760px){body{font-size:17px}h1{font-size:64px}.p{margin:18px 0}.p p+p{margin-top:.6em}.role{margin-top:8px}}
+@media(max-width:820px){
+  body{font-size:17px}h1{font-size:46px}
+  .page{display:flex;flex-direction:column;align-items:stretch;gap:30px;padding:28px 22px;--d:136px}
+  .act{gap:10px 13px;font-size:16px}.act a:first-child{padding-inline:12px}
+  .duo{grid-template-columns:var(--d) minmax(0,1fr);gap:30px 18px}
+  [data-v] .cover,.duo>img{border-radius:4px}.sg{gap:10px}.sg>svg{width:32px;height:29px}.sigt{width:auto}
+}
+body.still *,body.still *::before,body.still *::after{animation:none!important;transition:none!important}
+body.still{transition:none}
+@media(prefers-reduced-motion:reduce){body,*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- prototype controls, not part of the design (H hides) ---------- */
+.proto{position:fixed;left:50%;bottom:10px;translate:-50% 0;z-index:9;font:500 13px/1 system-ui,sans-serif;color:#fff;color-scheme:dark;display:flex;flex-direction:column;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 16px)}
+.pill,.knobs{background:#111;border:1px solid #555;box-shadow:0 4px 24px #0006}
+.pill{display:flex;gap:4px;align-items:center;border-radius:99px;padding:5px 8px;flex-wrap:wrap;justify-content:center}
+.knobs{border-radius:14px;padding:10px 12px;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;max-height:60vh;overflow:auto}
+.knobs[hidden]{display:none}
+.knobs label{color:#aaa;text-transform:capitalize}.knobs div{display:flex;flex-wrap:wrap;gap:3px}
+.proto button{font:inherit;color:#fff;background:#fff1;border:0;border-radius:99px;padding:7px 10px;cursor:pointer}
+.proto button:hover{background:#fff3}.proto button.on{background:#fff;color:#111}
+.proto b{min-width:170px;text-align:center}
+.bare .proto{display:none}
+.phones{min-height:calc(100svh - var(--foot));display:flex;flex-wrap:wrap;gap:36px;justify-content:center;padding:28px 16px}
+.phones iframe{width:390px;height:760px;border:0;border-radius:26px;box-shadow:0 4px 30px #0004}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div class="proto"><div class="knobs" id="knobs" hidden></div><div class="pill" id="pill"></div></div>
+<script>
+{
+// placeholder covers, with text near the corners the way real covers have it, so cropping shows what it costs
+const svg=(body,title,artist,ink)=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">${body}<g font-family="Georgia,serif" fill="${ink}"><text x="14" y="30" font-size="17" letter-spacing="2">${artist}</text><text x="14" y="284" font-size="21" font-weight="bold">${title}</text></g></svg>`)}")`;
+const T=[
+ {t:'Slow Harbour',a:'The Night Ferries',al:'Tidewater',bpm:84,n:'84',c:'#1f6372',art:svg('<path fill="#2b6777" d="M0 0h300v300H0z"/><path fill="#17424f" d="M0 130h300v170H0z"/><path fill="#c8553d" d="M0 205h300v95H0z"/><circle cx="90" cy="84" r="44" fill="#f3d9a4"/>','TIDEWATER','THE NIGHT FERRIES','#f7ead0')},
+ {t:'Paper Lanterns',a:'Odd Weather',al:'Festival of Small Things',bpm:122,n:'122',c:'#b02a5b',art:svg('<path fill="#6a1b4d" d="M0 0h300v300H0z"/><circle cx="150" cy="340" r="190" fill="#ef476f"/><circle cx="150" cy="340" r="118" fill="#ffd166"/>','Festival of Small Things','ODD WEATHER','#fff4d8')},
+ {t:'Night Bus',a:'Field Notes',al:'Last Stop',bpm:174,n:'174',c:'#3350c4',art:svg('<path fill="#f2efe6" d="M0 0h300v300H0z"/><path fill="#1d2b64" d="M0 0h72v300H0zM198 0h102v300H198z"/><path fill="#3f5bd8" d="M102 0h84v300h-84z"/>','LAST STOP','FIELD NOTES','#f2efe6')},
+ {t:'Lemon Year',a:'Bright Side Club',al:'Lemon Year',bpm:128,n:'yellow',c:'#ffe100',art:svg('<path fill="#ffe100" d="M0 0h300v300H0z"/><circle cx="204" cy="102" r="62" fill="#111"/>','LEMON YEAR','BRIGHT SIDE CLUB','#111')},
+ {t:'Half Light (Remastered 2011 Version)',a:'Mono and the Long Shadows',al:'Contrast',bpm:0,n:'no tempo',c:'#8a8a8a',art:svg('<path fill="#f4f4f4" d="M0 0h300v300H0z"/><path fill="#0a0a0a" d="M0 0h300L0 300z"/>','CONTRAST','MONO','#777')}
+];
+const WEEK={t:'Glass Orchard',a:'Halden',al:'Slow Weather',c:'#2f7d4a',art:svg('<path fill="#2f7d4a" d="M0 0h300v300H0z"/><path fill="#dbe8c8" d="M0 300 150 70 300 300z"/><circle cx="232" cy="78" r="30" fill="#f2b04a"/>','SLOW WEATHER','HALDEN','#10301d')};
+const K={ // knob: [default, values, labels]
+ state:['playing',['playing','album','track'],['now playing','album of the week','track of the week']],
+ track:['1',['0','1','2','3','4'],T.map(t=>t.n)],
+ bump:['pulse-m',['none','pulse-s','pulse-m','pulse-l'],['none','subtle','medium','strong']],
+ spin:['9s',['24s','9s','1.8s'],['slow','calm','true 33⅓']],
+ rings:['on',['on','off']],
+ quiet:['square',['square','circle'],['back to square cover','stays a disc']],
+ vinyl:['black',['black','tinted']],
+ change:['swap',['cut','fade','swap'],['cut','cross-fade','out and in']],
+ colour:['.6s',['0s','.6s','2s'],['instant','0.6 s','2 s']],
+ mark:['icon',['none','icon','logo']],
+ motion:['full',['full','reduced']],
+ theme:['auto',['auto','light','dark']],
+ view:['page',['page','phone']]
+};
+const NAMES={A:'Disc: the cover spins',B:'Sleeve: record slides out',C:'Halo: still cover, rings'};
+const ONLY={quiet:'A',vinyl:'B'};
+const q=new URLSearchParams(location.search);
+const S={variant:NAMES[q.get('variant')]?q.get('variant'):'B'};
+for(const k in K)S[k]=K[k][1].includes(q.get(k))?q.get(k):K[k][0];
+const bare=q.has('bare');document.documentElement.classList.toggle('bare',bare);
+let sound=false,open=false,timers=[];
+
+const app=document.getElementById('app'),pill=document.getElementById('pill'),knobs=document.getElementById('knobs'),body=document.body,root=document.documentElement;
+const $=s=>app.querySelector(s);
+const track=()=>S.state==='playing'?T[+S.track]:WEEK;
+const BIRD='<svg viewBox="0 0 32 28" aria-hidden="true"><path fill-rule="evenodd" d="M31 9.3 27.7 7.5C26.7 4.2 23.5 2.5 20.3 3.3 17.3 4 15.7 6.3 14.2 9 12.2 12.4 8.4 15 1.2 18.4L.6 20.6C4.6 20.3 7.6 20.1 10 20.6 12.7 23.6 17.4 24.3 21.2 22.1 25.6 19.5 27.5 15.4 27.5 11.2ZM23.4 6.9a1 1 0 1 0 0 2 1 1 0 1 0 0-2Z"/><path d="M15.2 22.5h1V28h-1zM18.6 22.5h1V28h-1z"/></svg>';
+const NOTE='<svg viewBox="0 0 32 28" aria-hidden="true"><path d="M11 5.6 27 2v17.6a4.6 3.8-18 1 1-2.6-3.3V8.4L13.6 10.9v12.2a4.6 3.8-18 1 1-2.6-3.3Z"/></svg>';
+// stand-in only: the build uses Spotify's own logo file
+const MARK='<span class="mark" aria-label="Spotify"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24ZM5.2 7.6c4.6-1.400 10.2-.9 14 1.4l-1 1.7c-3.3-2-8.400-2.500-12.500-1.200Zm.7 4c3.900-1.100 8.500-.6 11.6 1.3l-.9 1.5c-2.700-1.600-6.700-2.100-10.200-1.100Zm.6 3.700c3.100-.8 6.600-.5 9.1 1.100l-.7 1.200c-2.200-1.300-5.100-1.600-8-.9Z"/></svg><em>Spotify</em></span>';
+const rings=[0,1,2,3].map(i=>`<i class="ring" style="--i:${i}"></i>`).join('');
+const record={
+ A:()=>`<div class="rec">${rings}<div class="bump"><div class="disc"><div class="spinner art disc"></div><div class="grooves"></div><div class="hole"></div></div></div></div>`,
+ B:()=>`<div class="rec">${rings}<div class="vinyl"><div class="bump"><div class="spinner disc"></div></div></div><div class="cover art"></div></div>`,
+ C:()=>`<div class="rec">${rings}<div class="bump"></div><div class="cover art"></div></div>`
+};
+const page=()=>`<div class="page"><div><h1>Vic van Cooten</h1><p class="role">Software Lead at Valona Intelligence, Utrecht</p>
+<div class="p"><p>I lead an international team of 8 engineers building real production software with agentic engineering. I care about the product as much as the engineering, and still build a lot myself.</p>
+<p>Writing code got faster, so the bottlenecks moved. I go after them across the whole company, and push for ownership and quality in my team. Speed only matters when what you ship actually reaches your customers.</p>
+<p class="soft">Leadership, product thinking, agentic engineering, architecture, full&#8209;stack development</p></div>
+<p class="act"><a href="#">Read my CV</a><a href="#">Email me</a><a href="#">LinkedIn</a><a href="#">GitHub</a></p></div>
+<div class="duo"><img src="photo-square.jpg" alt="Portrait of Vic van Cooten">
+<div class="sg">${BIRD}<p class="sigt"><small>Last bird heard at home</small><b>Robin</b><span>14 species today</span></p></div>
+${record[S.variant]()}
+<div class="sg music">${NOTE}<div class="sigt"><div class="txt"></div></div></div></div></div>`;
+
+function words(){
+  const t=track(),p=S.state==='playing',title=S.state==='album'?t.al:t.t;
+  $('.music .txt').innerHTML=`<small>${p?'Now playing':S.state==='album'?'Album of the week':'Track of the week'}</small><a href="#" title="${title} · ${t.a}, open in Spotify"><b>${title}</b><span>${t.a}</span></a>${MARK}`;
+}
+function paint(){ // cover, colour and text of the current track
+  const t=track();
+  body.style.setProperty('--album',t.c);
+  app.querySelectorAll('.art,.cover').forEach(e=>e.style.setProperty('--art',t.art));
+  words();tempo();
+}
+function tempo(){ // fold into 70-140 bpm, as decided in #4
+  let b=S.state==='playing'?track().bpm:0;const el=$('.page');
+  while(b>140)b/=2;while(b&&b<70)b*=2;
+  body.style.setProperty('--beat',b?60/b+'s':'1s');
+  el.classList.toggle('beat',!!b);
+}
+function mood(){const el=$('.page');el.classList.toggle('playing',S.state==='playing');el.classList.toggle('weekly',S.state!=='playing')}
+function sync(){ // start every beat-bound animation on the same frame
+  const zero=document.timeline.currentTime+80+(ctx?(ctx.outputLatency||0)*1000:0);
+  for(const a of document.getAnimations())if(/^(pulse|ring-|nod)/.test(a.animationName||''))a.startTime=zero;
+  play();
+}
+function change(){ // a new song or a new state
+  timers.forEach(clearTimeout);timers=[];
+  const el=$('.page');mood();
+  const still=S.motion==='reduced'||matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const same=$('.art').style.getPropertyValue('--art')===track().art;
+  const done=()=>requestAnimationFrame(sync);
+  el.classList.remove('swap');app.querySelectorAll('.ghost').forEach(g=>g.remove());
+  if(same||still||S.change==='cut'){paint();return done()}
+  if(S.change==='fade'){
+    const src=S.variant==='A'?$('.spinner'):$('.cover');
+    const g=src.cloneNode();g.classList.add('ghost');g.classList.remove('spinner');g.style.borderRadius=getComputedStyle(S.variant==='A'?$('.bump>.disc'):src).borderRadius;
+    src.after(g);paint();timers.push(setTimeout(()=>g.remove(),650));return done();
+  }
+  el.classList.add('swap');
+  timers.push(setTimeout(()=>{paint();el.classList.remove('swap');done()},380));
+}
+
+// synthetic beat, only to judge whether the movement fits music
+let ctx,ticker,next;
+function hit(at){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(130,at);o.frequency.exponentialRampToValueAtTime(45,at+.12);g.gain.setValueAtTime(.5,at);g.gain.exponentialRampToValueAtTime(.001,at+.22);o.connect(g).connect(ctx.destination);o.start(at);o.stop(at+.25)}
+function play(){
+  clearInterval(ticker);const b=track().bpm;
+  if(!sound||!b||S.state!=='playing'||S.view!=='page')return;
+  ctx??=new AudioContext();ctx.resume();
+  const step=60/b;next=ctx.currentTime+.08;
+  const run=()=>{while(next<ctx.currentTime+.3){hit(next);next+=step}};run();ticker=setInterval(run,100);
+}
+
+const href=o=>'?'+new URLSearchParams({...S,...o});
+const btn=(k,v,label,on)=>`<button data-k="${k}" data-x="${v}" class="${on?'on':''}">${label}</button>`;
+function chrome(){
+  root.dataset.theme=S.theme;
+  Object.assign(body.dataset,{v:S.variant,rings:S.rings,quiet:S.quiet,vinyl:S.vinyl,mark:S.mark});
+  body.classList.toggle('still',S.motion==='reduced');
+  body.style.setProperty('--colt',S.colour);body.style.setProperty('--spin',S.spin);body.style.setProperty('--pulse',S.bump);
+  pill.innerHTML=`<button data-step="-1" aria-label="Previous variant">←</button><b>${S.variant} · ${NAMES[S.variant]}</b><button data-step="1" aria-label="Next variant">→</button>
+  ${btn('state',S.state==='playing'?'album':'playing',S.state==='playing'?'stop music':'start music')}<button data-next>next song</button><button data-sound class="${sound?'on':''}">sound</button><button data-open class="${open?'on':''}">more choices</button>`;
+  knobs.hidden=!open;
+  knobs.innerHTML=Object.entries(K).filter(([k])=>!ONLY[k]||ONLY[k]===S.variant).map(([k,[,vs,ls=vs]])=>`<label>${{quiet:'when quiet',vinyl:'record',change:'song change',colour:'colour change',mark:'Spotify mark',track:'tempo / cover'}[k]||k}</label><div>${vs.map((v,i)=>btn(k,v,ls[i],S[k]===v)).join('')}</div>`).join('');
+  history.replaceState(0,'',href({})+(bare?'&bare=1':''));
+}
+function build(){
+  chrome();
+  if(S.view==='phone'){app.innerHTML=`<div class="phones">${['light','dark'].map(t=>`<iframe title="${t} phone" src="${href({view:'page',theme:t})}&bare=1"></iframe>`).join('')}</div>`;body.style.setProperty('--album',track().c);return}
+  app.innerHTML=page();mood();paint();requestAnimationFrame(sync);
+}
+function set(k,v){
+  const prev=S[k];S[k]=v;
+  if(k==='track')S.state='playing';
+  if(S.view==='page'&&(k==='state'||k==='track')){chrome();change()}
+  else if(k==='change'||k==='colour'){chrome()}
+  else if(prev!==v)build();
+}
+const step=n=>{const k=Object.keys(NAMES);S.variant=k[(k.indexOf(S.variant)+n+k.length)%k.length];build()};
+document.querySelector('.proto').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.step)step(+b.dataset.step);
+  else if('open'in b.dataset){open=!open;chrome()}
+  else if('sound'in b.dataset){sound=!sound;chrome();if(S.view==='page')sync()}
+  else if('next'in b.dataset){set('track',String((+S.track+1)%T.length))}
+  else set(b.dataset.k,b.dataset.x);
+};
+addEventListener('keydown',e=>{if(bare)return;if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1);if(e.key==='h')root.classList.toggle('bare')});
+build();
+}
+</script>
+</body>
+</html>
