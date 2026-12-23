@@ -1,0 +1,112 @@
+{
+ "name": [
+  "Vic",
+  "van Cooten"
+ ],
+ "headline": "Software Lead at Valona Intelligence, Utrecht",
+ "contact": [
+  "hello@example.com",
+  "vtvc.nl",
+  "linkedin.com/in/vtvc",
+  "github.com/vicvancooten"
+ ],
+ "summary": "I lead an international team of 8 engineers building real production software with agentic engineering. I care about the product as much as the engineering, and still build a lot myself. Writing code got faster, so the bottlenecks moved. I go after them across the whole company, and push for ownership and quality in my team.",
+ "experience": [
+  {
+   "role": "Software Lead",
+   "org": "Valona Intelligence",
+   "from": "Mar 2026",
+   "to": "now",
+   "line": "Lead an international team of 8 engineers building production software with agentic engineering.",
+   "bullets": [
+    "Lead an international team of 8 engineers: management, alignment, strategy, architecture and technical direction.",
+    "Shape how the team does agentic engineering on production systems, balancing speed and architecture while keeping control.",
+    "Go after bottlenecks across the whole company, not only in engineering.",
+    "Still contribute code directly."
+   ]
+  },
+  {
+   "role": "Earlier role, with a longer title",
+   "org": "Example Company",
+   "from": "20XX",
+   "to": "20XX",
+   "line": "One line on what you did in this role.",
+   "bullets": [
+    "One line on what you were responsible for, and what changed because of you.",
+    "One line on what you were responsible for, and what changed because of you."
+   ]
+  },
+  {
+   "role": "Earlier role",
+   "org": "Example Company",
+   "from": "20XX",
+   "to": "20XX",
+   "line": "One line on what you did in this role.",
+   "bullets": [
+    "One line on what you were responsible for, and what changed because of you."
+   ]
+  },
+  {
+   "role": "Earlier role",
+   "org": "Example Company",
+   "from": "20XX",
+   "to": "20XX",
+   "line": "One line on what you did in this role.",
+   "bullets": [
+    "One line on what you were responsible for, and what changed because of you.",
+    "One line on what you were responsible for, and what changed because of you.",
+    "One line on what you were responsible for, and what changed because of you."
+   ]
+  },
+  {
+   "role": "Earlier role",
+   "org": "Example Company",
+   "from": "20XX",
+   "to": "20XX",
+   "line": "",
+   "bullets": []
+  },
+  {
+   "role": "Earlier role",
+   "org": "Example Company",
+   "from": "20XX",
+   "to": "20XX",
+   "line": "",
+   "bullets": []
+  }
+ ],
+ "education": [
+  {
+   "title": "Bachelor, Example Subject",
+   "school": "Example University",
+   "from": "20XX",
+   "to": "20XX"
+  },
+  {
+   "title": "Certificate, Example Course",
+   "school": "Example Institute",
+   "from": "20XX",
+   "to": "20XX"
+  }
+ ],
+ "skills": "Leadership, product thinking, agentic engineering, architecture, full-stack development",
+ "skillGroups": [
+  [
+   "Leading",
+   "engineering leadership, software management, strategy and alignment"
+  ],
+  [
+   "Product",
+   "product thinking, process improvement, working with stakeholders"
+  ],
+  [
+   "Engineering",
+   "agentic engineering, architecture, full-stack development"
+  ],
+  [
+   "Technologies",
+   "Next.js, TypeScript, Node.js, and whatever else gets the job done"
+  ]
+ ],
+ "languages": "Dutch, English"
+}

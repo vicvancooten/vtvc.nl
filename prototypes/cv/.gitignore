@@ -1,0 +1,4 @@
+# Real CV content names earlier employers, so it and everything built from it stay local.
+content.local.json
+out/
+node_modules/

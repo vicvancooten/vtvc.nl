@@ -1,0 +1,48 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway. Three CV layouts on A4, switchable via ?variant=A|B|C&length=short|normal|long&rings=bleed|inside|none&text=1 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Prototype: the CV</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{height:100vh;display:flex;background:#d9d9d9;font:13px/1.5 system-ui,sans-serif;color:#161616}
+iframe{flex:1;border:0;height:100%}
+aside{width:420px;overflow:auto;background:#fff;padding:16px 18px 90px;border-left:1px solid #bbb;white-space:pre-wrap}
+aside[hidden]{display:none}
+#bar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:3px;align-items:center;background:#111;color:#fff;padding:7px 10px;border-radius:99px;white-space:nowrap;box-shadow:0 4px 18px #0006}
+#bar button{font:inherit;color:#fff;background:none;border:0;border-radius:99px;padding:5px 9px;cursor:pointer}
+#bar button:hover{background:#fff2}#bar button.on{background:#fff;color:#111}
+#bar b{min-width:150px;text-align:center}#bar i{width:1px;height:18px;background:#fff4;margin:0 5px}
+#bar a{color:#fff;padding:0 6px}#bar output{padding:0 8px;color:#ffffffb0}#bar output.bad{color:#ff8a7a}
+</style>
+</head>
+<body>
+<iframe title="The PDF"></iframe>
+<aside hidden></aside>
+<nav id="bar"></nav>
+<script src="out/report.js"></script>
+<script>
+const { VARIANTS, report } = window.REPORT;
+const q = new URLSearchParams(location.search);
+const S = { variant: q.get('variant') || 'A', length: q.get('length') || 'normal', rings: q.get('rings') || 'bleed', text: q.get('text') || '0' };
+const frame = document.querySelector('iframe'), side = document.querySelector('aside'), bar = document.getElementById('bar');
+let shown;
+function draw() {
+  const key = `${S.variant}-${S.length}-${S.rings}`, r = report[key];
+  if (shown !== key) frame.src = `out/${key}.pdf#view=FitH`, shown = key;
+  side.hidden = S.text !== '1';
+  side.textContent = 'WHAT A TEXT PARSER READS\n\n' + r.text;
+  const group = (k, values, label = (v) => v) => values.map((v) => `<button data-k="${k}" data-v="${v}" class="${S[k] === v ? 'on' : ''}">${label(v)}</button>`).join('');
+  bar.innerHTML = `<button data-step="-1" aria-label="Previous">←</button><b>${S.variant}: ${VARIANTS[S.variant]}</b><button data-step="1" aria-label="Next">→</button><i></i>
+    ${group('length', ['short', 'normal', 'long'])}<i></i>rings ${group('rings', ['bleed', 'inside', 'none'])}<i></i>${group('text', ['0', '1'], (v) => (v === '1' ? 'text order' : 'PDF only'))}<i></i>
+    <output class="${r.pages > 2 ? 'bad' : ''}">${r.pages} page${r.pages > 1 ? 's' : ''}${r.pages > 2 ? ', over the limit' : ''}, ${r.kb} KB</output><a href="out/${key}.pdf" download>download</a>`;
+  history.replaceState(0, '', '?' + new URLSearchParams(S));
+}
+const step = (n) => { const k = Object.keys(VARIANTS); S.variant = k[(k.indexOf(S.variant) + n + k.length) % k.length]; draw(); };
+bar.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.step) step(+b.dataset.step); else { S[b.dataset.k] = b.dataset.v; draw(); } };
+addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); });
+draw();
+</script>
+</body>
+</html>

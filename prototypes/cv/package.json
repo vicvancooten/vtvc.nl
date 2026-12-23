@@ -1,0 +1,13 @@
+{
+  "name": "prototype-cv",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node build.mjs && node serve.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/hanken-grotesk": "^5.3.1",
+    "pdfjs-dist": "^6.5.438",
+    "playwright": "^1.66.1"
+  }
+}
