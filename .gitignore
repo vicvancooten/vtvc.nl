@@ -1,3 +1,6 @@
 # Local secrets, never committed
 .env*
 !.env.example
+
+# CV drafts and tailored CVs, never committed
+*.local.yaml

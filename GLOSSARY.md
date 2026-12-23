@@ -35,3 +35,11 @@ _Avoid_: Bird count, detections, birds today
 **Home fact**:
 A single value from Vic's home that has been individually approved for public display. Never reveals presence, routine or location.
 _Avoid_: Sensor, KPI
+
+**CV**:
+Vic's public CV: one PDF, the same for every reader. It is either published or it does not exist; an unfinished one is a draft.
+_Avoid_: Résumé, profile
+
+**Tailored CV**:
+A private version of the CV for one reader, sent by Vic and never public.
+_Avoid_: CV variant, custom CV
