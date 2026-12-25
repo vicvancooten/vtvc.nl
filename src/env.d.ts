@@ -1,3 +1,5 @@
+/// <reference types="@cloudflare/vitest-plugin/types" />
+
 declare module '*/content/profile.yaml' {
   const profile: import('./profile.ts').Profile;
   export default profile;

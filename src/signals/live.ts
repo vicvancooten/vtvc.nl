@@ -1,4 +1,6 @@
+import { exports } from 'cloudflare:workers';
 import type { SignalsFor } from './types.ts';
 
-// The real sources aren't connected yet, so the live site shows no Signals.
-export const signalsFor: SignalsFor = () => ({});
+/** The last known values. All visitors share one store, placed near the Netherlands. */
+export const signalsFor: SignalsFor = () =>
+  exports.SignalStore.getByName('signals', { locationHint: 'weur' }).current();
