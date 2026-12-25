@@ -80,6 +80,7 @@ test('reaches every action with the keyboard, in order, each with a ring in the 
     copyButton(page),
     page.getByRole('link', { name: 'LinkedIn' }),
     page.getByRole('link', { name: 'GitHub' }),
+    page.getByRole('button', { name: 'Make the bird chirp' }),
     page.getByRole('link', { name: 'Robin' }),
     page.getByRole('link', { name: 'Marbelune Drizzle' }),
   ]) {

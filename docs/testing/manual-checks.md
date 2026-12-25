@@ -14,3 +14,6 @@ What a person still has to look at, because a test can't judge it. Each ticket a
 - [ ] `?signals=changing`, left open on a laptop and a phone: every 20 seconds something changes without a jump or a flash. (#30)
 - [ ] `?signals=playing` on a real phone, light and dark: the record spins and bumps smoothly, the bird and note icons nod in step with it, and the rings pass behind the photo and text without a scroll bar. (#38)
 - [ ] `?signals=changing`, left open on a phone: the record slides out and in as music starts and stops, and the bird stays on the beat after the tempo changes. (#38)
+- [ ] The bird on a real phone and with a mouse: a tap hops and then chirps, the beak and the three strokes look right, and pointing at it makes it hop. `?signals=changing` brings a new bird in from above. (#40)
+- [ ] `?signals=lately` on a real phone: a tap lets the record peek out and another puts it back. (#40)
+- [ ] `?signals=playing` on a real phone, also an iPhone: the strip of record beside the cover is easy to grab and coasts nicely, and a swipe anywhere else on the Record scrolls the page. (#40)
