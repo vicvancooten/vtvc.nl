@@ -1,12 +1,11 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
+import { chromium, type Page } from '@playwright/test';
 import type { AstroIntegration } from 'astro';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { cvAddress, printPage, publishedCv, sampleCv } from './files.ts';
 
-const mostPages = 2;
 
 const contentTypes: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -38,11 +37,8 @@ export function cvPdf(): AstroIntegration {
         const site = fileURLToPath(dir);
         const file = published ? publishedCv : sampleCv;
         try {
-          const pdf = await print(site);
-          const pages = await countPages(pdf);
-          if (pages > mostPages) {
-            throw new Error(`${file} makes a CV of ${pages} pages, and at most ${mostPages} are allowed. Shorten the text.`);
-          }
+          const pdf = await printBuilt(site);
+          const pages = await checkLength(pdf, file);
           const target = published ? join(site, cvAddress) : join(root, 'dist/cv-sample.pdf');
           await mkdir(dirname(target), { recursive: true });
           await writeFile(target, pdf);
@@ -59,13 +55,10 @@ export function cvPdf(): AstroIntegration {
 }
 
 /** Prints the built print page. Its files are read straight from the build; nothing else is loaded. */
-async function print(site: string): Promise<Buffer> {
-  // Without the flag, spaced-out headings come out of the PDF with gaps in their words.
-  const browser = await chromium.launch({ args: ['--font-render-hinting=none'] });
-  try {
-    const page = await browser.newPage();
-    const origin = 'http://cv.invalid';
-    const missing: string[] = [];
+function printBuilt(site: string): Promise<Buffer> {
+  const origin = 'http://cv.invalid';
+  const missing: string[] = [];
+  return inBrowser(async (page) => {
     await page.route('**/*', async (route) => {
       const url = new URL(route.request().url());
       const path = url.pathname.endsWith('/') ? `${url.pathname}index.html` : url.pathname;
@@ -79,11 +72,32 @@ async function print(site: string): Promise<Buffer> {
     await page.goto(`${origin}/${printPage}/`);
     await page.evaluate(() => document.fonts.ready.then(() => {}));
     if (missing.length) throw new Error(`The CV page asks for files the build doesn't have: ${missing.join(', ')}`);
+  });
+}
+
+/** Opens a page, lets the caller load it, and prints it. */
+export async function inBrowser(load: (page: Page) => Promise<void>): Promise<Buffer> {
+  // Without the flag, spaced-out headings come out of the PDF with gaps in their words.
+  const browser = await chromium.launch({ args: ['--font-render-hinting=none'] });
+  try {
+    const page = await browser.newPage();
+    await load(page);
     return await page.pdf({ preferCSSPageSize: true, printBackground: true, tagged: true, outline: true });
   } finally {
     await browser.close();
   }
 }
+
+/** Says how many pages the PDF has. Throws when that is too many. */
+export async function checkLength(pdf: Buffer, file: string): Promise<number> {
+  const pages = await countPages(pdf);
+  if (pages > mostPages) {
+    throw new Error(`${file} makes a CV of ${pages} pages, and at most ${mostPages} are allowed. Shorten the text.`);
+  }
+  return pages;
+}
+
+const mostPages = 2;
 
 async function countPages(pdf: Buffer): Promise<number> {
   const task = getDocument({ data: new Uint8Array(pdf), verbosity: 0 });

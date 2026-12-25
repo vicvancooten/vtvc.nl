@@ -4,6 +4,7 @@ import { imagetools } from 'vite-imagetools';
 import { content } from './src/content-plugin.ts';
 import { signalsSwitch } from './src/signals-switch.ts';
 import { cvPdf } from './src/cv/print.ts';
+import { sideBySide } from './src/local/side-by-side.ts';
 
 export default defineConfig({
   site: 'https://vtvc.nl',
@@ -47,5 +48,5 @@ export default defineConfig({
       },
     },
   ],
-  vite: { plugins: [content(), imagetools()] },
+  vite: { plugins: [content(), sideBySide(), imagetools()] },
 });

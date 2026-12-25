@@ -10,3 +10,4 @@ What a person still has to look at, because a test can't judge it. Each ticket a
 - [ ] After publishing the CV: "Read my CV" opens it on a phone and a laptop, and its email address and links work from the PDF reader. (#42)
 - [ ] "Email me" opens your mail program with the address filled in, on a phone and a laptop, and the copy button's address pastes into it. (#41)
 - [ ] Underlines, arrows, the focus ring, selected text and the "Copied" bubble look right, light and dark. On a phone the arrows stay put and a press shrinks slightly. (#41)
+- [ ] `pnpm write` opens the side-by-side view in your browser, and both halves are comfortable to read on your screen while you type. (#43)

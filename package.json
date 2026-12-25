@@ -8,6 +8,9 @@
   },
   "scripts": {
     "dev": "astro dev",
+    "write": "astro dev --ignore-lock --open /side-by-side/",
+    "pdf": "node scripts/pdf.ts",
+    "photo": "node scripts/photo.ts",
     "build": "astro build",
     "build:made-up": "MADE_UP_SIGNALS=1 astro build",
     "preview": "astro preview",
@@ -35,6 +38,7 @@
     "eslint": "^10.17.0",
     "eslint-plugin-astro": "^3.2.3",
     "pdfjs-dist": "^6.5.438",
+    "sharp": "^0.35.5",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.77.0",
     "vite": "^8.4.6",
