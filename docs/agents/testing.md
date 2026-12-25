@@ -14,6 +14,22 @@ The live build shows no made-up values. `pnpm dev` and `pnpm build:made-up` do, 
 
 How something looks and moves is judged by eye. Write what a person still has to look at in `docs/testing/manual-checks.md`.
 
+## Speed
+
+`tests/browser/speed.spec.ts` holds what a release has to meet, on a phone:
+
+| Blocks a release | Limit |
+|---|---|
+| Name, role and intro are visible | within 1 second on Lighthouse's standard mobile profile, the middle of 5 runs |
+| Nothing shifts while loading | no layout shift at all, also when the font and the pictures arrive late |
+| JavaScript sent to the browser | 6 KB compressed, all scripts together |
+
+When the photo and cover are visible and Lighthouse's overall score are only reported, in the output and on the run's page in GitHub Actions.
+
+The font loads with `font-display: optional`, which never swaps it in late: swapping made phones jump. Don't change it without a look at the layout shift test.
+
+The speed tests run after the other browser tests. `pnpm build:made-up && pnpm playwright test speed --no-deps` runs only them.
+
 ## Replacing a service and the clock
 
 Replace only two things: responses from outside services, and the clock. Never our own code.
