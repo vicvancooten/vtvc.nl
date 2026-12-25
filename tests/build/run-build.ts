@@ -10,6 +10,7 @@ const sources = [
   'cloudflare.config.ts',
   'content',
   'package.json',
+  'public',
   'scripts',
   'src',
   'tsconfig.json',

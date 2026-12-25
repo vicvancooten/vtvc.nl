@@ -1,31 +1,46 @@
 ---
-import { Font } from 'astro:assets';
 import { signalsFor } from 'virtual:signals';
 import cvPublished from 'virtual:vtvc/cv-published';
 import profile from '../../content/profile.yaml';
 import photo from '../../content/photo.jpg?w=136;268;408;536;804&format=avif;jpg&as=picture';
+import Head from '../components/Head.astro';
 import Signals from '../components/Signals.astro';
 import '../styles/theme.css';
 import '../styles/touches.css';
 import { tintOf } from '../signals/tint.ts';
 import { beatOf } from '../signals/beat.ts';
 import { cvAddress } from '../cv/files.ts';
+import { shareImage, shareImageSize } from '../share/files.ts';
 
 const { name, role, employer, city, email, links, page } = profile;
 
 const signals = signalsFor(Astro.url);
 const tint = tintOf(signals);
 const beat = beatOf(signals);
+
+// A chat app or search engine gets these. They name vtvc.nl, wherever the page is served from.
+const title = `${name}, ${role}`;
+const home = new URL('/', Astro.site).href;
+const preview = {
+  'og:type': 'website',
+  'og:url': home,
+  'og:title': title,
+  'og:description': page.description,
+  'og:image': new URL(shareImage, home).href,
+  'og:image:width': String(shareImageSize.width),
+  'og:image:height': String(shareImageSize.height),
+  'og:image:alt': `${title} at ${employer}`,
+};
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{name}, {role}</title>
+    <Head title={title} />
     <meta name="description" content={page.description} />
-    <Font cssVariable="--font-hanken" preload />
+    <link rel="canonical" href={home} />
+    {Object.entries(preview).map(([property, content]) => <meta property={property} content={content} />)}
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body style={[tint && `--tint: ${tint}`, beat && `--beat: ${beat}`].filter(Boolean).join('; ') || undefined}>
     <main>

@@ -1,0 +1,35 @@
+---
+import Head from '../components/Head.astro';
+import '../styles/theme.css';
+import '../styles/touches.css';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <Head title="Page not found" />
+  </head>
+  <body>
+    <main>
+      <h1>This page doesn't exist.</h1>
+      <a class="link ahead" href="/">Go to the home page</a>
+    </main>
+  </body>
+</html>
+
+<style>
+  main {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 22px;
+    place-content: center;
+    align-items: baseline;
+    min-height: 100svh;
+    padding: 32px;
+  }
+
+  h1 {
+    font-size: inherit;
+    font-weight: 600;
+  }
+</style>
