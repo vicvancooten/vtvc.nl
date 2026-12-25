@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { arrived } from './open-page.ts';
 
 // The browser tests run on the build with made-up values: `pnpm build:made-up`.
 
@@ -56,6 +57,7 @@ test('shows Lately with the album inside its sleeve', async ({ page }) => {
 
 test('has the record out of its sleeve while playing', async ({ page }) => {
   await page.goto('/?signals=playing');
+  await arrived(page);
 
   const cover = (await page.getByTestId('cover').boundingBox())!;
   const disc = (await page.getByTestId('record').boundingBox())!;
