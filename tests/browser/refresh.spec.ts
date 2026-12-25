@@ -85,7 +85,9 @@ test('shows a new song by itself: title, artist, cover, colour and link', async 
   expect(await backgroundColour(page)).not.toBe(before.colour);
   expect(await places(page)).toEqual(before.places);
   await expect(page).toHaveTitle('Vic van Cooten, Software Lead');
-  await expect(page.locator('[aria-live], [role="status"], [role="alert"]')).toHaveCount(0);
+  // Nothing is announced: the new values are in no live region, and "Copied" has nothing to say.
+  await expect(page.locator('.aside').locator('[aria-live], [role="status"], [role="alert"]')).toHaveCount(0);
+  await expect(page.getByRole('status')).toHaveText('');
 });
 
 test('moves nothing as the made-up values change', async ({ page }) => {
@@ -140,6 +142,20 @@ test('lets a Signal appear and disappear', async ({ page }) => {
   await expect(page.getByRole('main').getByRole('img')).toHaveCount(1);
   await expect(page.getByTestId('cover')).toHaveCount(0);
   await expect(page.getByTestId('bird-icon')).toHaveCount(0);
+});
+
+test('underlines a link that arrived with new values', async ({ page }) => {
+  const now = await open(page, 'empty');
+
+  now.answer = 'signals=playing';
+  await next(page, now);
+
+  for (const name of ['Robin', 'Marbelune Drizzle']) {
+    const link = page.getByRole('link', { name });
+    await expect(link).toHaveCSS('background-size', '0px 2px');
+    await link.hover();
+    await expect(link).toHaveCSS('background-size', '100% 2px');
+  }
 });
 
 test('keeps what it shows when an answer fails or cannot be read', async ({ page }) => {

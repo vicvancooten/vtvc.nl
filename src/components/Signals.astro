@@ -21,7 +21,7 @@ const birdPage = 'https://birb.vtvc.nl';
       </svg>
       <p class="text">
         <small>Last bird heard at home</small>
-        <a href={birdPage}>
+        <a class="link" href={birdPage}>
           <b>{bird.name}</b>
         </a>
         {bird.speciesToday > 0 && <span>{bird.speciesToday} species today</span>}
@@ -46,7 +46,7 @@ const birdPage = 'https://birb.vtvc.nl';
         </svg>
         <div class="text">
           <small>{record.state === 'now-playing' ? 'Now playing' : 'Lately'}</small>
-          <a href={record.link}>
+          <a class="link" href={record.link}>
             <b>{record.title}</b>
           </a>
           <span>{record.artist}</span>
@@ -105,13 +105,11 @@ const birdPage = 'https://birb.vtvc.nl';
     font-weight: 600;
   }
 
+  /* As wide as its words, so that the underline stops where they do. */
   a {
-    text-decoration: none;
-  }
-
-  a:hover,
-  a:focus-visible {
-    text-decoration: underline;
+    display: block;
+    width: fit-content;
+    max-width: 100%;
   }
 
   /*
