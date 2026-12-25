@@ -42,6 +42,8 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The build prints the CV with it.
+      - run: pnpm exec playwright install --with-deps chromium-headless-shell
       - run: pnpm exec cf deploy --message "$GITHUB_SHA"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -67,6 +69,8 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The build prints the CV with it.
+      - run: pnpm exec playwright install --with-deps chromium-headless-shell
       - id: preview
         # jq fails the step when Cloudflare gave no address. That happens until the first deploy
         # has switched preview addresses on.
