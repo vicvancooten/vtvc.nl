@@ -6,9 +6,11 @@ A good test describes what someone outside the code can notice: a page, a value,
 
 | Place | Folder | Runs | Example |
 |---|---|---|---|
-| **The running site**: requests go in, pages and values come out | `tests/site/*.test.ts` | the built Worker, in Cloudflare's own runtime (Vitest) | `page.test.ts` |
-| **A real browser**: layout, colour, behaviour | `tests/browser/*.spec.ts` | the built site in Chromium (Playwright) | `page.spec.ts` |
+| **The running site**: requests go in, pages and values come out | `tests/site/*.test.ts` | the built Worker of the live build, in Cloudflare's own runtime (Vitest) | `page.test.ts` |
+| **A real browser**: layout, colour, behaviour | `tests/browser/*.spec.ts` | the build with made-up values, in Chromium (Playwright) | `page.spec.ts` |
 | **The build command**: content goes in, a site or a clear error comes out | `tests/build/*.test.ts` | `astro build` in a throwaway copy of the site (Vitest) | `content.test.ts` |
+
+The live build shows no made-up values. `pnpm dev` and `pnpm build:made-up` do, and the web address picks the situation, such as `/?signals=no-birds`. The situations are listed in `src/signals/made-up.ts`.
 
 How something looks and moves is judged by eye. Write what a person still has to look at in `docs/testing/manual-checks.md`.
 
@@ -36,9 +38,9 @@ Replace only two things: responses from outside services, and the clock. Never o
 | `scripts/check-since.sh <ref>` | The same as `pnpm check`; the build skills call it |
 | `scripts/with-slot.sh <command>` | Runs another heavy command under the same waiting rule |
 | `pnpm build && pnpm vitest run --project site` | Only the running site |
-| `pnpm build && pnpm playwright test` | Only the browser |
+| `pnpm build:made-up && pnpm playwright test` | Only the browser |
 | `pnpm vitest run --project build` | Only the build command |
 
-- `tests/site` and `tests/browser` test the last build, so **build again after changing the site**.
+- `tests/site` and `tests/browser` test the last build, so **build again after changing the site**, with the command of that row. `pnpm test` builds both and leaves the live one behind.
 - Checks started at the same time wait for each other, across all checkouts on the machine. "Waiting for it to finish" is normal.
 - Once per machine: `pnpm exec playwright install chromium-headless-shell`. The build needs it too: it prints the CV.

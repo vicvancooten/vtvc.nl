@@ -3,6 +3,10 @@ declare module '*/content/profile.yaml' {
   export default profile;
 }
 
+declare module 'virtual:signals' {
+  export const signalsFor: import('./signals/types.ts').SignalsFor;
+}
+
 declare module 'virtual:vtvc/cv' {
   const cv: import('./cv/content.ts').Cv;
   export default cv;

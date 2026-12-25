@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">
+  <!-- Drawn for this repo: an umbrella used as a boat. -->
+  <path fill="#2f6f8f" d="M0 0h300v300H0z"/>
+  <rect x="14" y="14" width="272" height="272" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="12 9"/>
+  <path fill="#f4c95d" d="M62 162a88 76 0 0 0 176 0q-22-20-44 0-22-20-44 0-22-20-44 0-22-20-44 0Z"/>
+  <g stroke="#e8f6fc" stroke-width="7" stroke-linecap="round" fill="none">
+    <path d="M150 154V70q0-18 18-18t18 18"/>
+    <path d="M50 250q25-18 50 0t50 0 50 0 50 0"/>
+  </g>
+  <text x="150" y="278" fill="#fff" font-family="monospace" font-size="17" text-anchor="middle">made-up cover</text>
+</svg>

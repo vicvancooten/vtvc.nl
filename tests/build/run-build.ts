@@ -1,5 +1,5 @@
 import { execFile, spawn } from 'node:child_process';
-import { cp, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { cp, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { onTestFinished } from 'vitest';
@@ -20,8 +20,8 @@ export interface Site {
   /** Puts a file in the copy, or takes one out. */
   write(file: string, text: string): Promise<void>;
   remove(file: string): Promise<void>;
-  /** Runs the real build command in the copy. */
-  build(): Promise<{ succeeded: boolean; output: string }>;
+  /** Runs the real build command in the copy, with these extra environment variables. */
+  build(env?: Record<string, string>): Promise<{ succeeded: boolean; output: string }>;
   /** Serves what was built until the test ends, and says at which address. */
   serve(): Promise<string>;
   /** Where the copy lives, to look at what the build made. */
@@ -42,7 +42,9 @@ export async function copySite(): Promise<Site> {
   }
   await symlink(join(root, 'node_modules'), join(directory, 'node_modules'));
   const astro = join(root, 'node_modules/.bin/astro');
-  const env = { ...process.env, NODE_ENV: 'production', ASTRO_TELEMETRY_DISABLED: '1', NO_COLOR: '1' };
+  const env: NodeJS.ProcessEnv = { ...process.env, NODE_ENV: 'production', ASTRO_TELEMETRY_DISABLED: '1', NO_COLOR: '1' };
+  // A build is the live one unless a test asks otherwise, whatever this shell has set.
+  delete env['MADE_UP_SIGNALS'];
 
   return {
     directory,
@@ -59,9 +61,9 @@ export async function copySite(): Promise<Site> {
     remove(file) {
       return rm(join(directory, file), { force: true });
     },
-    build() {
+    build(extra = {}) {
       return new Promise((done) => {
-        execFile(astro, ['build'], { cwd: directory, env }, (error, stdout, stderr) =>
+        execFile(astro, ['build'], { cwd: directory, env: { ...env, ...extra } }, (error, stdout, stderr) =>
           done({ succeeded: !error, output: stdout + stderr }),
         );
       });
@@ -92,4 +94,14 @@ export async function copySite(): Promise<Site> {
       });
     },
   };
+}
+
+/** Everything the last build of the copy made, as one text. */
+export async function readOutput(site: Site): Promise<string> {
+  const files = await readdir(join(site.directory, '.cloudflare/output'), { recursive: true, withFileTypes: true });
+  const texts = files
+    // The CV writes the address in full, on purpose.
+    .filter((file) => file.isFile() && !file.name.endsWith('.pdf'))
+    .map((file) => readFile(join(file.parentPath, file.name), 'latin1'));
+  return (await Promise.all(texts)).join('\n');
 }
