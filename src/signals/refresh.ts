@@ -46,13 +46,13 @@ async function show(next: HTMLElement) {
   const record = await loaded(aside, next);
 
   for (const part of record ? ['.bird', '.record', '.music'] : ['.bird']) {
-    const now = aside.querySelector(part);
-    const then = next.querySelector(part);
+    const now = aside.querySelector<HTMLElement>(part);
+    const then = next.querySelector<HTMLElement>(part);
     if (!then) now?.remove();
     else if (now) patch(now, then);
     // A screen reader meets the bird before the music, also when it turns up later.
-    else if (part === '.bird') aside.querySelector('picture')!.after(then);
-    else aside.append(then);
+    // Not after() or append(): the Worker's own types, checked along with these, have other ones.
+    else aside.insertBefore(then, part === '.bird' ? aside.querySelector('picture')!.nextSibling : null);
   }
 
   if (!record) return;
