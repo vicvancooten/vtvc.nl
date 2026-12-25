@@ -24,7 +24,7 @@ const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const unmoved = () => reduced() || document.hidden;
 
 /** While music plays, the page starts with the record in its sleeve, and it comes out. */
-export function arrive() {
+export function letOut() {
   if (aside().dataset['record'] !== 'arriving' || reduced()) return;
   arrival = window.setTimeout(() => {
     spring();
@@ -50,6 +50,8 @@ export function changeRecord(next: HTMLElement) {
   }
 
   waiting = next;
+  // A record that peeks out goes in with the rest.
+  if (move === 'song') aside().removeAttribute('data-peek');
   const going = slide('in', move === 'song' ? whip : calm);
   // The cover cuts once the record is in, however long this screen takes to get it there.
   if (going) void going.finished.then(cut, cut);
@@ -102,6 +104,8 @@ function moveTo(next: HTMLElement) {
 }
 
 function swap(next: HTMLElement) {
+  // Music ends a peek, so that Lately starts again with the record inside.
+  if (next.querySelector('.now-playing')) aside().removeAttribute('data-peek');
   put('.record', next);
   put('.music', next);
   paint(next);

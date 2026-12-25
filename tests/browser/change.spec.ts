@@ -111,6 +111,11 @@ test('changes to the next song in one lively move', async ({ page }) => {
 for (const situation of ['lately', 'no-record']) {
   test(`treats music starting after ${situation} as a song change`, async ({ page }) => {
     const now = await open(page, situation);
+    // With Lately the record peeks out when pointed at, and it has to go in all the same.
+    if (situation === 'lately') {
+      await page.getByTestId('cover').hover();
+      await expect.poll(() => out(page)).toBeGreaterThan(0.1);
+    }
     const watching = await watch(page);
 
     now.answer = 'signals=playing';

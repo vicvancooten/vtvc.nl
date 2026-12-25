@@ -2,9 +2,9 @@
  * Keeps an open page up to date. It asks our own server for the Signals and shows what changed.
  * Whatever goes wrong, it does so quietly: the page keeps what it shows.
  */
-
-import { arrive, changeRecord } from './change.ts';
+import { changeRecord, letOut } from './change.ts';
 import { aside, keepTime, put } from './swap.ts';
+import { arrive } from './touches.ts';
 
 const often = 15_000;
 const seldom = 60_000;
@@ -46,8 +46,11 @@ async function show(next: HTMLElement) {
   // The new cover is loaded before anything of the Record changes. If it can't be, the Record stays
   // as it was.
   const record = await loaded(next);
+  const bird = () => aside().querySelector('.bird b')?.textContent;
+  const before = bird();
 
   put('.bird', next);
+  if (bird() && bird() !== before) arrive(aside().querySelector('.bird')!);
   keepTime();
   if (record) changeRecord(next);
 }
@@ -70,5 +73,5 @@ document.addEventListener('visibilitychange', () => {
   askIn(age > often ? 0 : pace() - age);
 });
 
-arrive();
+letOut();
 askIn(0);

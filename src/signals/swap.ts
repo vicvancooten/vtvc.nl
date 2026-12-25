@@ -25,9 +25,12 @@ export function keepTime() {
 
 /** Changes only what differs, so that focus stays on a link and a record keeps its place. */
 function patch(now: Element, next: Element) {
-  for (const { name } of [...now.attributes]) if (!next.hasAttribute(name)) now.removeAttribute(name);
-  for (const { name, value } of next.attributes) {
-    if (now.getAttribute(name) !== value) now.setAttribute(name, value);
+  // What the visitor turned by hand keeps its own attributes.
+  if (!now.hasAttribute('data-by-hand')) {
+    for (const { name } of [...now.attributes]) if (!next.hasAttribute(name)) now.removeAttribute(name);
+    for (const { name, value } of next.attributes) {
+      if (now.getAttribute(name) !== value) now.setAttribute(name, value);
+    }
   }
 
   const children = [...now.children];

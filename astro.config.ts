@@ -5,6 +5,7 @@ import { content } from './src/content-plugin.ts';
 import { signalsSwitch } from './src/signals-switch.ts';
 import { cvPdf } from './src/cv/print.ts';
 import { sideBySide } from './src/local/side-by-side.ts';
+import { shareImageBuild } from './src/share/image.ts';
 
 export default defineConfig({
   site: 'https://vtvc.nl',
@@ -14,7 +15,7 @@ export default defineConfig({
   // made per request, and Cloudflare's would need an extra binding.
   adapter: cloudflare({ imageService: 'passthrough' }),
   session: false,
-  integrations: [signalsSwitch(), cvPdf()],
+  integrations: [signalsSwitch(), cvPdf(), shareImageBuild()],
   build: { inlineStylesheets: 'always' },
   devToolbar: { enabled: false },
   fonts: [
