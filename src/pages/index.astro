@@ -27,8 +27,8 @@ const preview = {
   'og:title': title,
   'og:description': page.description,
   'og:image': new URL(shareImage, home).href,
-  'og:image:width': shareImageSize.width,
-  'og:image:height': shareImageSize.height,
+  'og:image:width': String(shareImageSize.width),
+  'og:image:height': String(shareImageSize.height),
   'og:image:alt': `${title} at ${employer}`,
 };
 ---
