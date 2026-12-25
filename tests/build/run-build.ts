@@ -1,5 +1,5 @@
 import { execFile, spawn } from 'node:child_process';
-import { cp, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { onTestFinished } from 'vitest';
@@ -46,7 +46,7 @@ export async function copySite(): Promise<Site> {
       filter: (path) => !path.includes('.local.'),
     });
   }
-  await symlink(join(root, 'node_modules'), join(directory, 'node_modules'));
+  await linkPackages(directory);
   const astro = join(root, 'node_modules/.bin/astro');
   const env: NodeJS.ProcessEnv = { ...process.env, NODE_ENV: 'production', ASTRO_TELEMETRY_DISABLED: '1', NO_COLOR: '1' };
   // A build is the live one unless a test asks otherwise, whatever this shell has set.
@@ -111,6 +111,20 @@ export async function copySite(): Promise<Site> {
     serve: () => start(['preview']),
     dev: () => start(['dev'], { NODE_ENV: 'development' }),
   };
+}
+
+/**
+ * Gives the copy the installed packages, but none of the caches that builds write next to them, such
+ * as `.vite`: builds that run at the same time would rewrite each other's.
+ */
+async function linkPackages(directory: string) {
+  const installed = join(root, 'node_modules');
+  const linked = join(directory, 'node_modules');
+  await mkdir(linked);
+  for (const name of await readdir(installed)) {
+    if (name.startsWith('.') && name !== '.bin' && name !== '.pnpm') continue;
+    await symlink(join(installed, name), join(linked, name));
+  }
 }
 
 /** Everything the last build of the copy made, as one text. */
