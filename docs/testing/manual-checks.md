@@ -14,3 +14,5 @@ What a person still has to look at, because a test can't judge it. Each ticket a
 - [ ] `?signals=changing`, left open on a laptop and a phone: every 20 seconds something changes without a jump or a flash. (#30)
 - [ ] `?signals=playing` on a real phone, light and dark: the record spins and bumps smoothly, the bird and note icons nod in step with it, and the rings pass behind the photo and text without a scroll bar. (#38)
 - [ ] `?signals=changing`, left open on a phone: the record slides out and in as music starts and stops, and the bird stays on the beat after the tempo changes. (#38)
+- [ ] `?signals=changing` on a laptop and a real phone, light and dark: on a new song the record whips in and springs out with its spin, thick ring and note hop, the title rises and the colour sweeps smoothly from the record; the change to Lately is calm. Compare with `prototype/touches`. (#39)
+- [ ] `?signals=playing`, reloaded on a laptop and a phone: the text is there at once, and after about half a second the record comes out of its sleeve without a flash of it being out first. (#39)

@@ -1,46 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
+import { next, open, second, settle } from './open-page.ts';
 
 // The browser tests run on the build with made-up values: `pnpm build:made-up`.
 
-const second = 1000;
-
-/**
- * Opens the page on a clock of our own. Every request for new values is counted, and answered with
- * the made-up situation that `now.answer` names at that moment.
- */
-async function open(page: Page, situation = 'playing') {
-  const now = { answer: `signals=${situation}` as string | 'broken' | 'offline' | 'unreadable', asked: 0 };
-  await page.clock.install();
-  await page.route(
-    (url) => url.pathname === '/signals',
-    async (route) => {
-      now.asked++;
-      if (now.answer === 'offline') return route.abort();
-      if (now.answer === 'broken') return route.fulfill({ status: 500, body: '<div data-signals></div>' });
-      if (now.answer === 'unreadable') return route.fulfill({ contentType: 'text/html', body: '<p>Sign in to Wi-Fi' });
-      const url = new URL(route.request().url());
-      url.search = now.answer;
-      return route.fulfill({ response: await route.fetch({ url: url.href }) });
-    },
-  );
-  await page.goto(`/?signals=${situation}`);
-  await expect.poll(() => now.asked).toBe(1);
-  await settle(page);
-  return now;
-}
-
 test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
-
-/** Waits until the page has dealt with the answer and has planned its next request. */
-const settle = (page: Page) => page.waitForLoadState('networkidle');
-
-/** Lets the time until the next request pass, and waits for what it brings. */
-async function next(page: Page, now: { asked: number }, wait = 15 * second) {
-  const before = now.asked;
-  await page.clock.fastForward(wait);
-  await expect.poll(() => now.asked).toBe(before + 1);
-  await settle(page);
-}
 
 async function setHidden(page: Page, hidden: boolean) {
   await page.evaluate((value) => {
@@ -248,9 +211,7 @@ test('asks every 15 seconds, and once a minute after 10 minutes', async ({ page 
   await next(page, now, second);
   await next(page, now);
 
-  await page.clock.fastForward('11:00');
-  await expect.poll(() => now.asked).toBe(4);
-  await settle(page);
+  await next(page, now, '11:00');
   await page.clock.fastForward(59 * second);
   expect(now.asked).toBe(4);
   await next(page, now, second);

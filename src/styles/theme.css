@@ -14,12 +14,16 @@
   color-scheme: light dark;
 }
 
-body {
+/* .wash is the next colour sweeping over the page: src/signals/change.ts. */
+body,
+.wash {
   --background: light-dark(oklch(from var(--tint) 0.92 min(c, 0.04) h), oklch(from var(--tint) 0.19 min(c, 0.045) h));
   --text: light-dark(oklch(from var(--tint) 0.27 min(c, 0.085) h), oklch(from var(--tint) 0.91 min(c, 0.05) h));
   --quiet: light-dark(oklch(from var(--tint) 0.42 min(c, 0.06) h), oklch(from var(--tint) 0.75 min(c, 0.05) h));
   --icon: light-dark(oklch(from var(--tint) 0.5 min(c, 0.16) h), oklch(from var(--tint) 0.74 min(c, 0.13) h));
+}
 
+body {
   background: var(--background);
   color: var(--text);
   font: 400 18px/1.6 var(--font-hanken);

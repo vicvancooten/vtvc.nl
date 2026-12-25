@@ -1,0 +1,186 @@
+/**
+ * Moves an open page from one Record to the next. The next song, and music starting, is one lively
+ * move; the change to Lately is calm; anything else, and everything with reduced motion, just swaps.
+ *
+ * While the script moves the record, `data-record` on `.aside`, which no new values touch, says where
+ * it belongs: `arriving` and `in` its sleeve, or `out` where its Record has it. The movement and the
+ * fading colour are scripted, because a CSS transition is now and then skipped just after the page
+ * has loaded.
+ */
+import { aside, keepTime, put } from './swap.ts';
+
+const lively = 'cubic-bezier(0.15, 0.8, 0.25, 1)';
+/** How the record goes into its sleeve: quickly before the next song, calmly before Lately. */
+const whip = { duration: 300, easing: 'cubic-bezier(0.5, 0, 0.8, 0.4)' };
+const calm = { duration: 800, easing: 'cubic-bezier(0.3, 0.8, 0.2, 1)' };
+
+/** The newest values, while the record is on its way into its sleeve. */
+let waiting: HTMLElement | undefined;
+/** The record coming out by itself after the first load. */
+let arrival: number | undefined;
+
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Nobody wants to, or can, see anything move. */
+const unmoved = () => reduced() || document.hidden;
+
+/** While music plays, the page starts with the record in its sleeve, and it comes out. */
+export function arrive() {
+  if (aside().dataset['record'] !== 'arriving' || reduced()) return;
+  arrival = window.setTimeout(() => {
+    spring();
+    keepTime();
+  }, 500);
+}
+
+/** Shows the Record of `next`, whose cover has been loaded. */
+export function changeRecord(next: HTMLElement) {
+  // The record is still going in, and comes out with whatever is newest then.
+  if (waiting) {
+    waiting = next;
+    return;
+  }
+
+  const move = moveTo(next);
+  if (move === 'swap') return swapAtOnce(next);
+
+  window.clearTimeout(arrival);
+  if (unmoved()) {
+    delete aside().dataset['record'];
+    return swapAtOnce(next);
+  }
+
+  waiting = next;
+  const going = slide('in', move === 'song' ? whip : calm);
+  // The cover cuts once the record is in, however long this screen takes to get it there.
+  if (going) void going.finished.then(cut, cut);
+  else cut();
+}
+
+/** Puts the record where `place` has it, sliding there from where it is now. */
+function slide(place: 'in' | 'out', how: KeyframeAnimationOptions) {
+  const vinyl = aside().querySelector('.vinyl');
+  const from = vinyl && getComputedStyle(vinyl).transform;
+  vinyl?.getAnimations().forEach((animation) => animation.cancel());
+  aside().dataset['record'] = place;
+  return from ? vinyl.animate([{ transform: from, offset: 0 }], how) : undefined;
+}
+
+/** The record is in its sleeve: the cover cuts. */
+function cut() {
+  const next = waiting!;
+  waiting = undefined;
+
+  if (unmoved() || moveTo(next) !== 'song') {
+    delete aside().dataset['record'];
+    return swapAtOnce(next);
+  }
+
+  const before = getComputedStyle(document.body).backgroundColor;
+  swap(next);
+  sweep(before);
+  spring();
+  aside()
+    .querySelector('.music .text')
+    ?.animate(
+      [
+        { transform: 'translateY(14px)', opacity: 0 },
+        { transform: 'none', opacity: 1 },
+      ],
+      { duration: 500, easing: lively },
+    );
+  keepTime();
+}
+
+function moveTo(next: HTMLElement) {
+  const now = aside().querySelector('.record');
+  const then = next.querySelector('.record');
+  const playing = now?.classList.contains('now-playing');
+  const coverOf = (record: Element | null) => record?.querySelector('.cover')?.getAttribute('src');
+
+  if (then?.classList.contains('now-playing')) return playing && coverOf(now) === coverOf(then) ? 'swap' : 'song';
+  return then && playing ? 'lately' : 'swap';
+}
+
+function swap(next: HTMLElement) {
+  put('.record', next);
+  put('.music', next);
+  paint(next);
+  keepTime();
+}
+
+/** Takes on the tempo and the colour that go with `next`. Text and shapes fade to the colour. */
+function paint(next: HTMLElement) {
+  const { body } = document;
+  const tint = () => getComputedStyle(body).getPropertyValue('--tint');
+  const from = tint();
+  body.getAnimations().forEach((animation) => animation.cancel());
+  for (const name of ['tint', 'beat']) {
+    const value = next.dataset[name];
+    if (value) body.style.setProperty(`--${name}`, value);
+    else body.style.removeProperty(`--${name}`);
+  }
+  if (!unmoved() && tint() !== from) body.animate([{ '--tint': from, offset: 0 }], { duration: 600 });
+}
+
+/** A swap without a sweep, which also ends one that is still under way in an older colour. */
+function swapAtOnce(next: HTMLElement) {
+  if ((next.dataset['tint'] ?? '') !== document.body.style.getPropertyValue('--tint')) endSweep();
+  swap(next);
+}
+
+/** The record springs out with a fast spin, a thick ring leaves it and the note hops. */
+function spring() {
+  const find = (selector: string) => aside().querySelector(selector);
+  const coming = slide('out', { duration: 700, easing: 'cubic-bezier(0.25, 1.75, 0.4, 1)' });
+  // Nothing left to move, so the page is itself again.
+  if (coming) coming.onfinish = () => delete aside().dataset['record'];
+
+  // Added to the turning it does anyway.
+  find('.disc')?.animate([{ transform: 'rotate(-900deg)' }, { transform: 'rotate(0deg)' }], {
+    duration: 1100,
+    easing: lively,
+    composite: 'add',
+  });
+  find('.burst')?.animate(
+    [
+      { transform: 'scale(0.3)', opacity: 0.9 },
+      { transform: 'scale(1.15)', opacity: 0 },
+    ],
+    { duration: 900, easing: lively },
+  );
+  find('.music .icon')?.animate(
+    [{ transform: 'none' }, { transform: 'scale(1.45) rotate(-12deg)', offset: 0.35 }, { transform: 'none' }],
+    { duration: 600, easing: lively },
+  );
+}
+
+/** The new colour grows out of the record over the old one, which stays put until it is covered. */
+function sweep(before: string) {
+  const sleeve = aside().querySelector('.cover')!.getBoundingClientRect();
+  const x = sleeve.left + sleeve.width / 2;
+  const y = sleeve.top + sleeve.height / 2;
+  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+
+  const wash = document.createElement('div');
+  wash.className = 'wash';
+  wash.dataset['testid'] = 'sweep';
+  wash.setAttribute('aria-hidden', 'true');
+  wash.style.cssText = `left: ${x - radius}px; top: ${y - radius}px; width: ${radius * 2}px; height: ${radius * 2}px`;
+  wash.style.setProperty('--tint', document.body.style.getPropertyValue('--tint') || 'initial');
+
+  document.body.style.backgroundColor = before;
+  document.body.appendChild(wash);
+  wash.animate([{ transform: 'scale(0)' }, { transform: 'scale(1)' }], {
+    duration: 750,
+    easing: 'cubic-bezier(0.3, 0.1, 0.2, 1)',
+    fill: 'forwards',
+  }).onfinish = () => {
+    // A newer sweep lies on top of this one, and ends both.
+    if ([...document.querySelectorAll('.wash')].at(-1) === wash) endSweep();
+  };
+}
+
+function endSweep() {
+  document.querySelectorAll('.wash').forEach((wash) => wash.remove());
+  document.body.style.backgroundColor = '';
+}

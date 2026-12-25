@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { arrived, out } from './open-page.ts';
 
 // The browser tests run on the build with made-up values: `pnpm build:made-up`.
 
@@ -31,17 +32,10 @@ async function pace(page: Page) {
   };
 }
 
-/** How far the record reaches beyond its sleeve, as a part of the cover's width. */
-async function out(page: Page) {
-  const cover = (await page.getByTestId('cover').boundingBox())!;
-  const record = (await page.getByTestId('record').boundingBox())!;
-  return (record.x + record.width - cover.x - cover.width) / cover.width;
-}
-
 test('spins the record and bumps on the beat while music plays', async ({ page }) => {
   await page.goto('/?signals=playing');
+  await arrived(page);
 
-  expect(await out(page)).toBeGreaterThan(0.25);
   // The record turns once in 9 seconds and bumps twice a second, at 120 BPM.
   expect(await pace(page)).toEqual({ record: [0.5, 9], rings: [2], bird: [0.5], note: [0.5] });
 
@@ -54,6 +48,7 @@ test('spins the record and bumps on the beat while music plays', async ({ page }
 
 test('takes 100 BPM when the tempo is unknown', async ({ page }) => {
   await page.goto('/?signals=colourless');
+  await arrived(page);
 
   expect(await pace(page)).toEqual({ record: [0.6, 9], rings: [2.4], bird: [0.6], note: [0.6] });
 });
