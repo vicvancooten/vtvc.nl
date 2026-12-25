@@ -55,10 +55,25 @@ async function show(next: HTMLElement) {
     else aside.insertBefore(then, part === '.bird' ? aside.querySelector('picture')!.nextSibling : null);
   }
 
-  if (!record) return;
-  const { tint } = next.dataset;
-  if (tint) document.body.style.setProperty('--tint', tint);
-  else document.body.style.removeProperty('--tint');
+  if (record) {
+    for (const name of ['tint', 'beat']) {
+      const value = next.dataset[name];
+      if (value) document.body.style.setProperty(`--${name}`, value);
+      else document.body.style.removeProperty(`--${name}`);
+    }
+  }
+  keepTime();
+}
+
+/** What turned up later, such as a new bird, moves on the same beat as the record. */
+function keepTime() {
+  const beats = document
+    .getAnimations()
+    .filter((animation) => animation instanceof CSSAnimation && /(bump|ring|nod)$/.test(animation.animationName));
+  // One that only starts now has no start time yet, and then they all start together.
+  const start = beats.find((animation) => animation.startTime !== null)?.startTime;
+  if (start == null) return;
+  for (const animation of beats) animation.startTime = start;
 }
 
 async function loaded(now: Element, next: Element) {

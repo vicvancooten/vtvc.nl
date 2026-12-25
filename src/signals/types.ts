@@ -24,6 +24,8 @@ export type RecordSignal = {
       state: 'now-playing';
       /** The cover's hue in degrees of OKLCH. Left out when the cover has no clear colour. */
       hue?: number;
+      /** Beats per minute, from 70 to 140. Left out when unknown. */
+      tempo?: number;
     }
   | { state: 'lately' }
 );

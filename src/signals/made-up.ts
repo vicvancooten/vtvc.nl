@@ -21,6 +21,7 @@ const playing: RecordSignal = {
   link: 'https://open.spotify.com/track/made-up',
   cover: picture(playingCover),
   hue: 355,
+  tempo: 120,
 };
 
 const lately: RecordSignal = {
@@ -57,6 +58,7 @@ const next: RecordSignal = {
   link: 'https://open.spotify.com/track/made-up-next',
   cover: picture(secondCover),
   hue: 250,
+  tempo: 90,
 };
 
 // What an open page sees happen: a new song, a new song with the same cover, the music stopping and

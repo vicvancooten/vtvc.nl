@@ -34,8 +34,11 @@ const birdPage = 'https://birb.vtvc.nl';
   record && (
     <>
       <div class:list={['record', record.state]}>
-        <div class="vinyl" data-testid="disc" aria-hidden="true">
-          <div class="disc" />
+        {[0, 1, 2, 3].map((beat) => <div class="ring" data-testid="ring" aria-hidden="true" style={`--late: ${beat}`} />)}
+        <div class="vinyl" data-testid="record" aria-hidden="true">
+          <div class="bump" data-testid="disc">
+            <div class="disc" />
+          </div>
         </div>
         {/* The title and artist say what the cover shows. */}
         <img class="cover" data-testid="cover" src={record.cover} width="300" height="300" alt="" />
@@ -66,6 +69,12 @@ const birdPage = 'https://birb.vtvc.nl';
     gap: 13px;
     align-items: center;
     align-self: center;
+  }
+
+  /* Above the record's rings, which pass behind it. */
+  .signal {
+    position: relative;
+    z-index: 1;
   }
 
   .bird {
@@ -176,14 +185,19 @@ const birdPage = 'https://birb.vtvc.nl';
     transform: translateX(38.7%);
   }
 
+  .bump,
   .disc,
   .disc::before,
-  .vinyl::after {
+  .bump::after {
     position: absolute;
     border-radius: 50%;
   }
 
   /* A plain record in the cover's darkened colour. */
+  .bump {
+    inset: 0;
+  }
+
   .disc {
     --vinyl: oklch(from var(--tint) 0.27 min(c, 0.07) h);
     --centre: oklch(from var(--tint) 0.56 min(c, 0.14) h);
@@ -205,10 +219,99 @@ const birdPage = 'https://birb.vtvc.nl';
   }
 
   /* The sheen belongs to the light, so it stays put when the disc turns. */
-  .vinyl::after {
+  .bump::after {
     content: '';
     inset: 0;
     background: conic-gradient(#fff0 0 8%, #ffffff30 13%, #fff0 18% 58%, #ffffff30 63%, #fff0 68%);
+  }
+
+  /* Centred on the record where it sits out of its sleeve, and twice the photo's width. */
+  .ring {
+    position: absolute;
+    top: calc(var(--photo) * -0.63);
+    left: calc(var(--photo) * -0.355);
+    width: calc(var(--photo) * 2);
+    height: calc(var(--photo) * 2);
+    border: 1.6px solid var(--text);
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /*
+   * While music plays, the record turns, and everything else moves on the beat. Only transform and
+   * opacity animate.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    .vinyl {
+      transition: transform 0.8s cubic-bezier(0.3, 0.8, 0.2, 1);
+    }
+
+    .now-playing .disc {
+      animation: spin 9s linear infinite;
+    }
+
+    .now-playing .bump {
+      animation: bump var(--beat) infinite;
+    }
+
+    /* One ring leaves on every beat, and lives for four. */
+    .now-playing .ring {
+      animation: ring calc(var(--beat) * 4) linear infinite;
+      animation-delay: calc(var(--beat) * var(--late) * -1);
+    }
+
+    /* The bird stands outside the record, so it looks for it beside itself. */
+    :global(.aside:has(.record.now-playing)) .icon {
+      animation: nod var(--beat) infinite;
+    }
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+
+  @keyframes bump {
+    0% {
+      transform: scale(1);
+      animation-timing-function: cubic-bezier(0.1, 0.8, 0.3, 1);
+    }
+
+    14% {
+      transform: scale(1.055);
+      animation-timing-function: cubic-bezier(0.3, 0, 0.5, 1);
+    }
+
+    62%,
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  @keyframes ring {
+    0% {
+      transform: scale(0.5);
+      opacity: 0.6;
+    }
+
+    100% {
+      transform: scale(1);
+      opacity: 0;
+    }
+  }
+
+  @keyframes nod {
+    0%,
+    60%,
+    100% {
+      transform: translateY(0);
+    }
+
+    16% {
+      transform: translateY(-2px);
+    }
   }
 
   @media (max-width: 820px) {
