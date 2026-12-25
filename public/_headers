@@ -1,0 +1,4 @@
+# For files served without the Worker, such as images and fonts. src/middleware.ts does the same
+# for pages.
+https://:worker.:subdomain.workers.dev/*
+  X-Robots-Tag: noindex
