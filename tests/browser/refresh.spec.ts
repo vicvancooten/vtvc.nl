@@ -52,10 +52,10 @@ const watchPlans = (page: Page) =>
       planned.add(id);
       return id;
     }) as typeof window.setTimeout;
-    window.clearTimeout = (id?: number) => {
-      planned.delete(id!);
+    window.clearTimeout = ((id: number) => {
+      planned.delete(id);
       clearTimeout(id);
-    };
+    }) as typeof window.clearTimeout;
     Object.assign(window, { planned });
   });
 
