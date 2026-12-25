@@ -9,7 +9,10 @@ export const second = 1000;
  */
 export async function open(page: Page, situation = 'playing') {
   const now = { answer: `signals=${situation}` as string | 'broken' | 'offline' | 'unreadable', asked: 0 };
-  await page.clock.install();
+  // The clock stands still, however slow the machine is: time passes only when a test says so.
+  await page.clock.install({ time: 0 });
+  await page.clock.pauseAt(second);
+  await watchPlans(page);
   await page.route(
     (url) => url.pathname === '/signals',
     async (route) => {
@@ -23,24 +26,48 @@ export async function open(page: Page, situation = 'playing') {
     },
   );
   await page.goto(`/?signals=${situation}`);
+  // The first request is planned for right away, and half a second later the record comes out.
+  await page.clock.runFor(500);
   await expect.poll(() => now.asked).toBe(1);
   await settle(page);
   return now;
 }
 
-/** Waits until the page has dealt with its first answer and has planned its next request. */
-export const settle = (page: Page) => page.waitForLoadState('networkidle');
+/**
+ * Keeps count, on top of the clock, of the requests that the page has planned and not yet sent. They
+ * are its only timers that hand nothing to what they call.
+ */
+const watchPlans = (page: Page) =>
+  page.addInitScript(() => {
+    const planned = new Set<number>();
+    const { setTimeout, clearTimeout } = window;
+    window.setTimeout = ((run: () => void, wait?: number, ...given: unknown[]) => {
+      if (given.length) return setTimeout(run, wait, ...given);
+      const id = setTimeout(() => {
+        planned.delete(id);
+        run();
+      }, wait);
+      planned.add(id);
+      return id;
+    }) as typeof window.setTimeout;
+    window.clearTimeout = ((id: number) => {
+      planned.delete(id);
+      clearTimeout(id);
+    }) as typeof window.clearTimeout;
+    Object.assign(window, { planned });
+  });
+
+/** Waits until the page has dealt with the answer and has planned its next request. */
+export async function settle(page: Page) {
+  await expect.poll(() => page.evaluate(() => (window as unknown as { planned: Set<number> }).planned.size)).toBe(1);
+}
 
 /** Lets the time until the next request pass, and waits for what it brings. */
-export async function next(page: Page, now: { asked: number }, wait: number | string = 15 * second) {
+export async function next(page: Page, now: { asked: number }, wait = 15 * second) {
   const before = now.asked;
-  const request = page.waitForRequest((sent) => new URL(sent.url()).pathname === '/signals');
   await page.clock.fastForward(wait);
-  // Until the answer is in the page, or has failed, the next request isn't planned.
-  const response = await (await request).response();
-  await response?.finished();
-  await page.evaluate(() => {});
-  expect(now.asked).toBe(before + 1);
+  await expect.poll(() => now.asked).toBe(before + 1);
+  await settle(page);
 }
 
 /** How far the record reaches beyond its sleeve, as a part of the cover's width. */

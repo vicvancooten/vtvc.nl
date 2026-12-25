@@ -211,7 +211,9 @@ test('asks every 15 seconds, and once a minute after 10 minutes', async ({ page 
   await next(page, now, second);
   await next(page, now);
 
-  await next(page, now, '11:00');
+  await page.clock.fastForward('11:00');
+  await expect.poll(() => now.asked).toBe(4);
+  await settle(page);
   await page.clock.fastForward(59 * second);
   expect(now.asked).toBe(4);
   await next(page, now, second);
@@ -230,8 +232,8 @@ test('asks nothing while hidden, and again on return when its values are old', a
 
   await setHidden(page, true);
   await page.clock.fastForward('05:00');
-  await settle(page);
   expect(now.asked).toBe(2);
   await setHidden(page, false);
+  await page.clock.runFor(1); // Right away.
   await expect.poll(() => now.asked).toBe(3);
 });
