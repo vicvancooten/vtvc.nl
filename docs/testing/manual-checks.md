@@ -8,3 +8,5 @@ What a person still has to look at, because a test can't judge it. Each ticket a
 - [ ] The CV PDF (`dist/cv-sample.pdf` after `pnpm build`, until the CV is published) looks right: the two-line name, the round photo with five rings running off the paper, the timeline with a filled dot for the current role, and green headings. (#42)
 - [ ] A home printer cuts the outer edge of the CV's rings without spoiling it. (#42)
 - [ ] After publishing the CV: "Read my CV" opens it on a phone and a laptop, and its email address and links work from the PDF reader. (#42)
+- [ ] "Email me" opens your mail program with the address filled in, on a phone and a laptop, and the copy button's address pastes into it. (#41)
+- [ ] Underlines, arrows, the focus ring, selected text and the "Copied" bubble look right, light and dark. On a phone the arrows stay put and a press shrinks slightly. (#41)

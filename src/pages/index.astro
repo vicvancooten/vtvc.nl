@@ -6,6 +6,7 @@ import profile from '../../content/profile.yaml';
 import photo from '../../content/photo.jpg?w=136;268;408;536;804&format=avif;jpg&as=picture';
 import Signals from '../components/Signals.astro';
 import '../styles/theme.css';
+import '../styles/touches.css';
 import { cvAddress } from '../cv/files.ts';
 
 const { name, role, employer, city, email, links, page } = profile;
@@ -36,14 +37,27 @@ const hue = signals.record?.state === 'now-playing' ? signals.record.hue : undef
         <p class="actions">
           {
             cvPublished && (
-              <a class="button" href={cvAddress}>
+              <a class="button ahead" href={cvAddress}>
                 Read my CV
               </a>
             )
           }
-          <span class:list={{ button: !cvPublished }}>Email me: {email.user} [at] {email.domain}</span>
-          <a href={links.linkedin}>LinkedIn</a>
-          <a href={links.github}>GitHub</a>
+          {/* A script puts the address together, so that programs can't read it off the page. */}
+          <span class="mail" data-user={email.user} data-domain={email.domain}>
+            <a class:list={[cvPublished ? 'link' : 'button']}>Email me</a>
+            <span class="copier">
+              <button class="copy" type="button" aria-label="Copy email address">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="9" y="9" width="11" height="11" rx="2" />
+                  <path d="M5 15V6a2 2 0 0 1 2-2h9" />
+                </svg>
+              </button>
+              <span class="tip" role="status"></span>
+            </span>
+          </span>
+          <span class:list={['spelled', { button: !cvPublished }]}>Email me: {email.user} [at] {email.domain}</span>
+          <a class="link out" href={links.linkedin}>LinkedIn</a>
+          <a class="link out" href={links.github}>GitHub</a>
         </p>
       </div>
       <div class="aside">
@@ -60,6 +74,40 @@ const hue = signals.record?.state === 'now-playing' ? signals.record.hue : undef
     </main>
   </body>
 </html>
+
+<script>
+  const mail = document.querySelector<HTMLElement>('.mail')!;
+  const button = mail.querySelector('button')!;
+  const tip = mail.querySelector<HTMLElement>('.tip')!;
+  const address = `${mail.dataset['user']}@${mail.dataset['domain']}`;
+  let timer: number | undefined;
+
+  mail.querySelector('a')!.href = `mailto:${address}`;
+
+  function say(text: string) {
+    clearTimeout(timer);
+    tip.textContent = text;
+  }
+
+  button.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(address);
+      say('Copied');
+      timer = window.setTimeout(say, 1400, '');
+    } catch {
+      // The browser refused, so show the address, selected, to copy by hand.
+      say(address);
+      getSelection()?.selectAllChildren(tip);
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') say('');
+  });
+  document.addEventListener('pointerdown', (event) => {
+    if (!mail.contains(event.target as Node)) say('');
+  });
+</script>
 
 <style>
   main {
@@ -109,6 +157,84 @@ const hue = signals.record?.state === 'now-playing' ? signals.record.hue : undef
     flex-wrap: wrap;
     gap: 10px 22px;
     align-items: center;
+  }
+
+  /* Without a script there is nothing to click, so the address is spelled out instead. */
+  .mail {
+    display: none;
+  }
+
+  @media (scripting: enabled) {
+    .mail {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .spelled {
+      display: none;
+    }
+  }
+
+  .copier {
+    position: relative;
+    display: flex;
+  }
+
+  /* The negative margin makes it easy to hit without taking more room. */
+  .copy {
+    margin: -6px;
+    padding: 6px;
+    border: 0;
+    background: none;
+    color: var(--quiet);
+    cursor: pointer;
+  }
+
+  .copy:hover {
+    color: var(--icon);
+  }
+
+  .copy svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+  }
+
+  /* Floats above the button, so that nothing moves. */
+  .tip {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    translate: -50%;
+    padding: 6px 9px;
+    border-radius: 5px;
+    background: var(--text);
+    color: var(--background);
+    font-size: 13px;
+    line-height: 1;
+    white-space: nowrap;
+    user-select: all;
+  }
+
+  /* Stays in the page while empty, so that screen readers hear what appears in it. */
+  .tip:empty {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .tip:not(:empty) {
+    animation: rise 0.2s;
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: -50% 4px;
+    }
   }
 
   .button {
