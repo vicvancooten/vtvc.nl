@@ -5,6 +5,7 @@ import { content } from './src/content-plugin.ts';
 import { signalsSwitch } from './src/signals-switch.ts';
 import { cvPdf } from './src/cv/print.ts';
 import { sideBySide } from './src/local/side-by-side.ts';
+import { shareImageBuild } from './src/share/image.ts';
 
 export default defineConfig({
   site: 'https://vtvc.nl',
@@ -15,7 +16,7 @@ export default defineConfig({
   // No debugger port: builds that run at the same time, as in the tests, would fight over it.
   adapter: cloudflare({ imageService: 'passthrough', inspectorPort: false }),
   session: false,
-  integrations: [signalsSwitch(), cvPdf()],
+  integrations: [signalsSwitch(), cvPdf(), shareImageBuild()],
   build: { inlineStylesheets: 'always' },
   devToolbar: { enabled: false },
   fonts: [

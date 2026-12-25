@@ -159,6 +159,20 @@ describe('swapping the photo', () => {
     expect(await isRed(await photoOn(`${address}/cv-print/`))).toBe(true);
   });
 
+  it('puts the new photo in the share image at the next build', async () => {
+    const site = await copySite();
+    await site.write('holiday.jpg', await madeUpPhoto(800, 800));
+    await site.run('photo.ts', 'holiday.jpg');
+
+    const { succeeded, output } = await site.build();
+
+    expect(succeeded, output).toBe(true);
+    const image = join(site.directory, '.cloudflare/output/v1/workers/default/assets/share.jpg');
+    // The middle of the round photo.
+    const middle = await sharp(image).extract({ left: 870, top: 295, width: 40, height: 40 }).toBuffer();
+    expect(await isRed(middle)).toBe(true);
+  });
+
   it('refuses a photo that is not square and keeps the current one', async () => {
     const site = await copySite();
     const before = await current(site);
