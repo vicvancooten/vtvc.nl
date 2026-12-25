@@ -1,4 +1,5 @@
 import { devices, expect, test, type Page } from '@playwright/test';
+import { arrived, out } from './open-page.ts';
 
 // The browser tests run on the build with made-up values: `pnpm build:made-up`.
 
@@ -35,13 +36,6 @@ async function times(page: Page) {
   return count;
 }
 
-/** How far the record reaches beyond its sleeve, as a part of the cover's width. */
-async function out(page: Page) {
-  const cover = (await page.getByTestId('cover').boundingBox())!;
-  const record = (await page.getByTestId('record').boundingBox())!;
-  return (record.x + record.width - cover.x - cover.width) / cover.width;
-}
-
 /** How far the record has been turned by hand, in degrees. */
 const turned = (page: Page) =>
   page.locator('[data-by-hand]').evaluate((hand) => Number.parseFloat((hand as HTMLElement).style.rotate || '0'));
@@ -60,7 +54,7 @@ async function onRecord(page: Page) {
 /** Drags the record round by 40 degrees and lets go while still moving. */
 async function spin(page: Page) {
   // Wait until the record is out of its sleeve.
-  await expect.poll(() => out(page)).toBeGreaterThan(0.3);
+  await arrived(page);
   const { from, to } = await onRecord(page);
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
@@ -245,7 +239,7 @@ test.describe('on a touch screen', () => {
 
   /** Brings the Record just into view, with page left to scroll below it. */
   async function reach(page: Page) {
-    await expect.poll(() => out(page)).toBeGreaterThan(0.3);
+    await arrived(page);
     await page.getByTestId('cover').evaluate((cover) => {
       window.scrollTo(0, cover.getBoundingClientRect().bottom + window.scrollY - window.innerHeight + 10);
     });

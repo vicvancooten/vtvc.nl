@@ -42,6 +42,8 @@ const birdPage = 'https://birb.vtvc.nl';
     <>
       <div class:list={['record', record.state]}>
         {[0, 1, 2, 3].map((beat) => <div class="ring" data-testid="ring" aria-hidden="true" style={`--late: ${beat}`} />)}
+        {/* The thick ring of a song change: src/signals/change.ts. */}
+        <div class="burst" data-testid="burst" aria-hidden="true" />
         <div class="vinyl" data-testid="record" aria-hidden="true">
           <div class="bump" data-testid="disc">
             {/* Turned by hand, which a refresh of the open page must leave be. */}
@@ -57,7 +59,7 @@ const birdPage = 'https://birb.vtvc.nl';
         <svg class="icon" data-testid="note-icon" viewBox="0 0 32 28" aria-hidden="true">
           <path d="M11 5.6 27 2v17.6a4.6 3.8-18 1 1-2.6-3.3V8.4L13.6 10.9v12.2a4.6 3.8-18 1 1-2.6-3.3Z" />
         </svg>
-        <div class="text">
+        <div class="text" data-testid="words">
           <small>{record.state === 'now-playing' ? 'Now playing' : 'Lately'}</small>
           <a class="link" href={record.link}>
             <b>{record.title}</b>
@@ -301,7 +303,8 @@ const birdPage = 'https://birb.vtvc.nl';
   }
 
   /* Centred on the record where it sits out of its sleeve, and twice the photo's width. */
-  .ring {
+  .ring,
+  .burst {
     position: absolute;
     top: calc(var(--photo) * -0.63);
     left: calc(var(--photo) * -0.355);
@@ -311,6 +314,10 @@ const birdPage = 'https://birb.vtvc.nl';
     border-radius: 50%;
     opacity: 0;
     pointer-events: none;
+  }
+
+  .burst {
+    border: 7px solid var(--icon);
   }
 
   /*
@@ -339,6 +346,33 @@ const birdPage = 'https://birb.vtvc.nl';
     /* The bird stands outside the record, so it looks for it beside itself. */
     :global(.aside:has(.record.now-playing)) .icon {
       animation: nod var(--beat) infinite;
+    }
+  }
+
+  /* The record on its way from one song to the next: src/signals/change.ts moves it. */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.aside[data-record]) .vinyl {
+      transition: none;
+    }
+
+    /* Also one that peeks out. */
+    :global(.aside[data-record='in']) .record .vinyl {
+      transform: none;
+    }
+  }
+
+  /* On first load it waits in its sleeve, with nothing on the beat, for the script to let it out. */
+  @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+    :global(.aside[data-record='arriving']) .now-playing .vinyl {
+      transform: none;
+    }
+
+    :global(.aside[data-record='arriving']) .now-playing :is(.disc, .bump, .ring) {
+      animation: none;
+    }
+
+    :global(.aside[data-record='arriving']:has(.record.now-playing)) .icon {
+      animation: none;
     }
   }
 
