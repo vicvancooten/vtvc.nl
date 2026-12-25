@@ -7,13 +7,18 @@
   outline-offset: 4px;
 }
 
-:where(.link, .copy):focus-visible {
+:where(.link, .copy, .chirp):focus-visible {
   border-radius: 4px;
 }
 
 /* The button reaches beyond its icon, so its ring sits inside to stay clear of "Email me". */
 .copy:focus-visible {
   outline-offset: -2px;
+}
+
+/* The bird's button does too, and its ring stays clear of the label beside it. */
+.chirp:focus-visible {
+  outline-offset: 0;
 }
 
 ::selection {

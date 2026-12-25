@@ -2,6 +2,7 @@
  * Keeps an open page up to date. It asks our own server for the Signals and swaps in what changed,
  * quietly: whatever goes wrong, the page keeps what it shows.
  */
+import { arrive } from './touches.ts';
 
 const often = 15_000;
 const seldom = 60_000;
@@ -44,6 +45,8 @@ async function show(next: HTMLElement) {
   // The new cover is loaded before anything of the Record changes. If it can't be, the Record stays
   // as it was.
   const record = await loaded(aside, next);
+  const bird = () => aside.querySelector('.bird b')?.textContent;
+  const before = bird();
 
   for (const part of record ? ['.bird', '.record', '.music'] : ['.bird']) {
     const now = aside.querySelector<HTMLElement>(part);
@@ -55,7 +58,11 @@ async function show(next: HTMLElement) {
     else aside.insertBefore(then, part === '.bird' ? aside.querySelector('picture')!.nextSibling : null);
   }
 
+  if (bird() && bird() !== before) arrive(aside.querySelector('.bird')!);
+
   if (record) {
+    // Music ends a peek, so that Lately starts again with the record inside.
+    if (next.querySelector('.now-playing')) aside.removeAttribute('data-peek');
     for (const name of ['tint', 'beat']) {
       const value = next.dataset[name];
       if (value) document.body.style.setProperty(`--${name}`, value);
@@ -89,9 +96,12 @@ async function loaded(now: Element, next: Element) {
 
 /** Changes only what differs, so that focus stays on a link and a record keeps its place. */
 function patch(now: Element, next: Element) {
-  for (const { name } of [...now.attributes]) if (!next.hasAttribute(name)) now.removeAttribute(name);
-  for (const { name, value } of next.attributes) {
-    if (now.getAttribute(name) !== value) now.setAttribute(name, value);
+  // What the visitor turned by hand keeps its own attributes.
+  if (!now.hasAttribute('data-by-hand')) {
+    for (const { name } of [...now.attributes]) if (!next.hasAttribute(name)) now.removeAttribute(name);
+    for (const { name, value } of next.attributes) {
+      if (now.getAttribute(name) !== value) now.setAttribute(name, value);
+    }
   }
 
   const children = [...now.children];
