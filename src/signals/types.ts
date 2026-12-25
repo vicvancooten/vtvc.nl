@@ -1,0 +1,32 @@
+/** What the page shows of the Signals, in our own terms. A Signal without a value is left out. */
+export interface Signals {
+  bird?: BirdSignal;
+  record?: RecordSignal;
+}
+
+export interface BirdSignal {
+  /** The last bird heard, by its British English name. */
+  name: string;
+  /** Species today. Zero is not shown. */
+  speciesToday: number;
+}
+
+export type RecordSignal = {
+  /** The track while playing, the album with Lately. */
+  title: string;
+  artist: string;
+  /** The track or album on Spotify. */
+  link: string;
+  /** Where the cover is loaded from. */
+  cover: string;
+} & (
+  | {
+      state: 'now-playing';
+      /** The cover's hue in degrees of OKLCH. Left out when the cover has no clear colour. */
+      hue?: number;
+    }
+  | { state: 'lately' }
+);
+
+/** Where the page gets its Signals: `virtual:signals`, which src/signals-switch.ts fills in. */
+export type SignalsFor = (url: URL) => Signals;

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">
+  <!-- Drawn for this repo: a teapot on stilts. -->
+  <path fill="#b4377a" d="M0 0h300v300H0z"/>
+  <rect x="14" y="14" width="272" height="272" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="12 9"/>
+  <g stroke="#ffe3f0" stroke-width="7" stroke-linecap="round" fill="none">
+    <path d="M120 176 96 250M150 182v68M180 176l24 74"/>
+    <circle cx="208" cy="128" r="27"/>
+    <path d="M94 138 52 92"/>
+  </g>
+  <ellipse cx="150" cy="134" rx="62" ry="49" fill="#ffe3f0"/>
+  <circle cx="150" cy="76" r="11" fill="#ffe3f0"/>
+  <text x="150" y="274" fill="#fff" font-family="monospace" font-size="17" text-anchor="middle">made-up cover</text>
+</svg>

@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { cp, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { cp, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { onTestFinished } from 'vitest';
@@ -17,8 +17,8 @@ const sources = [
 export interface Site {
   /** Changes one file of the copy. */
   edit(file: string, change: (text: string) => string): Promise<void>;
-  /** Runs the real build command in the copy. */
-  build(): Promise<{ succeeded: boolean; output: string }>;
+  /** Runs the real build command in the copy, with these extra environment variables. */
+  build(env?: Record<string, string>): Promise<{ succeeded: boolean; output: string }>;
   /** Where the copy lives, to look at what the build made. */
   directory: string;
 }
@@ -46,15 +46,27 @@ export async function copySite(): Promise<Site> {
       if (after === before) throw new Error(`The test's change to ${file} changed nothing`);
       await writeFile(path, after);
     },
-    build() {
+    build(env = {}) {
+      // A build is the live one unless a test asks otherwise, whatever this shell has set.
+      const inherited = { ...process.env };
+      delete inherited['MADE_UP_SIGNALS'];
       return new Promise((done) => {
         execFile(
           join(root, 'node_modules/.bin/astro'),
           ['build'],
-          { cwd: directory, env: { ...process.env, NODE_ENV: 'production', ASTRO_TELEMETRY_DISABLED: '1', NO_COLOR: '1' } },
+          { cwd: directory, env: { ...inherited, NODE_ENV: 'production', ASTRO_TELEMETRY_DISABLED: '1', NO_COLOR: '1', ...env } },
           (error, stdout, stderr) => done({ succeeded: !error, output: stdout + stderr }),
         );
       });
     },
   };
+}
+
+/** Everything the last build of the copy made, as one text. */
+export async function readOutput(site: Site): Promise<string> {
+  const files = await readdir(join(site.directory, '.cloudflare/output'), { recursive: true, withFileTypes: true });
+  const texts = files
+    .filter((file) => file.isFile())
+    .map((file) => readFile(join(file.parentPath, file.name), 'latin1'));
+  return (await Promise.all(texts)).join('\n');
 }

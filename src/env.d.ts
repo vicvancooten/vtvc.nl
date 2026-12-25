@@ -3,6 +3,10 @@ declare module '*/content/profile.yaml' {
   export default profile;
 }
 
+declare module 'virtual:signals' {
+  export const signalsFor: import('./signals/types.ts').SignalsFor;
+}
+
 declare module '*&as=picture' {
   const picture: {
     sources: Record<string, string>;

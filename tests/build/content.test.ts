@@ -1,8 +1,6 @@
 import { execFileSync } from 'node:child_process';
-import { readdir, readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { copySite } from './run-build.ts';
+import { copySite, readOutput } from './run-build.ts';
 
 const profile = 'content/profile.yaml';
 
@@ -28,7 +26,7 @@ it('builds the page from the content file, and keeps the full email address out 
   const { succeeded, output } = await site.build();
 
   expect(succeeded, output).toBe(true);
-  const built = await readAll(join(site.directory, '.cloudflare/output'));
+  const built = await readOutput(site);
   expect(built).toContain('Atlantis');
   expect(built).not.toContain(['hi', 'vtvc.nl'].join('@'));
 });
@@ -41,11 +39,3 @@ it('keeps the full email address out of the repo', () => {
     expect.objectContaining({ status: 1 }),
   );
 });
-
-async function readAll(directory: string): Promise<string> {
-  const files = await readdir(directory, { recursive: true, withFileTypes: true });
-  const texts = files
-    .filter((file) => file.isFile())
-    .map((file) => readFile(join(file.parentPath, file.name), 'latin1'));
-  return (await Promise.all(texts)).join('\n');
-}
