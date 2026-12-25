@@ -1,0 +1,44 @@
+# Testing
+
+A good test describes what someone outside the code can notice: a page, a value, a PDF or an error. It keeps working when the code inside is rearranged. There are no separate tests for internal parts.
+
+## Three places to test from
+
+| Place | Folder | Runs | Example |
+|---|---|---|---|
+| **The running site**: requests go in, pages and values come out | `tests/site/*.test.ts` | the built Worker, in Cloudflare's own runtime (Vitest) | `page.test.ts` |
+| **A real browser**: layout, colour, behaviour | `tests/browser/*.spec.ts` | the built site in Chromium (Playwright) | `page.spec.ts` |
+| **The build command**: content goes in, a site or a clear error comes out | `tests/build/*.test.ts` | `astro build` in a throwaway copy of the site (Vitest) | `content.test.ts` |
+
+How something looks and moves is judged by eye. Write what a person still has to look at in `docs/testing/manual-checks.md`.
+
+## Replacing a service and the clock
+
+Replace only two things: responses from outside services, and the clock. Never our own code.
+
+- **Tests never reach a real service.** In `tests/site`, a request that a test didn't replace fails. In the browser, only the site itself is contacted.
+- **Write sample responses by hand** in the service's real format, with made-up values. Never record them.
+- **A service**, in `tests/site`: the Worker runs next to the test, so replacing `fetch` works for both. See `isolation.test.ts`.
+
+  ```ts
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ made: 'up' }));
+  afterEach(() => vi.restoreAllMocks());
+  ```
+
+- **The clock**, in `tests/site`: `vi.useFakeTimers()` with `vi.setSystemTime(...)`, and `vi.useRealTimers()` afterwards. It doesn't fire Durable Object alarms, so call `runDurableObjectAlarm()` from `cloudflare:test`. It doesn't change SQLite's clock either, so pass the time in from code.
+- **The clock**, in the browser: Playwright's `page.clock`.
+
+## Commands
+
+| Command | Does |
+|---|---|
+| `pnpm check` | The whole gate: lint, type check, build, tests. Must be green before a ticket is done. GitHub Actions runs the same |
+| `scripts/check-since.sh <ref>` | The same as `pnpm check`; the build skills call it |
+| `scripts/with-slot.sh <command>` | Runs another heavy command under the same waiting rule |
+| `pnpm build && pnpm vitest run --project site` | Only the running site |
+| `pnpm build && pnpm playwright test` | Only the browser |
+| `pnpm vitest run --project build` | Only the build command |
+
+- `tests/site` and `tests/browser` test the last build, so **build again after changing the site**.
+- Checks started at the same time wait for each other, across all checkouts on the machine. "Waiting for it to finish" is normal.
+- Once per machine: `pnpm exec playwright install chromium-headless-shell`.
