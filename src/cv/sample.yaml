@@ -1,0 +1,65 @@
+# A made-up CV, built while content/cv.yaml doesn't exist, and never deployed. Nothing in it is true.
+summary: >-
+  A made-up engineer with a made-up career, here to show how the CV looks before
+  the real one is written. This text is long enough to run over two or three
+  lines, just like a real summary would.
+
+skills:
+  leading: coaching, hiring, planning together and settling on a direction
+  product: finding the real problem, talking with users, cutting scope
+  engineering: architecture, full-stack development, testing what matters
+  technologies: TypeScript, Node.js, SQL, and whatever else gets the job done
+
+experience:
+  - role: Team Lead
+    employer: Paperkite Labs
+    from: Mar 2023
+    to: now
+    bullets:
+      - Led a small team that builds tools for people who fold paper kites.
+      - Moved releases from once a month to several times a week, without weekend work.
+      - Set the technical direction and wrote down why, so others could challenge it.
+      - Still wrote code most weeks, mostly where the team was stuck.
+  - role: Senior Developer
+    employer: Harbour Nine
+    from: Jan 2020
+    to: Feb 2023
+    bullets:
+      - Rebuilt the planning screen of an imaginary harbour so that it loads at once.
+      - Paired with new colleagues until they could ship on their own.
+      - Replaced a nightly job that often failed with one that nobody had to watch.
+  - role: Developer
+    employer: Lantern Works
+    from: Sep 2017
+    to: Dec 2019
+    bullets:
+      - Built the ordering pages of a shop that sells lanterns that don't exist.
+      - Added the first automated tests and kept them fast.
+      - Turned long support threads into a short list of fixes, and did them.
+  - role: Junior Developer
+    employer: Fernway Software
+    from: Feb 2015
+    to: Aug 2017
+    bullets:
+      - Kept an old invoicing tool running while its successor was written.
+      - Learned to ask what something is for before building it.
+  - role: Intern
+    employer: Cobble Studio
+    from: 2014
+    to: 2014
+    bullets:
+      - Made a map of walking routes through a town that is not on any map.
+
+education:
+  - title: Bachelor of Applied Kite Science
+    school: University of Nowhere
+    from: 2011
+    to: 2015
+  - title: Certificate in Lantern Keeping
+    school: Imaginary Institute
+    from: 2016
+    to: 2016
+
+languages:
+  - Dutch
+  - English

@@ -1,0 +1,320 @@
+---
+import { Font } from 'astro:assets';
+import cv from 'virtual:vtvc/cv';
+import profile from '../../content/profile.yaml';
+import photo from '../../content/photo.jpg?w=480&format=jpg';
+import '../styles/theme.css';
+
+// Made at build time, printed to the PDF and then taken out of the site. See src/cv/print.ts.
+export const prerender = true;
+
+const { name, role, employer, city, email, links } = profile;
+const [first, ...rest] = name.split(' ');
+
+const address = `${email.user}@${email.domain}`;
+const shown = (url: string) => url.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '');
+const web = (url: string) => ({ href: url, label: shown(url) });
+// Two to a line, so no separator is left dangling at the end of one.
+const contacts = [
+  [{ href: `mailto:${address}`, label: address }, web(Astro.site!.href)],
+  [web(links.linkedin), web(links.github)],
+];
+
+const skills = [
+  ['Leading', cv.skills.leading],
+  ['Product', cv.skills.product],
+  ['Engineering', cv.skills.engineering],
+  ['Technologies', cv.skills.technologies],
+];
+const experience = cv.experience.map(({ role, employer, ...job }) => ({ ...job, title: `${role}, ${employer}` }));
+const education = cv.education.map(({ title, school, ...entry }) => ({
+  ...entry,
+  title: `${title}, ${school}`,
+  bullets: [],
+}));
+const timelines = [
+  { heading: 'Experience', entries: experience },
+  { heading: 'Education', entries: education },
+];
+
+// Five rings around the photo, ever wider apart and paler.
+const rings = [1, 2, 3, 4, 5].map((n) => {
+  const distance = (n * 40 * (0.08 + n * 0.011)).toFixed(2);
+  return `inset: -${distance}mm; border-color: color-mix(in srgb, var(--tint) ${80 - n * 13}%, #fff)`;
+});
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>{name}, CV</title>
+    <Font cssVariable="--font-hanken-static" />
+  </head>
+  <body>
+    <header>
+      <h1>{first}<br />{rest.join(' ')}</h1>
+      <p class="role">{role} at {employer}, {city}</p>
+      <p class="contact">
+        {
+          contacts.map((line) => (
+            <span>
+              <a href={line[0]!.href}>{line[0]!.label}</a> · <a href={line[1]!.href}>{line[1]!.label}</a>
+            </span>
+          ))
+        }
+      </p>
+      <div class="portrait">
+        {rings.map((style) => <i style={style} />)}
+        <img src={photo} alt={`Portrait of ${name}`} />
+      </div>
+    </header>
+    <main>
+      <p class="summary">{cv.summary}</p>
+      <section>
+        <h2>Skills</h2>
+        {
+          skills.map(([label, value]) => (
+            <p class="group">
+              <b>{label}:</b> {value}
+            </p>
+          ))
+        }
+      </section>
+      {
+        timelines.map(({ heading, entries }) => (
+          <section>
+            <h2>{heading}</h2>
+            <div>
+              {entries.map((entry) => (
+                <div class:list={['entry', { current: entry.to === 'now' }]}>
+                  <h3>
+                    {entry.title}{' '}
+                    <span class="dates">
+                      {entry.from === entry.to ? entry.from : `${entry.from} to ${entry.to}`}
+                    </span>
+                  </h3>
+                  {entry.bullets.length > 0 && (
+                    <ul>
+                      {entry.bullets.map((bullet) => (
+                        <li>{bullet}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        ))
+      }
+      <p class="languages"><b>Languages:</b> {cv.languages.join(', ')}</p>
+    </main>
+  </body>
+</html>
+
+<style is:global>
+  /* The rings run off the paper, so the first page has no margin of its own at the top. */
+  @page {
+    size: A4;
+    margin: 15mm 0;
+  }
+
+  @page :first {
+    margin-top: 0;
+  }
+
+  /* White paper, whatever the system setting. */
+  html:root {
+    color-scheme: light;
+  }
+
+  html body {
+    --ink: #161616;
+    --soft: #5c5c5c;
+
+    width: 210mm;
+    background: #fff;
+    color: var(--ink);
+    font: 400 10.2pt/1.48 var(--font-hanken-static);
+    /* A word too wide for the paper would make Chromium shrink the whole page to fit it. */
+    overflow-wrap: anywhere;
+  }
+
+  /*
+   * Chromium paints positioned boxes last and writes the file in paint order: position everything,
+   * so that the text stays in reading order.
+   */
+  :where(header, main, section, div, h1, h2, h3, p, ul) {
+    position: relative;
+  }
+
+  a {
+    text-decoration: none;
+  }
+
+  header {
+    /* Cuts the rings off at the edge of the paper, so they never make the page wider. */
+    overflow: hidden;
+    height: 84mm;
+    padding: 19mm 0 0 20mm;
+  }
+
+  h1 {
+    max-width: 120mm;
+    margin-left: -0.045em;
+    color: color-mix(in srgb, var(--tint), #000 45%);
+    font-size: 47pt;
+    font-weight: 600;
+    line-height: 0.94;
+    letter-spacing: -0.04em;
+  }
+
+  .role {
+    max-width: 120mm;
+    margin-top: 6mm;
+    font-size: 11.5pt;
+    font-weight: 500;
+  }
+
+  .contact {
+    max-width: 120mm;
+    margin-top: 1mm;
+    color: var(--soft);
+  }
+
+  .contact span {
+    display: block;
+  }
+
+  .portrait {
+    position: absolute;
+    top: 17mm;
+    right: 22mm;
+    width: 40mm;
+    height: 40mm;
+  }
+
+  .portrait i {
+    position: absolute;
+    border: 0.28mm solid;
+    border-radius: 50%;
+  }
+
+  .portrait img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  main {
+    padding: 0 22mm 0 20mm;
+  }
+
+  .summary {
+    max-width: 160mm;
+    font-size: 11.6pt;
+    line-height: 1.45;
+  }
+
+  h2 {
+    margin: 7.5mm 0 3.5mm;
+    color: var(--tint);
+    font-size: 15pt;
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+    break-after: avoid;
+  }
+
+  h3 {
+    font-size: 11pt;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  b {
+    font-weight: 600;
+  }
+
+  .group {
+    margin-top: 0.8mm;
+    break-inside: avoid;
+  }
+
+  .dates {
+    margin-left: 1.5mm;
+    color: var(--soft);
+    font-size: 9.6pt;
+    font-weight: 400;
+    white-space: nowrap;
+  }
+
+  /* The timeline: a dot for each entry and a line down to the next one. */
+  .entry {
+    position: relative;
+    padding: 0 0 4mm 7.5mm;
+    break-inside: avoid;
+  }
+
+  .entry:last-child {
+    padding-bottom: 0;
+  }
+
+  .entry::before {
+    content: '';
+    position: absolute;
+    top: 2.6mm;
+    bottom: -2.2mm;
+    left: 1.33mm;
+    width: 0.34mm;
+    background: var(--tint);
+  }
+
+  .entry:last-child::before {
+    display: none;
+  }
+
+  .entry::after {
+    content: '';
+    position: absolute;
+    top: 1mm;
+    left: 0;
+    width: 3mm;
+    height: 3mm;
+    border: 0.5mm solid var(--tint);
+    border-radius: 50%;
+    background: #fff;
+  }
+
+  .entry.current::after {
+    background: var(--tint);
+  }
+
+  ul {
+    list-style: none;
+  }
+
+  li {
+    position: relative;
+    margin-top: 0.6mm;
+    padding-left: 3.6mm;
+  }
+
+  li::before {
+    content: '';
+    position: absolute;
+    top: 0.7em;
+    left: 0;
+    width: 1.8mm;
+    height: 0.25mm;
+    background: var(--ink);
+  }
+
+  .languages {
+    margin-top: 4mm;
+    break-inside: avoid;
+  }
+</style>

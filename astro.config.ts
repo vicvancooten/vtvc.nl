@@ -2,6 +2,7 @@ import cloudflare from '@astrojs/cloudflare';
 import { defineConfig, fontProviders } from 'astro/config';
 import { imagetools } from 'vite-imagetools';
 import { content } from './src/content-plugin.ts';
+import { cvPdf } from './src/cv/print.ts';
 
 export default defineConfig({
   site: 'https://vtvc.nl',
@@ -13,6 +14,7 @@ export default defineConfig({
   session: false,
   build: { inlineStylesheets: 'always' },
   devToolbar: { enabled: false },
+  integrations: [cvPdf()],
   fonts: [
     {
       provider: fontProviders.local(),
@@ -26,6 +28,20 @@ export default defineConfig({
             weight: '100 900',
             style: 'normal',
           },
+        ],
+      },
+    },
+    // For the CV. Its PDF comes out right with static files, not with the variable font.
+    {
+      provider: fontProviders.local(),
+      name: 'Hanken Grotesk Static',
+      cssVariable: '--font-hanken-static',
+      fallbacks: ['system-ui', 'sans-serif'],
+      options: {
+        variants: [
+          { src: ['@fontsource/hanken-grotesk/files/hanken-grotesk-latin-400-normal.woff2'], weight: 400, style: 'normal' },
+          { src: ['@fontsource/hanken-grotesk/files/hanken-grotesk-latin-500-normal.woff2'], weight: 500, style: 'normal' },
+          { src: ['@fontsource/hanken-grotesk/files/hanken-grotesk-latin-600-normal.woff2'], weight: 600, style: 'normal' },
         ],
       },
     },
