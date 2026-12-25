@@ -10,7 +10,10 @@ const second = 1000;
  */
 async function open(page: Page, situation = 'playing') {
   const now = { answer: `signals=${situation}` as string | 'broken' | 'offline' | 'unreadable', asked: 0 };
-  await page.clock.install();
+  // The clock stands still, however slow the machine is: time passes only when a test says so.
+  await page.clock.install({ time: 0 });
+  await page.clock.pauseAt(second);
+  await watchPlans(page);
   await page.route(
     (url) => url.pathname === '/signals',
     async (route) => {
@@ -24,6 +27,7 @@ async function open(page: Page, situation = 'playing') {
     },
   );
   await page.goto(`/?signals=${situation}`);
+  await page.clock.runFor(1); // The first request is planned for right away.
   await expect.poll(() => now.asked).toBe(1);
   await settle(page);
   return now;
@@ -31,8 +35,34 @@ async function open(page: Page, situation = 'playing') {
 
 test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
 
+/**
+ * Keeps count, on top of the clock, of the requests that the page has planned and not yet sent. They
+ * are its only timers that hand nothing to what they call.
+ */
+const watchPlans = (page: Page) =>
+  page.addInitScript(() => {
+    const planned = new Set<number>();
+    const { setTimeout, clearTimeout } = window;
+    window.setTimeout = ((run: () => void, wait?: number, ...given: unknown[]) => {
+      if (given.length) return setTimeout(run, wait, ...given);
+      const id = setTimeout(() => {
+        planned.delete(id);
+        run();
+      }, wait);
+      planned.add(id);
+      return id;
+    }) as typeof window.setTimeout;
+    window.clearTimeout = ((id: number) => {
+      planned.delete(id);
+      clearTimeout(id);
+    }) as typeof window.clearTimeout;
+    Object.assign(window, { planned });
+  });
+
 /** Waits until the page has dealt with the answer and has planned its next request. */
-const settle = (page: Page) => page.waitForLoadState('networkidle');
+async function settle(page: Page) {
+  await expect.poll(() => page.evaluate(() => (window as unknown as { planned: Set<number> }).planned.size)).toBe(1);
+}
 
 /** Lets the time until the next request pass, and waits for what it brings. */
 async function next(page: Page, now: { asked: number }, wait = 15 * second) {
@@ -269,8 +299,8 @@ test('asks nothing while hidden, and again on return when its values are old', a
 
   await setHidden(page, true);
   await page.clock.fastForward('05:00');
-  await settle(page);
   expect(now.asked).toBe(2);
   await setHidden(page, false);
+  await page.clock.runFor(1); // Right away.
   await expect.poll(() => now.asked).toBe(3);
 });

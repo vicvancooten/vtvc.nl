@@ -13,7 +13,8 @@ export default defineConfig({
   output: 'server',
   // Images are resized at build time by imagetools. Astro's own service can't do that for a page
   // made per request, and Cloudflare's would need an extra binding.
-  adapter: cloudflare({ imageService: 'passthrough' }),
+  // No debugger port: builds that run at the same time, as in the tests, would fight over it.
+  adapter: cloudflare({ imageService: 'passthrough', inspectorPort: false }),
   session: false,
   integrations: [signalsSwitch(), cvPdf(), shareImageBuild()],
   build: { inlineStylesheets: 'always' },
