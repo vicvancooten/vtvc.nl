@@ -50,7 +50,7 @@ test('shows Lately with the album inside its sleeve', async ({ page }) => {
   await expect(page.getByText('Fennick Mollusco')).toBeVisible();
 
   const cover = (await page.getByTestId('cover').boundingBox())!;
-  const disc = (await page.getByTestId('disc').boundingBox())!;
+  const disc = (await page.getByTestId('record').boundingBox())!;
   expect(disc.x + disc.width).toBeLessThanOrEqual(cover.x + cover.width);
 });
 
@@ -58,7 +58,7 @@ test('has the record out of its sleeve while playing', async ({ page }) => {
   await page.goto('/?signals=playing');
 
   const cover = (await page.getByTestId('cover').boundingBox())!;
-  const disc = (await page.getByTestId('disc').boundingBox())!;
+  const disc = (await page.getByTestId('record').boundingBox())!;
   expect(disc.x + disc.width).toBeGreaterThan(cover.x + cover.width * 1.25);
   // The cover is about three quarters of the photo's width.
   const photo = (await page.getByRole('img', { name: 'Portrait of Vic van Cooten' }).boundingBox())!;
@@ -74,7 +74,7 @@ test('leaves out a Signal that has no value', async ({ page }) => {
   await page.goto('/?signals=no-record');
   await expect(birdLabel(page)).toBeVisible();
   await expect(page.getByTestId('cover')).toHaveCount(0);
-  await expect(page.getByTestId('disc')).toHaveCount(0);
+  await expect(page.getByTestId('record')).toHaveCount(0);
   await expect(spotifyIcon(page)).toHaveCount(0);
 
   await page.goto('/?signals=no-species-today');
@@ -97,6 +97,8 @@ test('shows the default for a situation it does not know', async ({ page }) => {
 for (const [width, height] of [...laptops, [390, 760] as const]) {
   test(`moves nothing between situations at ${width}×${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
+    // Places at rest: the icons nod while music plays.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
 
     const places = async (situation: string) => {
       await page.goto(`/?signals=${situation}`);

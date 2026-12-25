@@ -70,6 +70,8 @@ async function places(page: Page) {
 }
 
 test('shows a new song by itself: title, artist, cover, colour and link', async ({ page }) => {
+  // Places at rest: the icons nod while music plays.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const now = await open(page, 'changing&step=0');
   await page.evaluate(() => document.fonts.ready);
   const before = { places: await places(page), colour: await backgroundColour(page) };
@@ -91,6 +93,8 @@ test('shows a new song by itself: title, artist, cover, colour and link', async 
 });
 
 test('moves nothing as the made-up values change', async ({ page }) => {
+  // Places at rest: the icons nod while music plays.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const now = await open(page, 'changing&step=0');
   await page.evaluate(() => document.fonts.ready);
   const before = await places(page);
@@ -197,6 +201,33 @@ test('keeps the Record as it was when the next cover cannot be loaded', async ({
   await expect(page.getByRole('link', { name: 'Blackbird' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Marbelune Drizzle' })).toBeVisible();
   await expect(page.getByText('Now playing')).toBeVisible();
+});
+
+test('starts and stops moving with the music', async ({ page }) => {
+  const now = await open(page, 'lately');
+  const animations = () =>
+    page.evaluate(() =>
+      document.getAnimations().flatMap((animation) => {
+        const name = (animation as CSSAnimation).animationName ?? '';
+        const seconds = Number(animation.effect!.getTiming().duration) / 1000;
+        return /bump|nod/.test(name) ? [{ seconds, start: animation.startTime }] : [];
+      }),
+    );
+  expect(await animations()).toEqual([]);
+
+  // A song at 90 BPM starts, and the bird turns up only after that.
+  now.answer = 'signals=no-birds';
+  await next(page, now);
+  now.answer = 'signals=changing&step=1';
+  await next(page, now);
+
+  await expect(page.getByTestId('bird-icon')).toBeVisible();
+  await expect.poll(async () => (await animations()).map((one) => one.seconds)).toEqual(Array(3).fill(60 / 90));
+  expect(new Set((await animations()).map((one) => one.start)).size).toBe(1);
+
+  now.answer = 'signals=lately';
+  await next(page, now);
+  await expect.poll(animations).toEqual([]);
 });
 
 test('keeps focus on a link when its values change', async ({ page }) => {
