@@ -11,6 +11,11 @@ export default defineConfig({
   forbidOnly: !!process.env['CI'],
   reporter: process.env['CI'] ? [['list'], ['github']] : 'line',
   use: { ...devices['Desktop Chrome'], baseURL: url, trace: 'retain-on-failure' },
+  projects: [
+    { name: 'pages', testIgnore: 'speed.spec.ts' },
+    // Last and by itself: Lighthouse reads a slower page while other tests load the machine.
+    { name: 'speed', testMatch: 'speed.spec.ts', dependencies: ['pages'] },
+  ],
   webServer: {
     // Without --ignore-lock, Astro moves its preview to the background when an agent runs it, and
     // Playwright can no longer wait for it or stop it.
