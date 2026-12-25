@@ -17,3 +17,5 @@ What a person still has to look at, because a test can't judge it. Each ticket a
 - [ ] The bird on a real phone and with a mouse: a tap hops and then chirps, the beak and the three strokes look right, and pointing at it makes it hop. `?signals=changing` brings a new bird in from above. (#40)
 - [ ] `?signals=lately` on a real phone: a tap lets the record peek out and another puts it back. (#40)
 - [ ] `?signals=playing` on a real phone, also an iPhone: the strip of record beside the cover is easy to grab and coasts nicely, and a swipe anywhere else on the Record scrolls the page. (#40)
+- [ ] Once `vtvc.nl` is attached: a link sent in WhatsApp, Slack or LinkedIn shows the name, the description and the share image. (#44)
+- [ ] The "V" reads well in a tab, light and dark, and in Safari. (#44)
