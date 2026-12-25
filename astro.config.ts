@@ -22,6 +22,9 @@ export default defineConfig({
     {
       provider: fontProviders.local(),
       name: 'Hanken Grotesk',
+      // Never swapped in late, because that moves the text on a phone. A first visit on a slow
+      // connection keeps the phone's own font.
+      display: 'optional',
       cssVariable: '--font-hanken',
       fallbacks: ['system-ui', 'sans-serif'],
       options: {

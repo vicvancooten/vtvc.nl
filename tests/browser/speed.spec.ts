@@ -43,7 +43,11 @@ test('name, role and intro are visible within 1 second on a phone', async ({ pag
   // Without pictures, the largest thing Lighthouse sees painted is an intro paragraph. So its
   // "largest contentful paint" is the moment the text is visible, however large the photo gets.
   const text = await runs(5, baseURL!, { blockedUrlPatterns: ['*.avif', '*.jpg', '*.png', '*.svg', '*.webp'] });
-  const times = text.map((run) => Math.round(run.audits['largest-contentful-paint']!.numericValue!));
+  // Lighthouse's simulation swaps the page's own server time for one that is usual for the whole
+  // site, so a page that answers slowly would go unnoticed. The measured time is added back.
+  const times = text.map((run) =>
+    Math.round(run.audits['largest-contentful-paint']!.numericValue! + run.audits['server-response-time']!.numericValue!),
+  );
   // With everything loaded, for what is only reported.
   const whole = await runs(3, baseURL!);
   const score = Math.round(median(whole.map((run) => run.categories['performance']!.score!)) * 100);
@@ -161,6 +165,8 @@ async function runs(count: number, url: string, flags: Flags = {}) {
 async function picturesVisible(page: Page) {
   const session = await page.context().newCDPSession(page);
   await session.send('Network.enable');
+  // This page has been loaded before, and a first visit has nothing cached.
+  await session.send('Network.setCacheDisabled', { cacheDisabled: true });
   await session.send('Network.emulateNetworkConditions', {
     offline: false,
     latency: 150,
@@ -172,7 +178,8 @@ async function picturesVisible(page: Page) {
   await page.addInitScript(() => {
     const visible: Record<string, number> = {};
     Object.assign(window, { visible });
-    addEventListener(
+    // On the document: a picture's load event never reaches the window.
+    document.addEventListener(
       'load',
       ({ target }) => {
         if (!(target instanceof HTMLImageElement)) return;

@@ -19,3 +19,4 @@ What a person still has to look at, because a test can't judge it. Each ticket a
 - [ ] `?signals=playing` on a real phone, also an iPhone: the strip of record beside the cover is easy to grab and coasts nicely, and a swipe anywhere else on the Record scrolls the page. (#40)
 - [ ] Once `vtvc.nl` is attached: a link sent in WhatsApp, Slack or LinkedIn shows the name, the description and the share image. (#44)
 - [ ] The "V" reads well in a tab, light and dark, and in Safari. (#44)
+- [ ] On a real phone on a slow connection, the first visit may keep the phone's own font instead of Hanken Grotesk, so that nothing jumps. Check that this looks acceptable, and that a reload shows Hanken. (#28)
