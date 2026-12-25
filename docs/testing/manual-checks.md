@@ -3,6 +3,8 @@
 What a person still has to look at, because a test can't judge it. Each ticket adds its own lines; remove a line once it is checked.
 
 - [ ] The LinkedIn link in `content/profile.yaml` opens Vic's profile. The address comes from the CV prototype, and LinkedIn can't be checked by a program. (#26)
+- [ ] The Signals look right in every situation, in light and dark, on a laptop and a phone: run `pnpm dev` and go through `?signals=` as listed in `src/signals/made-up.ts`. (#29)
+- [ ] `?hue=` from 0 to 350 gives a page that still looks good, not just a readable one. (#29)
 - [ ] The CV PDF (`dist/cv-sample.pdf` after `pnpm build`, until the CV is published) looks right: the two-line name, the round photo with five rings running off the paper, the timeline with a filled dot for the current role, and green headings. (#42)
 - [ ] A home printer cuts the outer edge of the CV's rings without spoiling it. (#42)
 - [ ] After publishing the CV: "Read my CV" opens it on a phone and a laptop, and its email address and links work from the PDF reader. (#42)

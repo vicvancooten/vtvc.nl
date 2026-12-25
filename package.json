@@ -9,12 +9,13 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "build:made-up": "MADE_UP_SIGNALS=1 astro build",
     "preview": "astro preview",
     "lint": "eslint --max-warnings 0 .",
     "typecheck": "cf workers types && astro check",
-    "test": "vitest run && playwright test",
+    "test": "pnpm run build:made-up && playwright test && pnpm run build && vitest run",
     "check": "scripts/with-slot.sh pnpm run check:now",
-    "check:now": "pnpm run lint && pnpm run typecheck && pnpm run build && pnpm run test"
+    "check:now": "pnpm run lint && pnpm run typecheck && pnpm run test"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^15.0.0",

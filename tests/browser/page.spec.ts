@@ -6,6 +6,7 @@ for (const [width, height] of [
   [1920, 960],
 ] as const) {
   test(`fits a ${width}×${height} laptop without a scroll bar`, async ({ page }) => {
+    // signals.spec.ts does the same for every other situation.
     await page.setViewportSize({ width, height });
     await page.goto('/');
 
@@ -34,7 +35,8 @@ for (const [colorScheme, background, text] of [
 ] as const) {
   test(`is ${colorScheme} when the system is`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
-    await page.goto('/');
+    // With no music playing, the page is CV green.
+    await page.goto('/?signals=empty');
 
     const colours = await page.evaluate(() => {
       const { backgroundColor, color } = getComputedStyle(document.body);

@@ -1,12 +1,18 @@
 ---
 import { Font } from 'astro:assets';
+import { signalsFor } from 'virtual:signals';
 import cvPublished from 'virtual:vtvc/cv-published';
 import profile from '../../content/profile.yaml';
 import photo from '../../content/photo.jpg?w=136;268;408;536;804&format=avif;jpg&as=picture';
+import Signals from '../components/Signals.astro';
 import '../styles/theme.css';
 import { cvAddress } from '../cv/files.ts';
 
 const { name, role, employer, city, email, links, page } = profile;
+
+const signals = signalsFor(Astro.url);
+// The page takes the cover's hue while music plays, at full strength. Otherwise it is CV green.
+const hue = signals.record?.state === 'now-playing' ? signals.record.hue : undefined;
 ---
 
 <!doctype html>
@@ -18,7 +24,7 @@ const { name, role, employer, city, email, links, page } = profile;
     <meta name="description" content={page.description} />
     <Font cssVariable="--font-hanken" preload />
   </head>
-  <body>
+  <body style={hue === undefined ? undefined : `--tint: oklch(0.5 0.4 ${hue})`}>
     <main>
       <div class="words">
         <h1>{name}</h1>
@@ -49,6 +55,7 @@ const { name, role, employer, city, email, links, page } = profile;
           }
           <img src={photo.img.src} width={photo.img.w} height={photo.img.h} alt={`Portrait of ${name}`} />
         </picture>
+        <Signals {...signals} />
       </div>
     </main>
   </body>
@@ -59,6 +66,7 @@ const { name, role, employer, city, email, links, page } = profile;
     --photo: min(268px, 33vh);
     /* Wide enough for a Signal beside the photo, so the text never moves when one comes or goes. */
     --aside: calc(var(--photo) + 243px);
+    --cover: calc(var(--photo) * 0.74);
 
     display: grid;
     grid-template-columns: minmax(0, 1fr) var(--aside);
@@ -112,7 +120,23 @@ const { name, role, employer, city, email, links, page } = profile;
     text-decoration: none;
   }
 
-  img {
+  /*
+   * The photo with the record below it, each with its Signal beside it. On a laptop the rows keep
+   * their size whether or not they are filled, so nothing moves when a Signal comes or goes.
+   */
+  .aside {
+    display: grid;
+    grid-template-columns: var(--photo) minmax(0, 1fr);
+    /* The second row holds the record, or else the music Signal's two lines of title and artist. */
+    grid-template-rows: var(--photo) max(var(--cover), 8.6em);
+    gap: 22px;
+  }
+
+  picture {
+    grid-area: 1 / 1;
+  }
+
+  picture img {
     width: var(--photo);
     height: var(--photo);
     border-radius: 8px;
@@ -165,7 +189,14 @@ const { name, role, employer, city, email, links, page } = profile;
       padding-inline: 12px;
     }
 
-    img {
+    .aside {
+      /* Nothing follows the record row here, so it takes no room when it is empty. */
+      grid-template-rows: var(--photo);
+      /* The record sits in the middle of a taller row, which adds to the space above it. */
+      gap: 12px 18px;
+    }
+
+    picture img {
       border-radius: 4px;
     }
   }
