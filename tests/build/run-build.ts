@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { cp, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -17,8 +17,13 @@ const sources = [
 export interface Site {
   /** Changes one file of the copy. */
   edit(file: string, change: (text: string) => string): Promise<void>;
+  /** Puts a file in the copy, or takes one out. */
+  write(file: string, text: string): Promise<void>;
+  remove(file: string): Promise<void>;
   /** Runs the real build command in the copy. */
   build(): Promise<{ succeeded: boolean; output: string }>;
+  /** Serves what was built until the test ends, and says at which address. */
+  serve(): Promise<string>;
   /** Where the copy lives, to look at what the build made. */
   directory: string;
 }
@@ -36,6 +41,8 @@ export async function copySite(): Promise<Site> {
     });
   }
   await symlink(join(root, 'node_modules'), join(directory, 'node_modules'));
+  const astro = join(root, 'node_modules/.bin/astro');
+  const env = { ...process.env, NODE_ENV: 'production', ASTRO_TELEMETRY_DISABLED: '1', NO_COLOR: '1' };
 
   return {
     directory,
@@ -46,14 +53,42 @@ export async function copySite(): Promise<Site> {
       if (after === before) throw new Error(`The test's change to ${file} changed nothing`);
       await writeFile(path, after);
     },
+    write(file, text) {
+      return writeFile(join(directory, file), text);
+    },
+    remove(file) {
+      return rm(join(directory, file), { force: true });
+    },
     build() {
       return new Promise((done) => {
-        execFile(
-          join(root, 'node_modules/.bin/astro'),
-          ['build'],
-          { cwd: directory, env: { ...process.env, NODE_ENV: 'production', ASTRO_TELEMETRY_DISABLED: '1', NO_COLOR: '1' } },
-          (error, stdout, stderr) => done({ succeeded: !error, output: stdout + stderr }),
+        execFile(astro, ['build'], { cwd: directory, env }, (error, stdout, stderr) =>
+          done({ succeeded: !error, output: stdout + stderr }),
         );
+      });
+    },
+    serve() {
+      // A group of its own, so that stopping it also stops what it started.
+      const port = String(20_000 + Math.floor(Math.random() * 20_000));
+      const server = spawn(astro, ['preview', '--ignore-lock', '--port', port], {
+        cwd: directory,
+        env,
+        detached: true,
+      });
+      const ended = new Promise((done) => server.once('exit', done));
+      onTestFinished(async () => {
+        if (server.exitCode === null && server.signalCode === null) process.kill(-server.pid!);
+        await ended;
+      });
+      return new Promise((done, fail) => {
+        let output = '';
+        for (const stream of [server.stdout, server.stderr]) {
+          stream.on('data', (chunk) => {
+            output += chunk;
+            const address = output.match(/http:\/\/localhost:\d+/)?.[0];
+            if (address) done(address);
+          });
+        }
+        server.once('exit', () => fail(new Error(`The server stopped:\n${output}`)));
       });
     },
   };

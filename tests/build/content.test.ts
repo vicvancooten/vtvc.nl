@@ -45,7 +45,8 @@ it('keeps the full email address out of the repo', () => {
 async function readAll(directory: string): Promise<string> {
   const files = await readdir(directory, { recursive: true, withFileTypes: true });
   const texts = files
-    .filter((file) => file.isFile())
+    // The CV writes the address in full, on purpose.
+    .filter((file) => file.isFile() && !file.name.endsWith('.pdf'))
     .map((file) => readFile(join(file.parentPath, file.name), 'latin1'));
   return (await Promise.all(texts)).join('\n');
 }

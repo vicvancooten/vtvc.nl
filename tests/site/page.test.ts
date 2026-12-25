@@ -1,6 +1,9 @@
 import { exports } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 
+// Committing the CV file publishes it, and these tests must pass before and after.
+const published = Object.keys(import.meta.glob('../../content/cv.yaml')).length > 0;
+
 async function openPage() {
   const response = await exports.default!.fetch('https://vtvc.nl/');
   expect(response.status).toBe(200);
@@ -24,8 +27,14 @@ describe("Vic's page", () => {
     );
   });
 
-  it("doesn't mention a CV before it is published", async () => {
+  it.runIf(!published)("doesn't mention a CV before it is published", async () => {
     expect(await openPage()).not.toMatch(/\bcv\b/i);
+    const pdf = await exports.default!.fetch('https://vtvc.nl/vic-van-cooten-cv.pdf');
+    expect(pdf.status).toBe(404);
+  });
+
+  it.runIf(published)('offers the CV once it is published', async () => {
+    expect(await openPage()).toContain('href="/vic-van-cooten-cv.pdf"');
   });
 
   it('shows the email address without giving it away to programs', async () => {

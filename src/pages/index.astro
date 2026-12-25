@@ -1,8 +1,10 @@
 ---
 import { Font } from 'astro:assets';
+import cvPublished from 'virtual:vtvc/cv-published';
 import profile from '../../content/profile.yaml';
 import photo from '../../content/photo.jpg?w=136;268;408;536;804&format=avif;jpg&as=picture';
 import '../styles/theme.css';
+import { cvAddress } from '../cv/files.ts';
 
 const { name, role, employer, city, email, links, page } = profile;
 ---
@@ -26,7 +28,14 @@ const { name, role, employer, city, email, links, page } = profile;
           <p class="skills">{page.skills}</p>
         </div>
         <p class="actions">
-          <span class="button">Email me: {email.user} [at] {email.domain}</span>
+          {
+            cvPublished && (
+              <a class="button" href={cvAddress}>
+                Read my CV
+              </a>
+            )
+          }
+          <span class:list={{ button: !cvPublished }}>Email me: {email.user} [at] {email.domain}</span>
           <a href={links.linkedin}>LinkedIn</a>
           <a href={links.github}>GitHub</a>
         </p>
@@ -100,6 +109,7 @@ const { name, role, employer, city, email, links, page } = profile;
     background: var(--text);
     color: var(--background);
     font-weight: 500;
+    text-decoration: none;
   }
 
   img {

@@ -41,4 +41,4 @@ Replace only two things: responses from outside services, and the clock. Never o
 
 - `tests/site` and `tests/browser` test the last build, so **build again after changing the site**.
 - Checks started at the same time wait for each other, across all checkouts on the machine. "Waiting for it to finish" is normal.
-- Once per machine: `pnpm exec playwright install chromium-headless-shell`.
+- Once per machine: `pnpm exec playwright install chromium-headless-shell`. The build needs it too: it prints the CV.
