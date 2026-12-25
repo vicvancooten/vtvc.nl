@@ -9,3 +9,6 @@ export const sampleCv = 'src/cv/sample.yaml';
 
 /** The address of the page that is printed to make the PDF. It is never deployed. */
 export const printPage = 'cv-print';
+
+/** Vic's unpublished CV, which git ignores. Only the dev server reads it. */
+export const draftCv = 'content/cv.local.yaml';
