@@ -44,9 +44,9 @@ describe('a published CV', () => {
     const url = await site.serve();
 
     const page = await (await fetch(url)).text();
-    expect(page).toMatch(new RegExp(`<a class="button" href="${address}"[^>]*>\\s*Read my CV\\s*</a>`));
+    expect(page).toMatch(new RegExp(`<a class="button[^"]*" href="${address}"[^>]*>\\s*Read my CV\\s*</a>`));
     expect(page).toMatch(/<span[^>]*>Email me:/);
-    expect(page).not.toMatch(/<span class="button"[^>]*>Email me/);
+    expect(page).not.toMatch(/class="[^"]*\bbutton\b[^"]*"[^>]*>\s*Email me/);
 
     const pdf = await fetch(url + address);
     expect(pdf.status).toBe(200);

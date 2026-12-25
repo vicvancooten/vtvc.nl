@@ -80,6 +80,8 @@ test('reaches every action with the keyboard, in order, each with a ring in the 
     copyButton(page),
     page.getByRole('link', { name: 'LinkedIn' }),
     page.getByRole('link', { name: 'GitHub' }),
+    page.getByRole('link', { name: 'Robin' }),
+    page.getByRole('link', { name: 'Marbelune Drizzle' }),
   ]) {
     await page.keyboard.press('Tab');
     await expect(action).toBeFocused();
@@ -99,6 +101,16 @@ test('draws the underline in from the left and nudges the arrow', async ({ page 
 
   await expect(link).toHaveCSS('background-size', '100% 2px');
   await expect.poll(arrow).toBe('2px -3px');
+});
+
+test('draws the same underline under the track title', async ({ page }) => {
+  await page.goto('/');
+  const title = page.getByRole('link', { name: 'Marbelune Drizzle' });
+
+  await expect(title).toHaveCSS('background-size', '0px 2px');
+  await title.hover();
+
+  await expect(title).toHaveCSS('background-size', '100% 2px');
 });
 
 test.describe('on a touch screen', () => {
