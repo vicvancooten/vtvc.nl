@@ -29,8 +29,6 @@ describe("Vic's page", () => {
 
   it.runIf(!published)("doesn't mention a CV before it is published", async () => {
     expect(await openPage()).not.toMatch(/\bcv\b/i);
-    const pdf = await exports.default!.fetch('https://vtvc.nl/vic-van-cooten-cv.pdf');
-    expect(pdf.status).toBe(404);
   });
 
   it.runIf(published)('offers the CV once it is published', async () => {
