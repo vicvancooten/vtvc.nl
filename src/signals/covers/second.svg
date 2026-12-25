@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">
+  <!-- Drawn for this repo: a kite over three hills. -->
+  <path fill="#1f6fb2" d="M0 0h300v300H0z"/>
+  <path fill="#e3f2ff" d="M168 42 214 96 168 164 122 96Z"/>
+  <path fill="none" stroke="#1f6fb2" stroke-width="4" d="M168 42v122M122 96h92"/>
+  <path fill="none" stroke="#e3f2ff" stroke-width="5" stroke-linecap="round" d="M168 164c-6 30-44 20-52 56"/>
+  <path fill="#0f4a7d" d="M0 248q50-48 100 0 50-48 100 0 50-48 100 0v52H0Z"/>
+  <text x="150" y="284" fill="#fff" font-family="monospace" font-size="17" text-anchor="middle">made-up cover</text>
+</svg>

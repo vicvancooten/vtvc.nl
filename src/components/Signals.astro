@@ -112,12 +112,23 @@ const birdPage = 'https://birb.vtvc.nl';
     max-width: 100%;
   }
 
-  /* A reserved height, so that no title or artist moves anything around it. */
+  /*
+   * A reserved height, filled from the top: when new values take more or fewer lines, the labels and
+   * icons stay where they are.
+   */
+  .bird .text {
+    height: 3.8em;
+  }
+
   .music .text {
     display: flex;
     flex-direction: column;
-    justify-content: center;
     height: 8.6em;
+    padding-top: 1.1em;
+  }
+
+  .music .text > * {
+    flex: none;
   }
 
   .music b,
@@ -213,6 +224,11 @@ const birdPage = 'https://birb.vtvc.nl';
     .text {
       flex: 1;
       width: auto;
+    }
+
+    /* The label takes two lines here. */
+    .bird .text {
+      height: 5em;
     }
 
     .cover {

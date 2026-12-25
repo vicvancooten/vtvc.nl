@@ -23,3 +23,12 @@ describe('the live site', () => {
     }
   });
 });
+
+describe('what an open page asks for', () => {
+  it('holds no Signals yet, whatever the web address says, and is never kept', async () => {
+    const response = await exports.default!.fetch('https://vtvc.nl/signals?signals=playing');
+
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect((await response.text()).replace(/\s/g, '')).toBe('<divdata-signals></div>');
+  });
+});

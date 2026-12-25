@@ -1,0 +1,18 @@
+---
+/**
+ * The Signals as they are now, which an open page asks for. Only the part of the page that shows
+ * them: src/signals/refresh.ts puts it in place.
+ */
+import { signalsFor } from 'virtual:signals';
+import Signals from '../components/Signals.astro';
+import { tintOf } from '../signals/tint.ts';
+
+export const partial = true;
+
+Astro.response.headers.set('Cache-Control', 'no-store');
+const signals = signalsFor(Astro.url);
+---
+
+<div data-signals data-tint={tintOf(signals)}>
+  <Signals {...signals} />
+</div>
