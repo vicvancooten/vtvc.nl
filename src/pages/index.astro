@@ -1,0 +1,162 @@
+---
+import { Font } from 'astro:assets';
+import profile from '../../content/profile.yaml';
+import photo from '../../content/photo.jpg?w=136;268;408;536;804&format=avif;jpg&as=picture';
+import '../styles/theme.css';
+
+const { name, role, employer, city, email, links, page } = profile;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{name}, {role}</title>
+    <meta name="description" content={page.description} />
+    <Font cssVariable="--font-hanken" preload />
+  </head>
+  <body>
+    <main>
+      <div class="words">
+        <h1>{name}</h1>
+        <p class="role">{role} at {employer}, {city}</p>
+        <div class="intro">
+          {page.intro.map((paragraph) => <p>{paragraph}</p>)}
+          <p class="skills">{page.skills}</p>
+        </div>
+        <p class="actions">
+          <span class="button">Email me: {email.user} [at] {email.domain}</span>
+          <a href={links.linkedin}>LinkedIn</a>
+          <a href={links.github}>GitHub</a>
+        </p>
+      </div>
+      <div class="aside">
+        <picture>
+          {
+            Object.entries(photo.sources).map(([format, srcset]) => (
+              <source type={`image/${format}`} srcset={srcset} sizes="(max-width: 820px) 136px, min(268px, 33vh)" />
+            ))
+          }
+          <img src={photo.img.src} width={photo.img.w} height={photo.img.h} alt={`Portrait of ${name}`} />
+        </picture>
+      </div>
+    </main>
+  </body>
+</html>
+
+<style>
+  main {
+    --photo: min(268px, 33vh);
+    /* Wide enough for a Signal beside the photo, so the text never moves when one comes or goes. */
+    --aside: calc(var(--photo) + 243px);
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--aside);
+    gap: 80px;
+    align-items: center;
+    max-width: 1180px;
+    min-height: 100svh;
+    margin: auto;
+    padding: 32px;
+  }
+
+  h1 {
+    margin-left: -0.045em;
+    font-size: 80px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.045em;
+  }
+
+  .role {
+    margin-top: 14px;
+  }
+
+  .role,
+  .skills {
+    color: var(--quiet);
+  }
+
+  .intro {
+    max-width: 590px;
+    margin: 26px 0;
+  }
+
+  .intro p + p {
+    margin-top: 0.8em;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 22px;
+    align-items: center;
+  }
+
+  .button {
+    padding: 8px 18px;
+    border-radius: 6px;
+    background: var(--text);
+    color: var(--background);
+    font-weight: 500;
+  }
+
+  img {
+    width: var(--photo);
+    height: var(--photo);
+    border-radius: 8px;
+  }
+
+  @media (min-width: 821px) and (max-height: 760px) {
+    main {
+      font-size: 17px;
+    }
+
+    h1 {
+      font-size: 64px;
+    }
+
+    .role {
+      margin-top: 8px;
+    }
+
+    .intro {
+      margin: 18px 0;
+    }
+
+    .intro p + p {
+      margin-top: 0.6em;
+    }
+  }
+
+  @media (max-width: 820px) {
+    main {
+      --photo: 136px;
+
+      display: flex;
+      flex-direction: column;
+      gap: 30px;
+      align-items: stretch;
+      padding: 28px 22px;
+      font-size: 17px;
+    }
+
+    h1 {
+      font-size: 46px;
+    }
+
+    .actions {
+      gap: 10px 13px;
+      font-size: 16px;
+    }
+
+    .button {
+      padding-inline: 12px;
+    }
+
+    img {
+      border-radius: 4px;
+    }
+  }
+</style>

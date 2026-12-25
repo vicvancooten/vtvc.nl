@@ -1,0 +1,41 @@
+{
+  "name": "vtvc.nl",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "lint": "eslint --max-warnings 0 .",
+    "typecheck": "cf workers types && astro check",
+    "test": "vitest run && playwright test",
+    "check": "scripts/with-slot.sh pnpm run check:now",
+    "check:now": "pnpm run lint && pnpm run typecheck && pnpm run build && pnpm run test"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "^15.0.0",
+    "@fontsource-variable/hanken-grotesk": "^5.3.1",
+    "astro": "^7.5.3",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@cloudflare/vitest-plugin": "^1.13.2",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "cf": "^1.4.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-astro": "^3.2.3",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vite": "^8.4.6",
+    "vite-imagetools": "^12.0.2",
+    "vitest": "^5.1.2"
+  }
+}

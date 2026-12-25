@@ -1,0 +1,32 @@
+# Everything the page says about Vic. The CV shares the first part.
+name: Vic van Cooten
+role: Software Lead
+employer: Valona Intelligence
+city: Utrecht
+
+# In two halves on purpose: never write the full address in this repo.
+email:
+  user: hi
+  domain: vtvc.nl
+
+links:
+  linkedin: https://www.linkedin.com/in/vtvc
+  github: https://github.com/vicvancooten
+
+# Only for the page
+page:
+  intro:
+    - >-
+      I lead an international team of 8 engineers building real production
+      software with agentic engineering. I care about the product as much as
+      the engineering, and still build a lot myself.
+    - >-
+      Writing code got faster, so the bottlenecks moved. I go after them across
+      the whole company, and push for ownership and quality in my team. Speed
+      only matters when what you ship actually reaches your customers.
+  skills: Leadership, product thinking, agentic engineering, architecture, full-stack development
+  # Shown by search engines
+  description: >-
+    I lead an international team of 8 engineers building real production
+    software with agentic engineering. I care about the product as much as the
+    engineering.

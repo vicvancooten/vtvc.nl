@@ -1,0 +1,60 @@
+import { execFile } from 'node:child_process';
+import { cp, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { onTestFinished } from 'vitest';
+
+const root = resolve(import.meta.dirname, '../..');
+const sources = [
+  'astro.config.ts',
+  'cloudflare.config.ts',
+  'content',
+  'package.json',
+  'src',
+  'tsconfig.json',
+];
+
+export interface Site {
+  /** Changes one file of the copy. */
+  edit(file: string, change: (text: string) => string): Promise<void>;
+  /** Runs the real build command in the copy. */
+  build(): Promise<{ succeeded: boolean; output: string }>;
+  /** Where the copy lives, to look at what the build made. */
+  directory: string;
+}
+
+/** Makes a throwaway copy of the site, so a test can change its content and build it. */
+export async function copySite(): Promise<Site> {
+  const directory = await mkdtemp(join(tmpdir(), 'vtvc-nl-build-'));
+  onTestFinished(() => rm(directory, { recursive: true, force: true }));
+
+  for (const source of sources) {
+    await cp(join(root, source), join(directory, source), {
+      recursive: true,
+      // Vic's drafts never leave their place, not even for a test.
+      filter: (path) => !path.includes('.local.'),
+    });
+  }
+  await symlink(join(root, 'node_modules'), join(directory, 'node_modules'));
+
+  return {
+    directory,
+    async edit(file, change) {
+      const path = join(directory, file);
+      const before = await readFile(path, 'utf8');
+      const after = change(before);
+      if (after === before) throw new Error(`The test's change to ${file} changed nothing`);
+      await writeFile(path, after);
+    },
+    build() {
+      return new Promise((done) => {
+        execFile(
+          join(root, 'node_modules/.bin/astro'),
+          ['build'],
+          { cwd: directory, env: { ...process.env, NODE_ENV: 'production', ASTRO_TELEMETRY_DISABLED: '1', NO_COLOR: '1' } },
+          (error, stdout, stderr) => done({ succeeded: !error, output: stdout + stderr }),
+        );
+      });
+    },
+  };
+}
