@@ -1,0 +1,151 @@
+import { expect, test, type Page } from '@playwright/test';
+
+// Never written in full in this repo.
+const address = ['hi', 'vtvc.nl'].join('@');
+
+const emailLink = (page: Page) => page.getByRole('link', { name: 'Email me' });
+const copyButton = (page: Page) => page.getByRole('button', { name: 'Copy email address' });
+
+/** Where every action and paragraph is, to see that nothing moved. */
+const layout = (page: Page) =>
+  page.locator('h1, p, a, button, img').evaluateAll((elements) =>
+    elements.map((element) => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      return [x, y, width, height];
+    }),
+  );
+
+test('opens an email to Vic from "Email me"', async ({ page }) => {
+  await page.goto('/');
+
+  await expect(emailLink(page)).toHaveAttribute('href', `mailto:${address}`);
+});
+
+test('sends the address to the browser only in two halves', async ({ page }) => {
+  const bodies: Promise<string>[] = [];
+  page.on('response', (response) => {
+    if (/html|javascript/.test(response.headers()['content-type'] ?? '')) bodies.push(response.text());
+  });
+  await page.goto('/', { waitUntil: 'networkidle' });
+
+  expect((await Promise.all(bodies)).join()).not.toContain(address);
+});
+
+test('copies the address and says so, without moving anything', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  const before = await layout(page);
+
+  await copyButton(page).click();
+
+  await expect(page.getByRole('status')).toHaveText('Copied');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(address);
+  expect(await layout(page)).toEqual(before);
+  await expect(page.getByRole('status')).toHaveText('');
+});
+
+test('shows the address, ready to copy, when the browser refuses', async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new Error('refused'));
+  });
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  const before = await layout(page);
+
+  await copyButton(page).click();
+
+  await expect(page.getByRole('status')).toHaveText(address);
+  expect(await page.evaluate(() => getSelection()?.toString())).toBe(address);
+  expect(await layout(page)).toEqual(before);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('status')).toHaveText('');
+});
+
+test('reaches every action with the keyboard, in order, each with a ring in the icon colour', async ({ page }) => {
+  await page.goto('/');
+  const icon = await page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement('i'));
+    probe.style.color = 'var(--icon)';
+    const { color } = getComputedStyle(probe);
+    probe.remove();
+    return color;
+  });
+
+  for (const action of [
+    emailLink(page),
+    copyButton(page),
+    page.getByRole('link', { name: 'LinkedIn' }),
+    page.getByRole('link', { name: 'GitHub' }),
+  ]) {
+    await page.keyboard.press('Tab');
+    await expect(action).toBeFocused();
+    await expect(action).toHaveCSS('outline-style', 'solid');
+    await expect(action).toHaveCSS('outline-color', icon);
+  }
+});
+
+test('draws the underline in from the left and nudges the arrow', async ({ page }) => {
+  await page.goto('/');
+  const link = page.getByRole('link', { name: 'GitHub' });
+  const arrow = () => link.evaluate((element) => getComputedStyle(element, '::after').translate);
+
+  await expect(link).toHaveCSS('background-size', '0px 2px');
+  await expect(link).toHaveCSS('background-position', '0px 100%');
+  await link.hover();
+
+  await expect(link).toHaveCSS('background-size', '100% 2px');
+  await expect.poll(arrow).toBe('2px -3px');
+});
+
+test.describe('on a touch screen', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 760 } });
+
+  test('keeps the arrows still and shrinks what is pressed', async ({ page }) => {
+    await page.goto('/');
+    const link = page.getByRole('link', { name: 'GitHub' });
+
+    await link.hover();
+    expect(await link.evaluate((element) => getComputedStyle(element, '::after').translate)).toBe('none');
+    await page.mouse.down();
+    await expect(link).toHaveCSS('scale', '0.96');
+  });
+});
+
+test('does it all instantly with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const link = page.getByRole('link', { name: 'GitHub' });
+
+  await expect(link).toHaveCSS('transition-duration', '0s');
+  expect(await link.evaluate((element) => getComputedStyle(element, '::after').transitionDuration)).toBe('0s');
+});
+
+test('selects text in the page colour', async ({ page }) => {
+  await page.goto('/');
+
+  const [selection, icon] = await page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement('i'));
+    probe.style.color = 'var(--icon)';
+    return [
+      getComputedStyle(document.querySelector('h1')!, '::selection').backgroundColor,
+      getComputedStyle(probe).color,
+    ];
+  });
+  expect(selection).toBe(icon);
+});
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('spells the address out and offers no copy button', async ({ page }) => {
+    await page.goto('/');
+
+    await expect(page.getByText('Email me: hi [at] vtvc.nl')).toBeVisible();
+    await expect(copyButton(page)).toBeHidden();
+    await expect(emailLink(page)).toBeHidden();
+  });
+});
