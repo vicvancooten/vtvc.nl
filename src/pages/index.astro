@@ -6,13 +6,13 @@ import profile from '../../content/profile.yaml';
 import photo from '../../content/photo.jpg?w=136;268;408;536;804&format=avif;jpg&as=picture';
 import Signals from '../components/Signals.astro';
 import '../styles/theme.css';
+import { tintOf } from '../signals/tint.ts';
 import { cvAddress } from '../cv/files.ts';
 
 const { name, role, employer, city, email, links, page } = profile;
 
 const signals = signalsFor(Astro.url);
-// The page takes the cover's hue while music plays, at full strength. Otherwise it is CV green.
-const hue = signals.record?.state === 'now-playing' ? signals.record.hue : undefined;
+const tint = tintOf(signals);
 ---
 
 <!doctype html>
@@ -24,7 +24,7 @@ const hue = signals.record?.state === 'now-playing' ? signals.record.hue : undef
     <meta name="description" content={page.description} />
     <Font cssVariable="--font-hanken" preload />
   </head>
-  <body style={hue === undefined ? undefined : `--tint: oklch(0.5 0.4 ${hue})`}>
+  <body style={tint && `--tint: ${tint}`}>
     <main>
       <div class="words">
         <h1>{name}</h1>
@@ -58,6 +58,9 @@ const hue = signals.record?.state === 'now-playing' ? signals.record.hue : undef
         <Signals {...signals} />
       </div>
     </main>
+    <script>
+      import '../signals/refresh.ts';
+    </script>
   </body>
 </html>
 

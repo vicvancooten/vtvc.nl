@@ -1,0 +1,100 @@
+/**
+ * Keeps an open page up to date. It asks our own server for the Signals and swaps in what changed,
+ * quietly: whatever goes wrong, the page keeps what it shows.
+ */
+
+const often = 15_000;
+const seldom = 60_000;
+const oftenFor = 10 * 60_000;
+
+const opened = Date.now();
+/** When the server last answered. */
+let answered = 0;
+let asking = false;
+let timer: number | undefined;
+
+const pace = () => (Date.now() - opened < oftenFor ? often : seldom);
+
+function askIn(wait: number) {
+  window.clearTimeout(timer);
+  if (!document.hidden) timer = window.setTimeout(ask, wait);
+}
+
+async function ask() {
+  asking = true;
+  try {
+    // With the page's own query, which chooses the made-up situation in a preview.
+    const response = await fetch(`/signals${location.search}`, { signal: AbortSignal.timeout(10_000) });
+    if (!response.ok) return;
+    const answer = new DOMParser().parseFromString(await response.text(), 'text/html');
+    const signals = answer.querySelector<HTMLElement>('[data-signals]');
+    if (!signals) return;
+    await show(signals);
+    answered = Date.now();
+  } catch {
+    // Offline or too slow. The next time may go better.
+  } finally {
+    asking = false;
+    askIn(pace());
+  }
+}
+
+async function show(next: HTMLElement) {
+  const aside = document.querySelector('.aside')!;
+  // The new cover is loaded before anything of the Record changes. If it can't be, the Record stays
+  // as it was.
+  const record = await loaded(aside, next);
+
+  for (const part of record ? ['.bird', '.record', '.music'] : ['.bird']) {
+    const now = aside.querySelector(part);
+    const then = next.querySelector(part);
+    if (!then) now?.remove();
+    else if (now) patch(now, then);
+    // A screen reader meets the bird before the music, also when it turns up later.
+    else if (part === '.bird') aside.querySelector('picture')!.after(then);
+    else aside.append(then);
+  }
+
+  if (!record) return;
+  const { tint } = next.dataset;
+  if (tint) document.body.style.setProperty('--tint', tint);
+  else document.body.style.removeProperty('--tint');
+}
+
+async function loaded(now: Element, next: Element) {
+  const src = next.querySelector('.cover')?.getAttribute('src');
+  if (!src || src === now.querySelector('.cover')?.getAttribute('src')) return true;
+  const cover = new Image();
+  cover.src = src;
+  return cover.decode().then(
+    () => true,
+    () => false,
+  );
+}
+
+/** Changes only what differs, so that focus stays on a link and a record keeps its place. */
+function patch(now: Element, next: Element) {
+  for (const { name } of [...now.attributes]) if (!next.hasAttribute(name)) now.removeAttribute(name);
+  for (const { name, value } of next.attributes) {
+    if (now.getAttribute(name) !== value) now.setAttribute(name, value);
+  }
+
+  const children = [...now.children];
+  const alike =
+    children.length === next.children.length &&
+    children.every((child, index) => child.tagName === next.children[index]!.tagName);
+  if (alike && children.length) {
+    children.forEach((child, index) => patch(child, next.children[index]!));
+  } else if (!alike || now.textContent !== next.textContent) {
+    now.replaceChildren(...next.childNodes);
+  }
+}
+
+document.addEventListener('visibilitychange', () => {
+  // A request on its way plans the next one itself.
+  if (asking) return;
+  const age = Date.now() - answered;
+  askIn(age > often ? 0 : pace() - age);
+});
+
+askIn(0);

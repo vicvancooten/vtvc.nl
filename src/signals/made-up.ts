@@ -1,11 +1,13 @@
 /**
  * Made-up Signals for local development and previews. The web address chooses the situation, such
- * as `?signals=no-birds`, and `?hue=30` tries a cover of another colour. Nothing here exists, and
- * the live build never contains this file.
+ * as `?signals=no-birds`, and `?hue=30` tries a cover of another colour. `?signals=changing` moves
+ * on by itself, and `&step=2` holds it at one moment. Nothing here exists, and the live build never
+ * contains this file.
  */
 import colourlessCover from './covers/colourless.svg?raw';
 import latelyCover from './covers/lately.svg?raw';
 import playingCover from './covers/playing.svg?raw';
+import secondCover from './covers/second.svg?raw';
 import type { BirdSignal, RecordSignal, Signals, SignalsFor } from './types.ts';
 
 const picture = (svg: string) => `data:image/svg+xml,${encodeURIComponent(svg)}`;
@@ -48,6 +50,33 @@ const long: Signals = {
   },
 };
 
+const next: RecordSignal = {
+  state: 'now-playing',
+  title: 'Kitestring Vellamy',
+  artist: 'Oddny Brackwater',
+  link: 'https://open.spotify.com/track/made-up-next',
+  cover: picture(secondCover),
+  hue: 250,
+};
+
+// What an open page sees happen: a new song, a new song with the same cover, the music stopping and
+// a new bird. Then it starts again.
+const changes: Signals[] = [
+  { bird, record: playing },
+  { bird, record: next },
+  { bird, record: { ...next, title: 'Sprocket Lullaby', link: 'https://open.spotify.com/track/made-up-after' } },
+  { bird, record: lately },
+  { bird: { name: 'Blackbird', speciesToday: 15 }, record: lately },
+];
+
+// Longer than the page waits between two requests, so that it sees every change.
+const changeEvery = 20_000;
+
+function changing(step: string | null) {
+  const moment = Number.parseInt(step ?? '', 10);
+  return changes[(Number.isInteger(moment) ? moment : Math.floor(Date.now() / changeEvery)) % changes.length] ?? changes[0]!;
+}
+
 const situations = new Map<string, Signals>([
   ['playing', { bird, record: playing }],
   ['lately', { bird, record: lately }],
@@ -60,7 +89,9 @@ const situations = new Map<string, Signals>([
 ]);
 
 export const signalsFor: SignalsFor = (url) => {
-  const signals = situations.get(url.searchParams.get('signals') ?? '') ?? situations.get('playing')!;
+  const situation = url.searchParams.get('signals') ?? '';
+  if (situation === 'changing') return changing(url.searchParams.get('step'));
+  const signals = situations.get(situation) ?? situations.get('playing')!;
   const hue = Number.parseFloat(url.searchParams.get('hue') ?? '');
   if (signals.record?.state !== 'now-playing' || !Number.isFinite(hue)) return signals;
   return { ...signals, record: { ...signals.record, hue } };

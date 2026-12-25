@@ -3,7 +3,7 @@ import { copySite, readOutput } from './run-build.ts';
 
 // Only words that were invented for the made-up values, so that a real list of bird names can't
 // trip this.
-const madeUp = ['Marbelune', 'Quillopods', 'Orvathe', 'Mollusco', 'Grebulon', 'no-species-today'];
+const madeUp = ['Marbelune', 'Quillopods', 'Orvathe', 'Mollusco', 'Grebulon', 'no-species-today', 'Kitestring', 'Brackwater'];
 
 it('leaves the situation switch and the made-up values out of the live build', async () => {
   const site = await copySite();
