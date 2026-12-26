@@ -8,7 +8,7 @@ import { SpotifyLogin } from '../spotify/login.ts';
 import { NowPlaying } from '../spotify/now-playing.ts';
 import { readBirdPage, type Birds } from './bird-page.ts';
 import { dutchDay } from './dutch-day.ts';
-import { Timetable } from './timetable.ts';
+import { SlowDown, Timetable } from './timetable.ts';
 import type { BirdSignal, RecordSignal, Signals } from './types.ts';
 
 const minute = 60_000;
@@ -80,7 +80,13 @@ export class SignalStore extends DurableObject {
 
   async #checkSpotify() {
     // Now playing first, so that nothing that goes wrong with Lately counts against it.
-    await this.#nowPlaying.check();
+    try {
+      await this.#nowPlaying.check();
+    } catch (error) {
+      // A wait holds for all of Spotify. Any other failure doesn't keep Lately from being asked.
+      if (error instanceof SlowDown) throw error;
+      console.warn('The check of now playing failed.', error);
+    }
     await this.#lately.check();
   }
 

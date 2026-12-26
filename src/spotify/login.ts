@@ -24,6 +24,8 @@ const day = 24 * 60 * minute;
 
 /** How long Spotify takes to say that someone agreed. */
 export const signInTime = 10 * minute;
+/** Anyone can begin a sign-in, so only so many are remembered: the oldest makes way. */
+const mostPending = 100;
 /** How long the browser that signed in sees more than a stranger. */
 export const sessionTime = 15 * minute;
 /** Spotify ends a login this long after someone agreed, and doesn't say when that is. */
@@ -62,6 +64,8 @@ type SlowedDown = (asked: SlowDown) => Promise<void>;
 export class SpotifyLogin {
   readonly #kv: SyncKvStorage;
   readonly #secrets: Secrets;
+  /** Counts them, so that a sign-in under way can tell that one came in between. */
+  #disconnects = 0;
 
   constructor(kv: SyncKvStorage, secrets: Secrets) {
     this.#kv = kv;
@@ -71,6 +75,8 @@ export class SpotifyLogin {
   /** Begins a sign-in. Its state is good for one return, within a short time. */
   start(redirectUri: string) {
     this.tidy();
+    const pending = [...this.#kv.list<number>({ prefix: stateKey('') })].sort(([, a], [, b]) => a - b);
+    for (const [key] of pending.slice(0, Math.max(0, pending.length - mostPending + 1))) this.#kv.delete(key);
     const state = random();
     this.#kv.put<number>(stateKey(state), Date.now() + signInTime);
     return { to: authorizeAddress(this.#secrets.SPOTIFY_CLIENT_ID ?? '', redirectUri, state), state };
@@ -86,6 +92,7 @@ export class SpotifyLogin {
     this.#kv.delete(stateKey(state));
     if (!expiresAt || Date.now() >= expiresAt || !code) return { result: 'failed' };
 
+    const disconnects = this.#disconnects;
     try {
       const { accessToken, refreshToken } = await redeemCode(this.#app(), code, redirectUri);
       // No account id is empty, so without the secret everyone is refused.
@@ -95,6 +102,8 @@ export class SpotifyLogin {
         heard(nowPlaying(accessToken).then((track) => track?.music), slowedDown),
         heard(lately(accessToken), slowedDown),
       ]);
+      // Disconnect also ends a sign-in that was still under way.
+      if (disconnects !== this.#disconnects) return { result: 'failed' };
       const now = Date.now();
       const id = random();
       // Nothing is waited for from here on, so these are stored together.
@@ -170,6 +179,7 @@ export class SpotifyLogin {
   /** Deletes the login and all Spotify data, for the browser with this session only. */
   disconnect(id: string | undefined) {
     if (!this.view(id)) return false;
+    this.#disconnects++;
     for (const [key] of [...this.#kv.list({ prefix: 'spotify:' })]) this.#kv.delete(key);
     return true;
   }

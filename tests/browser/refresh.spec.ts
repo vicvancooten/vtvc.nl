@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { boxes, next, open, second, settle } from './open-page.ts';
+import { name, portrait, title } from '../profile.ts';
 
 // The browser tests run on the build with made-up values: `pnpm build:made-up`.
 
@@ -17,8 +18,8 @@ const backgroundColour = (page: Page) => page.evaluate(() => getComputedStyle(do
 /** Where the things stand that new values must not move. */
 async function places(page: Page) {
   return boxes({
-    words: page.getByRole('heading', { name: 'Vic van Cooten' }),
-    photo: page.getByRole('img', { name: 'Portrait of Vic van Cooten' }),
+    words: page.getByRole('heading', { name }),
+    photo: page.getByRole('img', { name: portrait }),
     cover: page.getByTestId('cover'),
     birdIcon: page.getByTestId('bird-icon'),
     birdLabel: page.getByText('Last bird heard at home'),
@@ -44,7 +45,7 @@ test('shows a new song by itself: title, artist, cover, colour and link', async 
   expect(await page.getByTestId('cover').getAttribute('src')).not.toBe(cover);
   expect(await backgroundColour(page)).not.toBe(before.colour);
   expect(await places(page)).toEqual(before.places);
-  await expect(page).toHaveTitle('Vic van Cooten, Software Lead');
+  await expect(page).toHaveTitle(title);
   // Nothing is announced: the new values are in no live region, and "Copied" has nothing to say.
   await expect(page.locator('.aside').locator('[aria-live], [role="status"], [role="alert"]')).toHaveCount(0);
   await expect(page.getByRole('status')).toHaveText('');
@@ -76,10 +77,26 @@ test('moves nothing as the made-up values change', async ({ page }) => {
   expect(await places(page), 'very long values').toEqual(before);
 });
 
+test('keeps the focus on the bird while the species today come and go', async ({ page }) => {
+  const now = await open(page, 'no-species-today');
+  const bird = page.getByRole('link', { name: 'Robin' });
+  await bird.focus();
+
+  now.answer = 'signals=playing';
+  await next(page, now);
+  await expect(page.getByText('14 species today')).toBeVisible();
+  await expect(bird).toBeFocused();
+
+  now.answer = 'signals=no-species-today';
+  await next(page, now);
+  await expect(page.getByText('species today')).toHaveCount(0);
+  await expect(bird).toBeFocused();
+});
+
 test('lets a Signal appear and disappear', async ({ page }) => {
   const now = await open(page, 'empty');
   const inOrder = `
-    - img "Portrait of Vic van Cooten"
+    - img "${portrait}"
     - paragraph:
       - text: Last bird heard at home
       - link "Robin"

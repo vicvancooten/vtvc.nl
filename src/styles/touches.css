@@ -82,9 +82,7 @@
 @media (prefers-reduced-motion: reduce) {
   .link,
   .ahead::after,
-  .out::after,
-  .tip:not(:empty) {
+  .out::after {
     transition: none;
-    animation: none;
   }
 }

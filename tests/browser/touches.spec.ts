@@ -140,6 +140,27 @@ test('lets the record peek out of its sleeve when pointed at', async ({ page }) 
   expect(await out(page)).toBeLessThan(0.2);
 });
 
+test('lets the record peek out with the keyboard, also after new values', async ({ page }) => {
+  const now = await open(page, 'lately');
+  const peek = page.getByRole('button', { name: 'Peek at the record' });
+  // A press with the mouse came before, which a click from the keyboard must not be taken for.
+  await page.mouse.click(5, 5);
+  await peek.focus();
+
+  await page.keyboard.press('Enter');
+  await expect(peek).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => out(page)).toBeGreaterThan(0.1);
+
+  await next(page, now);
+  await expect(peek).toBeFocused();
+  await expect(peek).toHaveAttribute('aria-pressed', 'true');
+
+  await page.keyboard.press('Space');
+  await expect(peek).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(() => out(page)).toBeLessThanOrEqual(0);
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
 test('spins the record by hand, which coasts to a stop and spins on', async ({ page }) => {
   await page.goto('/?signals=playing');
 

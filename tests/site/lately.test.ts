@@ -3,6 +3,7 @@ import { exports } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answerTo, keepOpen, pass } from './clock.ts';
 import { browser, madeUpSpotify, shown, spotifyAnswers } from './spotify.ts';
+import { inHtml, profile } from './profile.ts';
 
 const seconds = 1000;
 const minutes = 60 * seconds;
@@ -113,7 +114,7 @@ describe('with nothing playing', () => {
     await keepOpen(15 * seconds);
 
     expect(await shown()).toBeUndefined();
-    expect(await answerTo('/')).toContain('Vic van Cooten</h1>');
+    expect(await answerTo('/')).toContain(`${inHtml(profile.name)}</h1>`);
   });
 });
 
@@ -169,6 +170,7 @@ describe('when the top list can no longer be read', () => {
     ['its answer is not readable', () => new Response('<!doctype html>')],
     ['its answer has no list', () => Response.json({})],
     ['its answer has no album', () => Response.json({ items: [{}] })],
+    ['its album has no title', () => Response.json({ items: [{ album: {} }] })],
     ['it asks to slow down', () => new Response('Slow down', { status: 429, headers: { 'Retry-After': '3600' } })],
   ])('Lately is shown after 6 days and not after 8, when %s', async (_, answer) => {
     await connect();
@@ -215,6 +217,18 @@ describe('when the top list can no longer be read', () => {
     expect(await shown()).toBe(umbrella);
     await pass(2 * days);
     expect(await shown()).toBeUndefined();
+  });
+});
+
+describe('when what is playing can no longer be read', () => {
+  it('the top list is still read', async () => {
+    spotify.playing = () => new Response('Oops', { status: 502 });
+
+    await connect();
+    tops(top('Sprocket Lullabies'));
+    await pass(25 * hours);
+
+    expect(await shown()).toBe('Lately · Sprocket Lullabies · Oddny Brackwater');
   });
 });
 

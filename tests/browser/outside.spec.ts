@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import sharp from 'sharp';
+import { name } from '../profile.ts';
 
 test('serves a share image of 1200 by 630 in CV green', async ({ request }) => {
   const response = await request.get('/share.jpg');
@@ -55,5 +56,5 @@ test('leads a visitor who followed a wrong link home', async ({ page }) => {
   expect(response!.status()).toBe(404);
   await expect(page.getByRole('heading')).toHaveText("This page doesn't exist.");
   await page.getByRole('link', { name: 'Go to the home page' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Vic van Cooten');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
 });

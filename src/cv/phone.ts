@@ -3,7 +3,8 @@ import { parse } from 'yaml';
 // What people put between the parts of a phone number: any space or tab, any dash, and the like.
 const between = String.raw`\s\p{Pd}()./`;
 const digitRuns = new RegExp(String.raw`\+?\(?\+?\d(?:[${between}]{0,3}\d)+`, 'gu');
-const threeThreeFour = /\d{3}\)?[\s\p{Pd}./]\d{3}[\s\p{Pd}./]\d{4}/u; // 555-123-4567
+// 555-123-4567. After a closing parenthesis the separators may be left out: (555)1234567.
+const threeThreeFour = /\d{3}(?:\)[\s\p{Pd}./]?\d{3}[\s\p{Pd}./]?|[\s\p{Pd}./]\d{3}[\s\p{Pd}./])\d{4}/u;
 
 function looksLikePhoneNumber(run: string): boolean {
   const digits = run.replace(/\D/g, '').length;

@@ -25,8 +25,8 @@ export function keepTime() {
 
 /** Changes only what differs, so that focus stays on a link and a record keeps its place. */
 function patch(now: Element, next: Element) {
-  // What the visitor turned by hand keeps its own attributes.
-  if (!now.hasAttribute('data-by-hand')) {
+  // What the visitor turned or pressed by hand keeps its own attributes.
+  if (!now.matches('[data-by-hand], .peek')) {
     for (const { name } of [...now.attributes]) if (!next.hasAttribute(name)) now.removeAttribute(name);
     for (const { name, value } of next.attributes) {
       if (now.getAttribute(name) !== value) now.setAttribute(name, value);
@@ -34,12 +34,22 @@ function patch(now: Element, next: Element) {
   }
 
   const children = [...now.children];
-  const alike =
-    children.length === next.children.length &&
-    children.every((child, index) => child.tagName === next.children[index]!.tagName);
-  if (alike && children.length) {
-    children.forEach((child, index) => patch(child, next.children[index]!));
-  } else if (!alike || now.textContent !== next.textContent) {
-    now.replaceChildren(...next.childNodes);
+  const wanted = [...next.children];
+  if (!children.length || !wanted.length) {
+    if (children.length || wanted.length || now.textContent !== next.textContent) now.replaceChildren(...next.childNodes);
+    return;
   }
+  // An element that stays is patched where it is, also when one beside it comes or goes.
+  let at = 0;
+  for (const child of wanted) {
+    const match = children.findIndex((other, index) => index >= at && other.tagName === child.tagName);
+    if (match === -1) {
+      now.insertBefore(child, children[at] ?? null);
+      continue;
+    }
+    for (const gone of children.slice(at, match)) gone.remove();
+    patch(children[match]!, child);
+    at = match + 1;
+  }
+  for (const gone of children.slice(at)) gone.remove();
 }

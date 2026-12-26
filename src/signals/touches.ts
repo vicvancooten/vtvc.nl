@@ -104,8 +104,13 @@ aside.addEventListener('click', (event) => {
       window.setTimeout(chirp, 450, button);
     } else chirp(button);
   }
-  // With a mouse, pointing at the record is enough, which the style sheet does.
-  if (pointer !== 'mouse' && target(event, '.record.lately')) aside.toggleAttribute('data-peek');
+  // With a mouse, pointing at the record is enough, which the style sheet does. A click from the
+  // keyboard counts no presses.
+  const record = target(event, '.record.lately');
+  if (record && (!event.detail || pointer !== 'mouse')) {
+    const peek = record.querySelector('.peek')!;
+    peek.setAttribute('aria-pressed', String(peek.getAttribute('aria-pressed') !== 'true'));
+  }
 });
 
 /*

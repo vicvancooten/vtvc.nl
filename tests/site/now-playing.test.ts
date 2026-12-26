@@ -3,6 +3,7 @@ import { exports } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answerTo, keepOpen, pass } from './clock.ts';
 import { browser, madeUpSpotify, shown, spotifyAnswers } from './spotify.ts';
+import { inHtml, profile } from './profile.ts';
 
 const seconds = 1000;
 const minutes = 60 * seconds;
@@ -208,6 +209,8 @@ describe("when Spotify can't be reached", () => {
     ['its answer is not readable', () => plays(() => new Response('<!doctype html><title>Spotify</title>'))],
     ['its answer breaks off', () => plays(() => new Response('{"is_playing":tr'))],
     ['its answer is incomplete', () => plays(() => Response.json({}))],
+    ['its answer does not say what is playing', () => plays(() => Response.json({ is_playing: true }))],
+    ['its track has no title', () => plays(() => playing({ ...spotify.track, name: undefined }))],
     ['it asks to slow down', () => plays(askToWait(3600))],
     ['it gives no new access token', () => {
       spotify.token = () => new Response('Away', { status: 503 });
@@ -379,7 +382,7 @@ describe('the login', () => {
     // Only when the top list was last asked for, which paces the next time.
     expect(Object.keys(await kept())).toEqual(['spotify:lately-asked']);
     // The rest of the page works as before.
-    expect(await answerTo('/')).toContain('Vic van Cooten</h1>');
+    expect(await answerTo('/')).toContain(`${inHtml(profile.name)}</h1>`);
 
     spotify = Object.assign(spotify, { token: madeUpSpotify().token });
     await connect();

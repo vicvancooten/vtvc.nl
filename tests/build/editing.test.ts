@@ -7,6 +7,7 @@ import sharp from 'sharp';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { readPdf } from './read-pdf.ts';
 import { copySite, type Site } from './run-build.ts';
+import { name } from '../profile.ts';
 
 const published = 'content/cv.yaml';
 const draft = 'content/cv.local.yaml';
@@ -41,13 +42,13 @@ describe('writing with the page and the CV side by side', () => {
     await site.write(draft, withSummary('A first try'));
     const view = await openSideBySide(await site.dev());
 
-    await expect.poll(() => view.page.locator('h1').textContent(), soon).toBe('Vic van Cooten');
+    await expect.poll(() => view.page.locator('h1').textContent(), soon).toBe(name);
     await expect.poll(() => view.cv.locator('.summary').textContent(), soon).toContain('A first try');
 
     await site.write(draft, withSummary('A second try'));
     await expect.poll(() => view.cv.locator('.summary').textContent(), soon).toContain('A second try');
 
-    await site.edit('content/profile.yaml', (text) => text.replace('city: Utrecht', 'city: Atlantis'));
+    await site.edit('content/profile.yaml', (text) => text.replace(/^city: .*$/m, 'city: Atlantis'));
     await expect.poll(() => view.page.locator('.role').textContent(), soon).toContain('Atlantis');
 
     await site.write(draft, withSummary('A third try').replace('summary:', 'sumary:'));
@@ -98,10 +99,10 @@ describe('making a PDF from a content file', () => {
     const pdf = 'dist/cv.paperkite.local.pdf';
     expect(output).toContain(pdf);
     const { title, pages } = await readPdf(join(site.directory, pdf));
-    expect(title).toBe('Vic van Cooten, CV');
+    expect(title).toBe(`${name}, CV`);
     expect(pages[0]!.size).toEqual([210, 297]);
     expect(pages[0]!.text).toContain(phoneNumber);
-    expect(pages[0]!.sizeOf('van Cooten')).toBeCloseTo(47, 0);
+    expect(pages[0]!.sizeOf(name.split(' ').at(-1)!)).toBeCloseTo(47, 0);
     expect(existsSync(join(site.directory, '.cloudflare/output'))).toBe(false);
     ignoredByGit(pdf);
   });

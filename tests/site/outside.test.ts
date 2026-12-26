@@ -1,14 +1,14 @@
 import { exports } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
+import { inHtml, profile } from './profile.ts';
 
 async function open(path: string) {
   const response = await exports.default!.fetch(`https://vtvc.nl${path}`);
   return { status: response.status, html: await response.text() };
 }
 
-const title = 'Vic van Cooten, Software Lead';
-const description =
-  'I lead an international team of 8 engineers building real production software with agentic engineering. I care about the product as much as the engineering.';
+const title = inHtml(`${profile.name}, ${profile.role}`);
+const description = inHtml(profile.page.description);
 
 describe('The site seen from outside', () => {
   it('has the title and description a search engine shows', async () => {
@@ -30,7 +30,7 @@ describe('The site seen from outside', () => {
       ['og:image', 'https://vtvc.nl/share.jpg'],
       ['og:image:width', '1200'],
       ['og:image:height', '630'],
-      ['og:image:alt', 'Vic van Cooten, Software Lead at Valona Intelligence'],
+      ['og:image:alt', `${title} at ${inHtml(profile.employer)}`],
     ]) {
       expect(html).toContain(`<meta property="${property}" content="${content}">`);
     }

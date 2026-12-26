@@ -6,6 +6,7 @@ import { appendFileSync, readdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { words } from '../profile.ts';
 
 /** Name, role and intro have to be visible by then, on Lighthouse's standard mobile profile. */
 const TEXT_LIMIT_MS = 1000;
@@ -36,7 +37,8 @@ test('name, role and intro are visible within 1 second on a phone', async ({ pag
   await page.goto('/');
   const firstPaint = await page.waitForFunction(() => (window as { firstPaint?: unknown }).firstPaint);
   expect(await firstPaint.jsonValue(), 'name, role and intro are all there in the first paint').toEqual({
-    parts: 5,
+    // The name, the role, each paragraph of the intro and the skills.
+    parts: words.intro.length + 3,
     hidden: 0,
   });
 

@@ -5,16 +5,23 @@ import { describe, expect, it } from 'vitest';
 import { parseCv } from '../../src/cv/content.ts';
 import { readPdf } from './read-pdf.ts';
 import { copySite, type Site } from './run-build.ts';
+import { address as email, city, employer, links, name, role } from '../profile.ts';
 
 const cv = 'content/cv.yaml';
 const address = '/vic-van-cooten-cv.pdf';
 const assets = '.cloudflare/output/v1/workers/default/assets';
 const sample = await readFile(join(import.meta.dirname, '../../src/cv/sample.yaml'), 'utf8');
 
-async function build(site: Site) {
-  const { succeeded, output } = await site.build();
+async function build(site: Site, env?: Record<string, string>) {
+  const { succeeded, output } = await site.build(env);
   expect(succeeded, output).toBe(true);
 }
+
+/** For a build that gets served: the live one would ask the real bird page. */
+const madeUp = { MADE_UP_SIGNALS: '1' };
+
+/** An address as the CV writes it. */
+const shortened = (url: string) => url.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '');
 
 /** A copy of the site that publishes a made-up CV. */
 async function publish(text = sample) {
@@ -41,7 +48,7 @@ function withRoles(roles: number, bullets: number) {
 describe('a published CV', () => {
   it('is at its stable address, behind the solid button', async () => {
     const site = await publish();
-    await build(site);
+    await build(site, madeUp);
     const url = await site.serve();
 
     const page = await (await fetch(url)).text();
@@ -63,19 +70,19 @@ describe('a published CV', () => {
 
     const { title, pages } = await readPdf(join(site.directory, assets, address));
 
-    expect(title).toBe('Vic van Cooten, CV');
+    expect(title).toBe(`${name}, CV`);
     expect(pages.length).toBeLessThanOrEqual(2);
     for (const page of pages) expect(page.size).toEqual([210, 297]);
-    expect(pages[0]!.sizeOf('van Cooten')).toBeCloseTo(47, 0);
+    expect(pages[0]!.sizeOf(name.split(' ').at(-1)!)).toBeCloseTo(47, 0);
     expect(pages[0]!.sizeOf('Leading')).toBeCloseTo(10.2, 0);
 
     const text = pages.map((page) => page.text).join(' ');
     const inOrder = [
-      'Vic van Cooten',
-      'Software Lead at Valona Intelligence, Utrecht',
-      ['hi', 'vtvc.nl'].join('@'),
-      'linkedin.com/in/vtvc',
-      'github.com/vicvancooten',
+      name,
+      `${role} at ${employer}, ${city}`,
+      email,
+      shortened(links.linkedin),
+      shortened(links.github),
       'here to show how the CV looks',
       'Skills',
       'Leading:',
@@ -95,10 +102,10 @@ describe('a published CV', () => {
     expect(places).toEqual([...places].sort((a, b) => a - b));
 
     expect(pages[0]!.links).toEqual([
-      `mailto:${['hi', 'vtvc.nl'].join('@')}`,
+      `mailto:${email}`,
       'https://vtvc.nl/',
-      'https://www.linkedin.com/in/vtvc',
-      'https://github.com/vicvancooten',
+      links.linkedin,
+      links.github,
     ]);
   });
 
@@ -133,6 +140,8 @@ const otherNotations = [
   ['06', '12345678'].join('\u2011'), // non-breaking hyphen
   ['06', '1234', '5678'].join('\t'),
   ['06', '1234', '5678'].join('\u202f'), // narrow non-breaking space
+  ['(212)', '555-0123'].join(''),
+  ['(212)', '5550123'].join(''),
 ];
 
 // Asked of the reader of the file itself: a build for each would take too long.
@@ -147,14 +156,14 @@ it.each(['2011 - 2015', '2011\u20132015', '2011/2015'])('takes %j for years, not
 it('leaves the CV out of the site until it is published', async () => {
   const site = await copySite();
   await site.remove(cv);
-  await build(site);
+  await build(site, madeUp);
   const url = await site.serve();
 
   expect((await fetch(url + address)).status).toBe(404);
   expect(await (await fetch(url)).text()).not.toMatch(/\bcv\b/i);
   expect(existsSync(join(site.directory, assets, address))).toBe(false);
   // The sample is made all the same, outside what gets deployed.
-  expect((await readPdf(join(site.directory, 'dist/cv-sample.pdf'))).title).toBe('Vic van Cooten, CV');
+  expect((await readPdf(join(site.directory, 'dist/cv-sample.pdf'))).title).toBe(`${name}, CV`);
 });
 
 it.each([

@@ -4,7 +4,9 @@ import { dutchDay } from '../signals/dutch-day.ts';
 const day = 24 * 60 * 60_000;
 
 /** The reminder comes this long before the login ends. */
-export const reminderDay = (endsAt: number) => dutchDay(endsAt - 30 * day);
+// Counted in days of the calendar: a day on which the clock changes is not 24 hours long.
+export const reminderDay = (endsAt: number) =>
+  new Date(Date.parse(dutchDay(endsAt)) - 30 * day).toISOString().slice(0, 10);
 
 const written = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
 

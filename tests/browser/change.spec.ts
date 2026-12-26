@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { arrived, boxes, movingOnce, next, open, out } from './open-page.ts';
+import { name, portrait } from '../profile.ts';
 
 // The browser tests run on the build with made-up values: `pnpm build:made-up`.
 
@@ -69,9 +70,9 @@ const coverSource = (page: Page) => page.getByTestId('cover').getAttribute('src'
 async function places(page: Page) {
   await page.evaluate(() => document.fonts.ready);
   const found = await boxes({
-    words: page.getByRole('heading', { name: 'Vic van Cooten' }),
+    words: page.getByRole('heading', { name }),
     links: page.getByRole('link', { name: 'GitHub' }),
-    photo: page.getByRole('img', { name: 'Portrait of Vic van Cooten' }),
+    photo: page.getByRole('img', { name: portrait }),
     cover: page.getByTestId('cover'),
     birdLabel: page.getByText('Last bird heard at home'),
     musicLabel: page.getByText(/^(Now playing|Lately)$/),

@@ -1,7 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
+import { existsSync } from 'node:fs';
+import { address, spelled } from '../profile.ts';
 
-// Never written in full in this repo.
-const address = ['hi', 'vtvc.nl'].join('@');
+// Committing the CV file publishes it, which puts its button first on the page.
+const published = existsSync(new URL('../../content/cv.yaml', import.meta.url));
 
 const emailLink = (page: Page) => page.getByRole('link', { name: 'Email me' });
 const copyButton = (page: Page) => page.getByRole('button', { name: 'Copy email address' });
@@ -76,6 +78,7 @@ test('reaches every action with the keyboard, in order, each with a ring in the 
   });
 
   for (const action of [
+    ...(published ? [page.getByRole('link', { name: 'Read my CV' })] : []),
     emailLink(page),
     copyButton(page),
     page.getByRole('link', { name: 'LinkedIn' }),
@@ -135,6 +138,9 @@ test('does it all instantly with reduced motion', async ({ page }) => {
 
   await expect(link).toHaveCSS('transition-duration', '0s');
   expect(await link.evaluate((element) => getComputedStyle(element, '::after').transitionDuration)).toBe('0s');
+  await copyButton(page).click();
+  await expect(page.getByRole('status')).not.toHaveText('');
+  await expect(page.getByRole('status')).toHaveCSS('animation-name', 'none');
 });
 
 test('selects text in the page colour', async ({ page }) => {
@@ -157,7 +163,7 @@ test.describe('without JavaScript', () => {
   test('spells the address out and offers no copy button', async ({ page }) => {
     await page.goto('/');
 
-    await expect(page.getByText('Email me: hi [at] vtvc.nl')).toBeVisible();
+    await expect(page.getByText(spelled)).toBeVisible();
     await expect(copyButton(page)).toBeHidden();
     await expect(emailLink(page)).toBeHidden();
   });

@@ -54,6 +54,8 @@ const { bird, record } = Astro.props;
         </div>
         {/* The title and artist say what the cover shows. */}
         <img class="cover" data-testid="cover" src={record.cover} width="300" height="300" alt="" />
+        {/* With Lately, for the keyboard. It is always there, so that a refresh keeps the record's parts. */}
+        <button class="peek" type="button" aria-label="Peek at the record" aria-pressed="false" />
       </div>
       <div class="signal music">
         <svg class="icon" data-testid="note-icon" viewBox="0 0 32 28" aria-hidden="true">
@@ -238,8 +240,26 @@ const { bird, record } = Astro.props;
     cursor: grabbing;
   }
 
-  /* With Lately, the record peeks out: when pointed at, or after a tap. */
-  :global(.aside[data-peek]) .lately .vinyl {
+  /* Lies over the cover, and shows only its focus ring. A mouse or finger goes straight through. */
+  .peek {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--cover);
+    height: var(--cover);
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    pointer-events: none;
+  }
+
+  .now-playing .peek {
+    display: none;
+  }
+
+  /* With Lately, the record peeks out: when pointed at, after a tap, or with the button. */
+  .lately:has(.peek[aria-pressed='true']) .vinyl {
     transform: translateX(17%);
   }
 
@@ -440,7 +460,8 @@ const { bird, record } = Astro.props;
       height: 5em;
     }
 
-    .cover {
+    .cover,
+    .peek {
       border-radius: 4px;
     }
   }

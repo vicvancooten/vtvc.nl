@@ -19,6 +19,9 @@ let waiting: HTMLElement | undefined;
 /** The record coming out by itself after the first load. */
 let arrival: number | undefined;
 
+/** Puts a record that peeks out on request back: see src/signals/touches.ts. */
+const endPeek = () => aside().querySelector('.peek')?.setAttribute('aria-pressed', 'false');
+
 /** Nobody wants to, or can, see anything move. */
 const unmoved = () => reduced() || document.hidden;
 
@@ -54,7 +57,7 @@ export function changeRecord(next: HTMLElement) {
 
   waiting = next;
   // A record that peeks out goes in with the rest.
-  if (move === 'song') aside().removeAttribute('data-peek');
+  if (move === 'song') endPeek();
   const going = slide('in', move === 'song' ? whip : calm);
   // The cover cuts once the record is in, however long this screen takes to get it there.
   if (going) void going.finished.then(cut, cut);
@@ -114,7 +117,7 @@ function moveTo(next: HTMLElement) {
 
 function swap(next: HTMLElement) {
   // Music ends a peek, so that Lately starts again with the record inside.
-  if (next.querySelector('.now-playing')) aside().removeAttribute('data-peek');
+  if (next.querySelector('.now-playing')) endPeek();
   put('.record', next);
   put('.music', next);
   paint(next);

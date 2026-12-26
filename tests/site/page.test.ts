@@ -1,5 +1,6 @@
 import { exports } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
+import { inHtml, profile } from './profile.ts';
 
 // Committing the CV file publishes it, and these tests must pass before and after.
 const published = Object.keys(import.meta.glob('../../content/cv.yaml')).length > 0;
@@ -14,17 +15,10 @@ describe("Vic's page", () => {
   it('holds who Vic is in the first response', async () => {
     const html = await openPage();
 
-    expect(html).toContain('Vic van Cooten</h1>');
-    expect(html).toContain('Software Lead at Valona Intelligence, Utrecht');
-    expect(html).toContain(
-      'I lead an international team of 8 engineers building real production software with agentic engineering. I care about the product as much as the engineering, and still build a lot myself.',
-    );
-    expect(html).toContain(
-      'Writing code got faster, so the bottlenecks moved. I go after them across the whole company, and push for ownership and quality in my team. Speed only matters when what you ship actually reaches your customers.',
-    );
-    expect(html).toContain(
-      'Leadership, product thinking, agentic engineering, architecture, full-stack development',
-    );
+    const { name, role, employer, city, page } = profile;
+    expect(html).toContain(`${inHtml(name)}</h1>`);
+    expect(html).toContain(inHtml(`${role} at ${employer}, ${city}`));
+    for (const paragraph of [...page.intro, page.skills]) expect(html).toContain(inHtml(paragraph));
   });
 
   it.runIf(!published)("doesn't mention a CV before it is published", async () => {
@@ -38,7 +32,8 @@ describe("Vic's page", () => {
   it('shows the email address without giving it away to programs', async () => {
     const html = await openPage();
 
-    expect(html).toContain('hi [at] vtvc.nl');
-    expect(html).not.toContain(['hi', 'vtvc.nl'].join('@'));
+    const { user, domain } = profile.email;
+    expect(html).toContain(inHtml(`${user} [at] ${domain}`));
+    expect(html).not.toContain(`${user}@${domain}`);
   });
 });

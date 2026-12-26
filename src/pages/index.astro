@@ -49,6 +49,18 @@ const preview = {
     <link rel="canonical" href={home} />
     {Object.entries(preview).map(([property, content]) => <meta property={property} content={content} />)}
     <meta name="twitter:card" content="summary_large_image" />
+    {/* Without a script there is nothing to click, so the address is spelled out instead. */}
+    <noscript>
+      <style is:inline>
+        main .actions .mail {
+          display: none;
+        }
+
+        main .actions .spelled {
+          display: inline;
+        }
+      </style>
+    </noscript>
   </head>
   <body style={[tint && `--tint: ${tint}`, beat && `--beat: ${beat}`].filter(Boolean).join('; ') || undefined}>
     <main>
@@ -189,21 +201,15 @@ const preview = {
     align-items: center;
   }
 
-  /* Without a script there is nothing to click, so the address is spelled out instead. */
   .mail {
-    display: none;
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
   }
 
-  @media (scripting: enabled) {
-    .mail {
-      display: inline-flex;
-      gap: 8px;
-      align-items: center;
-    }
-
-    .spelled {
-      display: none;
-    }
+  /* Only for without a script: see the head. */
+  .spelled {
+    display: none;
   }
 
   .copier {
@@ -256,8 +262,10 @@ const preview = {
     pointer-events: none;
   }
 
-  .tip:not(:empty) {
-    animation: rise 0.2s;
+  @media (prefers-reduced-motion: no-preference) {
+    .tip:not(:empty) {
+      animation: rise 0.2s;
+    }
   }
 
   @keyframes rise {

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { arrived, boxes } from './open-page.ts';
+import { name, portrait } from '../profile.ts';
 
 // The browser tests run on the build with made-up values: `pnpm build:made-up`.
 
@@ -63,7 +64,7 @@ test('has the record out of its sleeve while playing', async ({ page }) => {
   const disc = (await page.getByTestId('record').boundingBox())!;
   expect(disc.x + disc.width).toBeGreaterThan(cover.x + cover.width * 1.25);
   // The cover is about three quarters of the photo's width.
-  const photo = (await page.getByRole('img', { name: 'Portrait of Vic van Cooten' }).boundingBox())!;
+  const photo = (await page.getByRole('img', { name: portrait }).boundingBox())!;
   expect(cover.width / photo.width).toBeCloseTo(0.74, 1);
   expect(cover.height).toBeCloseTo(cover.width, 0);
 });
@@ -106,9 +107,9 @@ for (const [width, height] of [...laptops, [390, 760] as const]) {
       await page.goto(`/?signals=${situation}`);
       await page.evaluate(() => document.fonts.ready);
       return boxes({
-        name: page.getByRole('heading', { name: 'Vic van Cooten' }),
+        name: page.getByRole('heading', { name }),
         links: page.getByRole('link', { name: 'GitHub' }),
-        photo: page.getByRole('img', { name: 'Portrait of Vic van Cooten' }),
+        photo: page.getByRole('img', { name: portrait }),
         cover: page.getByTestId('cover'),
         birdIcon: page.getByTestId('bird-icon'),
         noteIcon: page.getByTestId('note-icon'),
@@ -213,7 +214,7 @@ test('tells a screen reader what the pictures show', async ({ page }) => {
   await page.goto('/');
 
   await expect(page.getByRole('main')).toMatchAriaSnapshot(`
-    - img "Portrait of Vic van Cooten"
+    - img "${portrait}"
     - paragraph:
       - text: Last bird heard at home
       - link "Robin"

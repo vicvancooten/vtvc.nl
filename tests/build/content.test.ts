@@ -21,7 +21,7 @@ it.each([
 
 it('builds the page from the content file, and keeps the full email address out of it', async () => {
   const site = await copySite();
-  await site.edit(profile, (text) => text.replace('city: Utrecht', 'city: Atlantis'));
+  await site.edit(profile, (text) => text.replace(/^city: .*$/m, 'city: Atlantis'));
 
   const { succeeded, output } = await site.build();
 

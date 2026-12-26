@@ -274,6 +274,21 @@ describe('when Spotify asks to slow down during a sign-in', () => {
   });
 });
 
+describe('a flood of sign-ins', () => {
+  it('leaves only so many waiting, the newest among them', async () => {
+    const vic = browser();
+    const first = await vic.start();
+    for (let n = 0; n < 100; n++) {
+      vi.setSystemTime(Date.now() + 1);
+      await browser().start();
+    }
+
+    const states = Object.keys(await kept()).filter((key) => key.startsWith('spotify:state:'));
+    expect(states).toHaveLength(100);
+    expect(states).not.toContain(`spotify:state:${first}`);
+  });
+});
+
 describe('a return link', () => {
   async function expectNothing(page: { status: number; to: string | null }, visitor = browser()) {
     expect(page.status).toBe(303);
@@ -340,6 +355,15 @@ describe('a return link', () => {
 });
 
 describe('the calendar reminder', () => {
+  it('counts days of the calendar, also across a clock change', async () => {
+    // The login then ends at 00:30 on 5 April 2030, after the clock went forward.
+    now('2029-10-07T00:30+02:00');
+    const vic = browser();
+    await vic.signIn();
+
+    expect((await vic.send('/connect/reminder.ics')).body).toContain('20300306');
+  });
+
   it('falls 30 days before the end date and links back to the page', async () => {
     const vic = browser();
     await vic.signIn();
@@ -415,6 +439,32 @@ describe('Disconnect', () => {
 
     expect((await attempt(vic)).status).toBe(403);
     expect(await keptLogin()).toEqual(login);
+  });
+
+  it('also ends a sign-in that is waiting for Spotify', async () => {
+    const vic = browser();
+    await vic.signIn();
+    const state = await vic.start();
+    let asked = false;
+    let disconnected = false;
+    const usual = vi.mocked(globalThis.fetch).getMockImplementation()!;
+    vi.mocked(globalThis.fetch).mockImplementation(async (input, init) => {
+      const response = await usual(input, init);
+      if (new Request(input).url.endsWith('/v1/me')) {
+        asked = true;
+        // The Durable Object has to do its own waiting: another one can't end it.
+        while (!disconnected) await scheduler.wait(5);
+      }
+      return response;
+    });
+    const returning = vic.comeBack(state);
+    await vi.waitFor(() => expect(asked).toBe(true));
+
+    await vic.form('/connect/disconnect');
+    disconnected = true;
+    await returning;
+
+    expect(await kept()).toEqual({});
   });
 
   it('is not done by following a link', async () => {

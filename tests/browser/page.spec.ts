@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { city, employer, links, name, portrait, role, spelled } from '../profile.ts';
 
 for (const [width, height] of [
   [1280, 640],
@@ -23,7 +24,7 @@ test('shows the text first and then the photo on a phone', async ({ page }) => {
   await page.goto('/');
 
   const links = await page.getByRole('link', { name: 'GitHub' }).boundingBox();
-  const photo = await page.getByRole('img', { name: 'Portrait of Vic van Cooten' }).boundingBox();
+  const photo = await page.getByRole('img', { name: portrait }).boundingBox();
   expect(photo!.y).toBeGreaterThan(links!.y + links!.height);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
@@ -54,8 +55,8 @@ for (const [colorScheme, background, text] of [
 test('links to LinkedIn and GitHub', async ({ page }) => {
   await page.goto('/');
 
-  await expect(page.getByRole('link', { name: 'LinkedIn' })).toHaveAttribute('href', /^https:\/\/www\.linkedin\.com\/in\//);
-  await expect(page.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', 'https://github.com/vicvancooten');
+  await expect(page.getByRole('link', { name: 'LinkedIn' })).toHaveAttribute('href', links.linkedin);
+  await expect(page.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', links.github);
 });
 
 test('loads its photo and font from the site itself, and nothing from elsewhere', async ({ page, baseURL }) => {
@@ -65,7 +66,7 @@ test('loads its photo and font from the site itself, and nothing from elsewhere'
   });
   await page.goto('/');
 
-  const photo = page.getByRole('img', { name: 'Portrait of Vic van Cooten' });
+  const photo = page.getByRole('img', { name: portrait });
   await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   const fonts = await page.evaluate(async () => {
     await document.fonts.ready;
@@ -81,8 +82,8 @@ test.describe('without JavaScript', () => {
   test('shows the text and how to reach Vic', async ({ page }) => {
     await page.goto('/');
 
-    await expect(page.getByRole('heading', { name: 'Vic van Cooten' })).toBeVisible();
-    await expect(page.getByText('Software Lead at Valona Intelligence, Utrecht')).toBeVisible();
-    await expect(page.getByText('Email me: hi [at] vtvc.nl')).toBeVisible();
+    await expect(page.getByRole('heading', { name })).toBeVisible();
+    await expect(page.getByText(`${role} at ${employer}, ${city}`)).toBeVisible();
+    await expect(page.getByText(spelled)).toBeVisible();
   });
 });

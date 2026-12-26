@@ -112,7 +112,9 @@ export async function nowPlaying(
   const { is_playing, currently_playing_type, item } = answer;
   // Half an answer says nothing, not even that the music stopped.
   if (typeof is_playing !== 'boolean') throw new Error('Spotify left out whether it is playing');
+  if (is_playing && typeof currently_playing_type !== 'string') throw new Error('Spotify left out what is playing');
   if (!is_playing || currently_playing_type !== 'track' || !item || item.is_local) return undefined;
+  if (!item.name) throw new Error('Spotify left the title out');
   const images = item.album?.images;
   const shown = music(item.name, item.artists, item.external_urls?.spotify, images);
   // Widest first, so the narrowest is the last one with an address.
@@ -127,6 +129,7 @@ export async function lately(accessToken: string): Promise<Music | undefined> {
   if (!first) return undefined;
   const { album } = first;
   if (!album) throw new Error('Spotify left the album out');
+  if (!album.name) throw new Error('Spotify left the title out');
   return music(album.name, album.artists, album.external_urls?.spotify, album.images);
 }
 
