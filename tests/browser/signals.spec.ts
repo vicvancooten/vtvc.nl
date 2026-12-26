@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { arrived } from './open-page.ts';
+import { arrived, boxes } from './open-page.ts';
 
 // The browser tests run on the build with made-up values: `pnpm build:made-up`.
 
@@ -105,21 +105,14 @@ for (const [width, height] of [...laptops, [390, 760] as const]) {
     const places = async (situation: string) => {
       await page.goto(`/?signals=${situation}`);
       await page.evaluate(() => document.fonts.ready);
-      const boxes: Record<string, unknown> = {};
-      for (const [name, element] of Object.entries({
+      return boxes({
         name: page.getByRole('heading', { name: 'Vic van Cooten' }),
         links: page.getByRole('link', { name: 'GitHub' }),
         photo: page.getByRole('img', { name: 'Portrait of Vic van Cooten' }),
         cover: page.getByTestId('cover'),
         birdIcon: page.getByTestId('bird-icon'),
         noteIcon: page.getByTestId('note-icon'),
-      })) {
-        if (!(await element.count())) continue;
-        // To whole pixels: text of another height can move a centred icon by a fraction of one.
-        const box = (await element.boundingBox())!;
-        boxes[name] = [box.x, box.y, box.width, box.height].map(Math.round);
-      }
-      return boxes;
+      });
     };
 
     const usual = await places('playing');

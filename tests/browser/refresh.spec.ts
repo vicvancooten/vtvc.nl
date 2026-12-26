@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { next, open, second, settle } from './open-page.ts';
+import { boxes, next, open, second, settle } from './open-page.ts';
 
 // The browser tests run on the build with made-up values: `pnpm build:made-up`.
 
@@ -16,8 +16,7 @@ const backgroundColour = (page: Page) => page.evaluate(() => getComputedStyle(do
 
 /** Where the things stand that new values must not move. */
 async function places(page: Page) {
-  const boxes: Record<string, number[]> = {};
-  for (const [name, element] of Object.entries({
+  return boxes({
     words: page.getByRole('heading', { name: 'Vic van Cooten' }),
     photo: page.getByRole('img', { name: 'Portrait of Vic van Cooten' }),
     cover: page.getByTestId('cover'),
@@ -25,11 +24,7 @@ async function places(page: Page) {
     birdLabel: page.getByText('Last bird heard at home'),
     noteIcon: page.getByTestId('note-icon'),
     musicLabel: page.getByText(/^(Now playing|Lately)$/),
-  })) {
-    const box = (await element.boundingBox())!;
-    boxes[name] = [box.x, box.y].map(Math.round);
-  }
-  return boxes;
+  });
 }
 
 test('shows a new song by itself: title, artist, cover, colour and link', async ({ page }) => {
@@ -235,5 +230,32 @@ test('asks nothing while hidden, and again on return when its values are old', a
   expect(now.asked).toBe(2);
   await setHidden(page, false);
   await page.clock.runFor(1); // Right away.
+  await expect.poll(() => now.asked).toBe(3);
+});
+
+test('gives up on a cover that never arrives, and goes on asking', async ({ page }) => {
+  const now = await open(page);
+  let wanted = false;
+  await page.route('**/endless-cover', () => void (wanted = true));
+  await page.route(
+    (url) => url.pathname === '/signals',
+    async (route) => {
+      now.asked++;
+      const url = new URL(route.request().url());
+      url.search = 'signals=changing&step=4';
+      const body = await (await route.fetch({ url: url.href })).text();
+      await route.fulfill({ contentType: 'text/html', body: body.replace(/src="data:[^"]*"/, 'src="/endless-cover"') });
+    },
+  );
+
+  await page.clock.fastForward(15 * second);
+  await expect.poll(() => wanted).toBe(true);
+  // The bird doesn't wait for the cover.
+  await expect(page.getByRole('link', { name: 'Blackbird' })).toBeVisible();
+
+  await page.clock.fastForward(10 * second);
+  await settle(page);
+  await expect(page.getByRole('link', { name: 'Marbelune Drizzle' })).toBeVisible();
+  await page.clock.fastForward(15 * second);
   await expect.poll(() => now.asked).toBe(3);
 });

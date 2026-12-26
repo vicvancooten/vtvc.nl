@@ -5,7 +5,7 @@ import type { Plugin } from 'vite';
 import { shownCv } from '../content-plugin.ts';
 import { parseCv } from '../cv/content.ts';
 import { printPage } from '../cv/files.ts';
-import { parseProfile } from '../profile.ts';
+import { readProfile } from '../profile.ts';
 
 const address = '/side-by-side/';
 const changes = `${address}changes`;
@@ -26,7 +26,7 @@ export function sideBySide(): Plugin {
       async function state() {
         const cv = shownCv(root, 'serve');
         try {
-          parseProfile(await readFile(join(root, 'content/profile.yaml'), 'utf8'), 'content/profile.yaml');
+          await readProfile(root);
           parseCv(await readFile(resolve(root, cv), 'utf8'), cv);
           return { cv };
         } catch (error) {

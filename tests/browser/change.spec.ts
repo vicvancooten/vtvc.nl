@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { arrived, movingOnce, next, open, out } from './open-page.ts';
+import { arrived, boxes, movingOnce, next, open, out } from './open-page.ts';
 
 // The browser tests run on the build with made-up values: `pnpm build:made-up`.
 
@@ -68,23 +68,19 @@ const coverSource = (page: Page) => page.getByTestId('cover').getAttribute('src'
 /** Where the things stand that a change must not move. */
 async function places(page: Page) {
   await page.evaluate(() => document.fonts.ready);
-  const boxes: Record<string, number[]> = {};
-  for (const [name, element] of Object.entries({
+  const found = await boxes({
     words: page.getByRole('heading', { name: 'Vic van Cooten' }),
     links: page.getByRole('link', { name: 'GitHub' }),
     photo: page.getByRole('img', { name: 'Portrait of Vic van Cooten' }),
     cover: page.getByTestId('cover'),
     birdLabel: page.getByText('Last bird heard at home'),
     musicLabel: page.getByText(/^(Now playing|Lately)$/),
-  })) {
-    const box = (await element.boundingBox())!;
-    boxes[name] = [box.x, box.y, box.width, box.height].map(Math.round);
-  }
+  });
   const scrolls = await page.evaluate(() => [
     document.documentElement.scrollWidth,
     document.documentElement.scrollHeight,
   ]);
-  return { ...boxes, scrolls };
+  return { ...found, scrolls };
 }
 
 test('changes to the next song in one lively move', async ({ page }) => {
@@ -199,6 +195,30 @@ test('ends with the latest values when a change arrives as the record first come
   await expect.poll(() => movingOnce(page)).toBe(0);
   expect(await out(page)).toBeLessThanOrEqual(0);
   expect(hue(await backgroundColour(page))).toBeCloseTo(165, -1);
+});
+
+test('slides a later peek after the Record went away before it came out', async ({ page }) => {
+  await page.clock.install({ time: 0 });
+  await page.clock.pauseAt(1000);
+  let situation = 'no-record';
+  await page.route(
+    (url) => url.pathname === '/signals',
+    async (route) => {
+      const url = new URL(route.request().url());
+      url.search = `signals=${situation}`;
+      await route.fulfill({ response: await route.fetch({ url: url.href }) });
+    },
+  );
+  await page.goto('/?signals=playing');
+  // The first request, well within the half second the record waits.
+  await page.clock.runFor(1);
+  await expect(page.getByTestId('cover')).toHaveCount(0);
+
+  situation = 'lately';
+  await page.clock.runFor(15_000);
+
+  await expect(page.getByText('Lately', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('record')).toHaveCSS('transition-duration', '0.8s');
 });
 
 test('lets the record out by itself, half a second after the first load', async ({ page }) => {

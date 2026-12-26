@@ -5,16 +5,17 @@
  * Everything listens on `.aside`, so that it also works for what turns up in an open page.
  */
 
-const aside = document.querySelector<HTMLElement>('.aside')!;
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const out = 'cubic-bezier(0.15, 0.8, 0.25, 1)';
+import { lively, reduced } from './motion.ts';
+import { aside as findAside } from './swap.ts';
+
+const aside = findAside();
 
 /** What the latest press came from: a mouse, a finger or a pen. */
 let pointer = '';
 aside.addEventListener('pointerdown', (event) => (pointer = event.pointerType));
 
 function hop(icon: Element) {
-  if (reduced.matches) return;
+  if (reduced()) return;
   icon.animate(
     [
       { translate: '0 0', rotate: '0deg' },
@@ -33,7 +34,7 @@ function chirp(bird: Element) {
   for (const animation of bird.getAnimations({ subtree: true })) {
     if ((animation.effect as KeyframeEffect).target === strokes) animation.cancel();
   }
-  if (reduced.matches) {
+  if (reduced()) {
     strokes.animate([{ opacity: 1 }, { opacity: 1 }], 700);
     return;
   }
@@ -67,7 +68,7 @@ function chirp(bird: Element) {
 
 /** A new bird hops in from above, and its name rises in. */
 export function arrive(bird: Element) {
-  if (reduced.matches) return;
+  if (reduced()) return;
   bird.querySelector('.icon')!.animate(
     [
       { translate: '-26px -18px', opacity: 0 },
@@ -82,7 +83,7 @@ export function arrive(bird: Element) {
       { translate: '0 10px', opacity: 0 },
       { translate: '0 0', opacity: 1 },
     ],
-    { duration: 500, delay: 200, easing: out, fill: 'backwards' },
+    { duration: 500, delay: 200, easing: lively, fill: 'backwards' },
   );
 }
 
@@ -98,7 +99,7 @@ aside.addEventListener('click', (event) => {
   const button = target(event, '.chirp');
   if (button) {
     // A tap has no hover before it, so it hops first. A click from the keyboard counts no presses.
-    if (event.detail && pointer !== 'mouse' && !reduced.matches) {
+    if (event.detail && pointer !== 'mouse' && !reduced()) {
       hop(button.querySelector('.icon')!);
       window.setTimeout(chirp, 450, button);
     } else chirp(button);
@@ -112,8 +113,8 @@ aside.addEventListener('click', (event) => {
  * layer of its own, so the record's own turning carries on underneath.
  */
 let angle = 0;
-/** The pointer that holds the record. */
-let holding: { id: number; at: number; time: number; speed: number } | undefined;
+/** The pointer that holds the record, and the record it holds. */
+let holding: { on: Element; id: number; at: number; time: number; speed: number } | undefined;
 let coasting = 0;
 
 /** Where the pointer is, in degrees around the middle of the record. */
@@ -131,17 +132,18 @@ function turn(vinyl: Element, degrees: number) {
 
 aside.addEventListener('pointerdown', (event) => {
   const vinyl = target(event, '.now-playing .vinyl');
-  if (!vinyl || holding || event.button !== 0) return;
+  // A record that went away while held can't be let go, and holds nothing.
+  if (!vinyl || holding?.on.isConnected || event.button !== 0) return;
   // Dragging must not select the text around it.
   event.preventDefault();
   cancelAnimationFrame(coasting);
   vinyl.setPointerCapture(event.pointerId);
-  holding = { id: event.pointerId, at: around(vinyl, event), time: event.timeStamp, speed: 0 };
+  holding = { on: vinyl, id: event.pointerId, at: around(vinyl, event), time: event.timeStamp, speed: 0 };
 });
 
 aside.addEventListener('pointermove', (event) => {
   const vinyl = target(event, '.now-playing .vinyl');
-  if (!vinyl || holding?.id !== event.pointerId) return;
+  if (!vinyl || holding?.on !== vinyl || holding.id !== event.pointerId) return;
   const at = around(vinyl, event);
   // The short way round, also across the point where the angle jumps from 180 to -180.
   const degrees = ((at - holding.at + 540) % 360) - 180;
@@ -158,7 +160,7 @@ function release(event: PointerEvent) {
   const still = event.timeStamp - holding.time > 80;
   holding = undefined;
   const vinyl = target(event, '.vinyl');
-  if (!vinyl || still || reduced.matches) return;
+  if (!vinyl || still || reduced()) return;
 
   let before = performance.now();
   const coast = (now: number) => {

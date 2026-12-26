@@ -9,6 +9,7 @@ import { arrive } from './touches.ts';
 const often = 15_000;
 const seldom = 60_000;
 const oftenFor = 10 * 60_000;
+const coverWithin = 10_000;
 
 const opened = Date.now();
 /** When the server last answered. */
@@ -43,16 +44,15 @@ async function ask() {
 }
 
 async function show(next: HTMLElement) {
-  // The new cover is loaded before anything of the Record changes. If it can't be, the Record stays
-  // as it was.
-  const record = await loaded(next);
   const bird = () => aside().querySelector('.bird b')?.textContent;
   const before = bird();
 
   put('.bird', next);
   if (bird() && bird() !== before) arrive(aside().querySelector('.bird')!);
   keepTime();
-  if (record) changeRecord(next);
+  // The new cover is loaded before anything of the Record changes. If it can't be, the Record stays
+  // as it was. The bird doesn't wait for it.
+  if (await loaded(next)) changeRecord(next);
 }
 
 async function loaded(next: Element) {
@@ -60,10 +60,13 @@ async function loaded(next: Element) {
   if (!src || src === aside().querySelector('.cover')?.getAttribute('src')) return true;
   const cover = new Image();
   cover.src = src;
-  return cover.decode().then(
+  // A cover that never finishes loading must not stop the page from asking again.
+  const tooSlow = new Promise<boolean>((resolve) => window.setTimeout(resolve, coverWithin, false));
+  const decoded = cover.decode().then(
     () => true,
     () => false,
   );
+  return Promise.race([decoded, tooSlow]);
 }
 
 document.addEventListener('visibilitychange', () => {
