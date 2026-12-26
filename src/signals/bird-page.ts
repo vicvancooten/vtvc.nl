@@ -1,5 +1,6 @@
 /** Vic's public bird page: the source of the last bird heard and species today. */
 import { birdNames } from './bird-names.ts';
+import { heedSlowDown } from './timetable.ts';
 
 export const birdPage = 'https://birb.vtvc.nl';
 
@@ -19,9 +20,10 @@ const calendar = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam'
 /** The day it is in the Netherlands, which also holds when the clock changes. */
 export const dutchDay = (time: number) => calendar.format(time);
 
-/** Asks the bird page what was heard. Throws when it can't be reached or its file isn't whole. */
+/** Asks the bird page what was heard. Throws when it can't be reached, asks us to wait or its file isn't whole. */
 export async function readBirdPage(): Promise<Birds> {
   const response = await fetch(`${birdPage}/snapshot.json`, { signal: AbortSignal.timeout(10_000) });
+  heedSlowDown(response);
   if (!response.ok) throw new Error(`The bird page answered ${response.status}`);
   const file: unknown = await response.json();
 
