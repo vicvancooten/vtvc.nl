@@ -15,6 +15,11 @@ declare namespace Cloudflare {
   }
 }
 
+declare module '*.wasm' {
+  const module: WebAssembly.Module;
+  export default module;
+}
+
 declare module 'virtual:connect' {
   export const connect: import('./connect/types.ts').Connect;
 }
