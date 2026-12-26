@@ -66,7 +66,8 @@ async function holdCover() {
     }
     return response;
   });
-  await answerTo('/signals');
+  // A first response, which leaves the check to the alarm.
+  await answerTo('/');
   vi.setSystemTime(Date.now() + 15 * seconds);
   const checking = runDurableObjectAlarm(store());
   await vi.waitFor(() => expect(asked).toBe(true));

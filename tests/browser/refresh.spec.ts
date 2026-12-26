@@ -94,7 +94,7 @@ test('keeps the focus on the bird while the species today come and go', async ({
   await expect(bird).toBeFocused();
 });
 
-test('counts the pace from when a request began, however slow the answer', async ({ page }) => {
+test('waits its full pace after an answer, however slow that was', async ({ page }) => {
   const now = await open(page);
   let answer = () => {};
   const held = new Promise<void>((resolve) => (answer = resolve));
@@ -116,7 +116,9 @@ test('counts the pace from when a request began, however slow the answer', async
   await expect.poll(() => now.asked).toBe(2);
   await settle(page);
 
-  await next(page, now, 7 * second);
+  await page.clock.fastForward(14 * second);
+  expect(now.asked).toBe(2);
+  await next(page, now, second);
 });
 
 test('lets a Signal appear and disappear', async ({ page }) => {
@@ -241,20 +243,18 @@ test('keeps focus on a link when its values change', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Kitestring Vellamy' })).toBeFocused();
 });
 
-test('asks every 15 seconds, and once a minute after 10 minutes', async ({ page }) => {
+test('asks every 15 seconds, however long the page has been open', async ({ page }) => {
   const now = await open(page);
 
   await page.clock.fastForward(14 * second);
   expect(now.asked).toBe(1);
   await next(page, now, second);
-  await next(page, now);
 
   await page.clock.fastForward('11:00');
-  await expect.poll(() => now.asked).toBe(4);
+  await expect.poll(() => now.asked).toBe(3);
   await settle(page);
-  await page.clock.fastForward(59 * second);
-  expect(now.asked).toBe(4);
-  await next(page, now, second);
+  await next(page, now);
+  await next(page, now);
 });
 
 test('asks nothing while hidden, and again on return when its values are old', async ({ page }) => {
@@ -272,6 +272,26 @@ test('asks nothing while hidden, and again on return when its values are old', a
   await page.clock.fastForward('05:00');
   expect(now.asked).toBe(2);
   await setHidden(page, false);
+  await page.clock.runFor(1); // Right away.
+  await expect.poll(() => now.asked).toBe(3);
+});
+
+const focus = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('focus')));
+
+test('asks again when the window gets the focus and its values are old', async ({ page }) => {
+  const now = await open(page);
+
+  // Fresh values: nothing is asked for.
+  await page.clock.fastForward(5 * second);
+  await focus(page);
+  await settle(page);
+  expect(now.asked).toBe(1);
+  await next(page, now, 10 * second);
+
+  // The clock jumps without running the timers, as after sleep or in a window that was throttled.
+  await page.clock.setSystemTime(Date.now() + 60_000);
+  expect(now.asked).toBe(2);
+  await focus(page);
   await page.clock.runFor(1); // Right away.
   await expect.poll(() => now.asked).toBe(3);
 });

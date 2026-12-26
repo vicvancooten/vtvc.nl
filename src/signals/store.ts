@@ -1,6 +1,7 @@
 /**
- * Holds the last known values of all Signals and checks their sources on a timer, so that a visitor
- * never waits for one. All visitors share those checks. It gives out only what a browser may see.
+ * Holds the last known values of all Signals and checks their sources on a timer, so that a first
+ * response never waits for one. All visitors share those checks. It gives out only what a browser
+ * may see.
  */
 import { DurableObject } from 'cloudflare:workers';
 import { Lately } from '../spotify/lately.ts';
@@ -13,6 +14,8 @@ import type { BirdSignal, RecordSignal, Signals } from './types.ts';
 
 const minute = 60_000;
 const hour = 60 * minute;
+/** The longest an open page waits for a check, after which it gets what is known. */
+const patience = 3_000;
 
 export class SignalStore extends DurableObject {
   /** Vic's login to Spotify, which stays in here: src/spotify/login.ts. */
@@ -39,10 +42,14 @@ export class SignalStore extends DurableObject {
 
   /**
    * The Signals as they are now. The expiry rules follow the clock, so they need no check. Asking
-   * also means that a page is open, so the next checks may come sooner. None is waited for.
+   * also means that a page is open, so the next checks may come sooner.
+   *
+   * The first response takes what is known and waits for nothing. An open page asks with `upToDate`:
+   * a check that is due is then made first, so that it isn't always one answer behind.
    */
-  async current(): Promise<Signals> {
+  async current({ upToDate = false } = {}): Promise<Signals> {
     await this.#timetable.visit();
+    if (upToDate) await Promise.race([this.#timetable.catchUp(), scheduler.wait(patience)]);
     const bird = this.#bird(Date.now());
     const track = this.#nowPlaying.shown();
     const album = track ? undefined : this.#lately.shown();

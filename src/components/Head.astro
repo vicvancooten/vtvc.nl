@@ -1,17 +1,24 @@
 ---
 // What every page of the site has in its head.
 import { Font } from 'astro:assets';
+import { themeColours } from '../signals/theme-colour.ts';
+import type { Signals } from '../signals/types.ts';
 
 interface Props {
   title: string;
+  /** What the page shows, which decides its colour. Without any, it is CV green. */
+  signals?: Signals;
 }
 
-const { title } = Astro.props;
+const { title, signals = {} } = Astro.props;
+const theme = themeColours(signals);
 ---
 
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>{title}</title>
+<meta name="theme-color" media="(prefers-color-scheme: light)" content={theme.light} />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content={theme.dark} />
 <link rel="icon" href="/favicon.ico" sizes="32x32" />
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <Font cssVariable="--font-hanken" preload />

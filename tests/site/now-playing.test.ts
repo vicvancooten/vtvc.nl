@@ -100,7 +100,7 @@ describe('a visitor', () => {
     }
     // CV green without a cover to read, and 100 BPM without a tempo.
     expect(await answerTo('/')).toContain('<body style="--beat: 0.6s"');
-    expect(await answerTo('/signals')).toMatch(/<div data-signals data-beat="0\.6s">/);
+    expect(await answerTo('/signals')).toMatch(/<div data-signals data-beat="0\.6s" data-theme-light="[^"]*" data-theme-dark="[^"]*">/);
   });
 
   it('sees the next track by itself', async () => {
@@ -465,5 +465,25 @@ describe('what is stored', () => {
 
     expect(await kept()).toEqual({});
     expect(await shown()).toBeUndefined();
+  });
+});
+
+describe('a page that is open', () => {
+  const next = 'Now playing · Sprocket Lullaby · The Quillopods';
+
+  it.each([
+    ['15 seconds', 15 * seconds],
+    ['a minute', minutes],
+    ['half an hour', 30 * minutes],
+  ])('gets what plays now, not what played at the check before, after %s', async (_, away) => {
+    await connect();
+    await keepOpen(15 * seconds);
+    expect(await shown()).toBe(current);
+
+    await pass(away);
+    plays(() => playing(track('Sprocket Lullaby')));
+
+    // One request, and nothing else runs in between.
+    expect(await shown('/signals')).toBe(next);
   });
 });

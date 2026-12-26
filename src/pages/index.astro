@@ -44,7 +44,7 @@ const preview = {
 <!doctype html>
 <html lang="en">
   <head>
-    <Head title={title} />
+    <Head title={title} signals={signals} />
     <meta name="description" content={page.description} />
     <link rel="canonical" href={home} />
     {Object.entries(preview).map(([property, content]) => <meta property={property} content={content} />)}
