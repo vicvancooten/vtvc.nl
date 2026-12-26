@@ -89,3 +89,34 @@ test('follows a switch between light and dark in an open page', async ({ page })
   await page.emulateMedia({ colorScheme: 'dark' });
   await expectMatch(page, 'dark');
 });
+
+test('keeps the theme colour with a background that is fading', async ({ page }) => {
+  const now = await open(page);
+  await arrived(page);
+  const before = (await colours(page)).theme;
+
+  // The fade stops halfway, so that there is time to look.
+  await page.evaluate(() => {
+    const animate = document.body.animate.bind(document.body);
+    document.body.animate = (...given) => {
+      const fade = animate(...given);
+      fade.pause();
+      fade.currentTime = 300;
+      return fade;
+    };
+  });
+  const fading = () => page.evaluate(() => document.body.getAnimations().length);
+
+  now.answer = 'signals=lately';
+  await next(page, now);
+  await expect.poll(fading).toBe(1);
+  await page.clock.runFor(50);
+  await expectMatch(page, 'halfway');
+  const halfway = (await colours(page)).theme;
+  expect(halfway).not.toBe(before);
+
+  await page.evaluate(() => document.body.getAnimations().forEach((fade) => fade.finish()));
+  await page.clock.runFor(50);
+  await expectMatch(page, 'faded');
+  expect((await colours(page)).theme).not.toBe(halfway);
+});
