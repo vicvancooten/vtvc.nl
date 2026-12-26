@@ -16,6 +16,7 @@ import {
   Refused,
   type Music,
 } from './api.ts';
+import { askForLately, keepLately } from './lately.ts';
 
 const minute = 60_000;
 const day = 24 * 60 * minute;
@@ -93,6 +94,9 @@ export class SpotifyLogin {
       this.#kv.delete(accessKey);
       this.#kv.put<Login>(loginKey, { refreshToken, signedInAt: now });
       this.#kv.put<Session>(sessionKey, { id, expiresAt: now + sessionTime, playing, lately: album });
+      // Right after signing in, Lately is what was just read. If that failed, the next check asks.
+      if (album === 'unknown') askForLately(this.#kv);
+      else keepLately(this.#kv, album === 'nothing' ? undefined : album);
       return { result: 'connected', session: id };
     } catch (error) {
       console.warn('Signing in to Spotify failed.', error);

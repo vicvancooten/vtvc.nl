@@ -3,11 +3,12 @@
  * never waits for one. All visitors share those checks. It gives out only what a browser may see.
  */
 import { DurableObject } from 'cloudflare:workers';
+import { Lately } from '../spotify/lately.ts';
 import { SpotifyLogin } from '../spotify/login.ts';
 import { NowPlaying } from '../spotify/now-playing.ts';
 import { dutchDay, readBirdPage, type Birds } from './bird-page.ts';
 import { Timetable } from './timetable.ts';
-import type { BirdSignal, Signals } from './types.ts';
+import type { BirdSignal, RecordSignal, Signals } from './types.ts';
 
 const minute = 60_000;
 const hour = 60 * minute;
@@ -19,11 +20,14 @@ export class SignalStore extends DurableObject {
   /** The track Vic is playing: src/spotify/now-playing.ts. */
   readonly #nowPlaying = new NowPlaying(this.ctx.storage.kv, this.#spotify);
 
+  /** The album that is Lately: src/spotify/lately.ts. */
+  readonly #lately = new Lately(this.ctx.storage.kv, this.#spotify);
+
   /** Every source, with its own pace. */
   readonly #timetable = new Timetable(this.ctx.storage, {
     birds: { whileOpen: 2 * minute, otherwise: hour, check: () => this.#checkBirds() },
     // One source for all that is asked of Spotify, so that a wait it asks for holds for all of it.
-    spotify: { whileOpen: 15_000, otherwise: hour, check: () => this.#nowPlaying.check() },
+    spotify: { whileOpen: 15_000, otherwise: hour, check: () => this.#checkSpotify() },
   });
 
   constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
@@ -40,7 +44,11 @@ export class SignalStore extends DurableObject {
     await this.#timetable.visit();
     const bird = this.#bird(Date.now());
     const track = this.#nowPlaying.shown();
-    return { ...(bird && { bird }), ...(track && { record: { state: 'now-playing', ...track } }) };
+    const album = track ? undefined : this.#lately.shown();
+    const record: RecordSignal | undefined = track
+      ? { state: 'now-playing', ...track }
+      : album && { state: 'lately', ...album };
+    return { ...(bird && { bird }), ...(record && { record }) };
   }
 
   /** Begins a sign-in to Spotify, which returns to `redirectUri`. */
@@ -65,6 +73,13 @@ export class SignalStore extends DurableObject {
     await this.#timetable.run();
     this.#spotify.tidy();
     this.#nowPlaying.tidy();
+    this.#lately.tidy();
+  }
+
+  async #checkSpotify() {
+    // Now playing first, so that nothing that goes wrong with Lately counts against it.
+    await this.#nowPlaying.check();
+    await this.#lately.check();
   }
 
   async #checkBirds() {

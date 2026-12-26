@@ -218,8 +218,8 @@ describe('signing in', () => {
     now('2030-01-15T12:16+01:00');
     expectRefused(await vic.open());
     expect((await vic.send('/connect/reminder.ics')).status).toBe(403);
-    // What was read goes with it. The login stays.
-    expect(Object.keys(await kept())).toEqual(['spotify:login']);
+    // What was read for it goes with it. The login stays, and Lately with its own rules.
+    expect(Object.keys(await kept())).toEqual(['spotify:lately', 'spotify:lately-asked', 'spotify:login']);
   });
 
   it('can only be done with the allowed account, also when Vic is connected', async () => {
@@ -415,5 +415,5 @@ it('forgets what was read once the session has ended, also when nobody comes bac
 
   await runInDurableObject(exports.SignalStore.getByName('signals'), (store) => store.alarm!());
 
-  expect(Object.keys(await kept())).toEqual(['spotify:login']);
+  expect(Object.keys(await kept())).toEqual(['spotify:lately', 'spotify:lately-asked', 'spotify:login']);
 });
