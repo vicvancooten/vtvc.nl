@@ -6,6 +6,7 @@
  * whatever is stored of Spotify.
  */
 import type { Connection, Finished, Heard } from '../connect/types.ts';
+import { SlowDown } from '../signals/timetable.ts';
 import {
   accountId,
   authorizeAddress,
@@ -55,6 +56,9 @@ interface Session {
 /** Secrets of the Worker in Cloudflare. See .env.example. */
 type Secrets = Pick<Cloudflare.Env, 'SPOTIFY_CLIENT_ID' | 'SPOTIFY_CLIENT_SECRET' | 'SPOTIFY_ACCOUNT_ID'>;
 
+/** Told when Spotify asks to slow down, so that the checks wait too. */
+type SlowedDown = (asked: SlowDown) => Promise<void>;
+
 export class SpotifyLogin {
   readonly #kv: SyncKvStorage;
   readonly #secrets: Secrets;
@@ -76,7 +80,7 @@ export class SpotifyLogin {
    * Finishes a sign-in. Nothing changes unless it is the allowed account. `code` is missing when
    * the person called it off at Spotify.
    */
-  async finish(state: string, code: string | null, redirectUri: string): Promise<Finished> {
+  async finish(state: string, code: string | null, redirectUri: string, slowedDown: SlowedDown): Promise<Finished> {
     // Spent before anything is waited for, so that the same link can't be used a second time.
     const expiresAt = this.#kv.get<number>(stateKey(state));
     this.#kv.delete(stateKey(state));
@@ -87,7 +91,10 @@ export class SpotifyLogin {
       // No account id is empty, so without the secret everyone is refused.
       if ((await accountId(accessToken)) !== this.#secrets.SPOTIFY_ACCOUNT_ID) return { result: 'refused' };
 
-      const [playing, album] = await Promise.all([heard(nowPlaying(accessToken).then((track) => track?.music)), heard(lately(accessToken))]);
+      const [playing, album] = await Promise.all([
+        heard(nowPlaying(accessToken).then((track) => track?.music), slowedDown),
+        heard(lately(accessToken), slowedDown),
+      ]);
       const now = Date.now();
       const id = random();
       // Nothing is waited for from here on, so these are stored together.
@@ -100,6 +107,7 @@ export class SpotifyLogin {
       return { result: 'connected', session: id };
     } catch (error) {
       console.warn('Signing in to Spotify failed.', error);
+      if (error instanceof SlowDown) await slowedDown(error);
       return { result: 'failed' };
     }
   }
@@ -140,9 +148,14 @@ export class SpotifyLogin {
     return { token: accessToken, holds };
   }
 
-  /** For when Spotify turns the access token down before its time. */
-  forgetAccess() {
-    this.#kv.delete(accessKey);
+  /** Reads with an access token. One that Spotify turns down before its time is forgotten. */
+  async readWith<Answer>(token: string, read: (token: string) => Promise<Answer>) {
+    try {
+      return await read(token);
+    } catch (error) {
+      if (error instanceof Refused && error.status === 401) this.#kv.delete(accessKey);
+      throw error;
+    }
   }
 
   /** What the browser with this session sees. */
@@ -178,11 +191,12 @@ export class SpotifyLogin {
   }
 }
 
-const heard = (music: Promise<Music | undefined>): Promise<Heard> =>
+const heard = (music: Promise<Music | undefined>, slowedDown: SlowedDown): Promise<Heard> =>
   music.then(
     (found) => found ?? 'nothing',
-    (error: unknown) => {
+    async (error: unknown): Promise<Heard> => {
       console.warn('Spotify could not be read after signing in.', error);
+      if (error instanceof SlowDown) await slowedDown(error);
       return 'unknown';
     },
   );

@@ -1,5 +1,5 @@
 /** The dates of a login, as the days they are in the Netherlands. */
-import { dutchDay } from '../signals/bird-page.ts';
+import { dutchDay } from '../signals/dutch-day.ts';
 
 const day = 24 * 60 * 60_000;
 

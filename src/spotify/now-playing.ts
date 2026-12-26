@@ -6,7 +6,7 @@
 import { tempoOf } from '../reccobeats/tempo.ts';
 import { coverHue } from '../signals/cover-colour.ts';
 import { SlowDown } from '../signals/timetable.ts';
-import { nowPlaying, Refused, type Music } from './api.ts';
+import { nowPlaying, type Music } from './api.ts';
 import type { SpotifyLogin } from './login.ts';
 
 const minute = 60_000;
@@ -25,7 +25,7 @@ const quietUnsaid = 60 * minute;
 /** The track as it may be shown: with its tempo and the cover's hue, as far as they are known. */
 type Shown = Music & { tempo?: number; hue?: number };
 /** What Spotify says is playing. */
-type Heard = NonNullable<Awaited<ReturnType<typeof nowPlaying>>>;
+type PlayingTrack = NonNullable<Awaited<ReturnType<typeof nowPlaying>>>;
 
 interface Playing {
   music: Music;
@@ -62,9 +62,8 @@ export class NowPlaying {
     let track;
     try {
       access = await this.#login.access();
-      if (access) track = await nowPlaying(access.token);
+      if (access) track = await this.#login.readWith(access.token, nowPlaying);
     } catch (error) {
-      if (error instanceof Refused && error.status === 401) this.#login.forgetAccess();
       this.#failed();
       throw error;
     }
@@ -111,7 +110,7 @@ export class NowPlaying {
    * colour first, which also notes the cover: however the work on it ends, the same cover isn't tried
    * again while it is the current one.
    */
-  async #keep({ id: trackId, music, thumbnail }: Heard, confirmedAt: number) {
+  async #keep({ id: trackId, music, thumbnail }: PlayingTrack, confirmedAt: number) {
     const before = this.#kv.get<Playing>(key);
     const shown = this.shown();
     const sameTrack = before !== undefined && before.trackId === trackId;
