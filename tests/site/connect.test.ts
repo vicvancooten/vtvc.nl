@@ -1,49 +1,7 @@
 import { reset, runInDurableObject } from 'cloudflare:test';
 import { exports } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-const site = 'https://vtvc.nl';
-// The secrets that vitest.config.ts gives the Worker, all made up.
-const allowed = 'made-up-account';
-
-/** What the made-up Spotify says. A test changes what it needs to. */
-function madeUpSpotify() {
-  const cover = [640, 300, 64].map((size) => ({ url: `https://i.scdn.co/image/made-up-${size}`, width: size, height: size }));
-  const track = {
-    name: 'Marbelune Drizzle',
-    artists: [{ name: 'The Quillopods' }],
-    is_local: false,
-    external_urls: { spotify: 'https://open.spotify.com/track/made-up' },
-    album: { name: 'Teatime on Orvathe', images: cover },
-  };
-  const topTrack = {
-    ...track,
-    name: 'Kitestring Vellamy',
-    album: {
-      name: 'Umbrella Weather',
-      artists: [{ name: 'Fennick Mollusco' }, { name: 'Oddny Brackwater' }],
-      images: cover,
-      external_urls: { spotify: 'https://open.spotify.com/album/made-up' },
-    },
-  };
-  return {
-    token: (): Response =>
-      Response.json({
-        access_token: 'made-up-access-token',
-        token_type: 'Bearer',
-        expires_in: 3600,
-        refresh_token: 'made-up-refresh-token',
-        scope: 'user-read-currently-playing user-top-read',
-      }),
-    // `id` is the allowed value on purpose: only `account_id` may decide.
-    me: (): Response => Response.json({ account_id: allowed, id: 'made-up-user' }),
-    playing: (): Response => Response.json({ is_playing: true, currently_playing_type: 'track', item: track }),
-    top: (): Response => Response.json({ items: [topTrack] }),
-    track,
-    /** Every request that reached it. */
-    asked: [] as { url: string; method: string; headers: Headers; body: string }[],
-  };
-}
+import { allowed, browser, madeUpSpotify, spotifyAnswers } from './spotify.ts';
 
 let spotify: ReturnType<typeof madeUpSpotify>;
 let logged: unknown[];
@@ -57,21 +15,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   now('2030-01-15T12:00+01:00');
   spotify = madeUpSpotify();
-  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
-    const request = new Request(input, init);
-    const { url, method, headers } = request;
-    // Read here: only the Durable Object that asks can.
-    spotify.asked.push({ url, method, headers, body: await request.text() });
-    const { host, pathname } = new URL(request.url);
-    const answer = {
-      'accounts.spotify.com/api/token': spotify.token,
-      'api.spotify.com/v1/me': spotify.me,
-      'api.spotify.com/v1/me/player/currently-playing': spotify.playing,
-      'api.spotify.com/v1/me/top/tracks': spotify.top,
-    }[host + pathname];
-    if (!answer) throw new Error(`No made-up answer for ${request.url}`);
-    return answer();
-  });
+  spotifyAnswers(spotify);
   logged = [];
   for (const level of ['log', 'info', 'warn', 'error', 'debug'] as const) {
     vi.spyOn(console, level).mockImplementation((...said) => void logged.push(...said));
@@ -83,53 +27,6 @@ afterEach(async () => {
   vi.useRealTimers();
   await reset();
 });
-
-/** One browser: it keeps its cookies, and sends the site's own address with a form. */
-function browser() {
-  const cookies = new Map<string, string>();
-  const seen: string[] = [];
-
-  async function send(path: string, init: RequestInit = {}) {
-    const headers = new Headers(init.headers);
-    if (cookies.size) headers.set('Cookie', [...cookies].map(([name, value]) => `${name}=${value}`).join('; '));
-    const response = await exports.default!.fetch(new URL(path, site).href, { ...init, headers, redirect: 'manual' });
-    for (const cookie of response.headers.getSetCookie()) {
-      const [, name, value] = cookie.match(/^([^=]+)=([^;]*)/)!;
-      if (/expires=Thu, 01 Jan 1970|max-age=0/i.test(cookie)) cookies.delete(name!);
-      else cookies.set(name!, value!);
-    }
-    const body = await response.text();
-    seen.push(JSON.stringify([...response.headers]), body);
-    return { status: response.status, headers: response.headers, body, to: response.headers.get('location') };
-  }
-
-  const form = (path: string, headers: Record<string, string> = { Origin: site }) =>
-    send(path, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', ...headers }, body: '' });
-
-  /** Presses "Connect Spotify", and says which state Spotify has to send back. */
-  async function start() {
-    const { status, to } = await form('/connect/login');
-    expect(status).toBe(303);
-    return new URL(to!).searchParams.get('state')!;
-  }
-
-  /** Comes back from Spotify, as after agreeing there. */
-  const comeBack = (state: string) => send(`/connect/callback?code=made-up-code&state=${state}`);
-
-  return {
-    cookies,
-    seen,
-    send,
-    form,
-    start,
-    comeBack,
-    async signIn() {
-      const { to } = await comeBack(await start());
-      return send(to!);
-    },
-    open: (path = '/connect') => send(path),
-  };
-}
 
 /** The button that only a session gets. */
 const disconnectForm = 'action="/connect/disconnect"';

@@ -3,6 +3,7 @@
  * terms and everything else is dropped. Only the Durable Object calls this, so that no token leaves
  * it. An error says what was asked and how it ended, and never holds any of the answer.
  */
+import { heedSlowDown } from '../signals/timetable.ts';
 
 /** What is playing now and the top list, and nothing else. */
 export const scopes = 'user-read-currently-playing user-top-read';
@@ -38,42 +39,81 @@ export function authorizeAddress(clientId: string, redirectUri: string, state: s
   return `https://accounts.spotify.com/authorize?${query}`;
 }
 
+/** Spotify said no. */
+export class Refused extends Error {
+  readonly status: number;
+  /** The login token is no good any more: it ran out, or was withdrawn. Only signing in helps. */
+  readonly loginEnded: boolean;
+
+  constructor(status: number, what: string, loginEnded: boolean) {
+    super(`Spotify answered ${status} when asked ${what}`);
+    this.status = status;
+    this.loginEnded = loginEnded;
+  }
+}
+
 /** Turns the code that someone brought back into the tokens of their account. */
 export async function redeemCode(app: App, code: string, redirectUri: string) {
+  const { accessToken, refreshToken } = await askForTokens(app, {
+    grant_type: 'authorization_code',
+    code,
+    redirect_uri: redirectUri,
+  });
+  if (!accessToken || !refreshToken) throw new Error('Spotify gave no tokens');
+  return { accessToken, refreshToken };
+}
+
+/**
+ * A new access token for the login token. Spotify may send a new login token along, which then has
+ * to take the old one's place.
+ */
+export const refreshTokens = (app: App, refreshToken: string) =>
+  askForTokens(app, { grant_type: 'refresh_token', refresh_token: refreshToken });
+
+/** What the token endpoint hands out. Whatever it leaves out is left out here too. */
+async function askForTokens(app: App, grant: Record<string, string>) {
   const response = await ask('https://accounts.spotify.com/api/token', 'for a token', {
     method: 'POST',
     headers: { Authorization: `Basic ${btoa(`${app.clientId}:${app.clientSecret}`)}` },
-    body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: redirectUri }),
+    body: new URLSearchParams(grant),
   });
-  const answer = await read<{ access_token?: unknown; refresh_token?: unknown }>(response, 'for a token');
-  const { access_token: accessToken, refresh_token: refreshToken } = answer;
-  if (typeof accessToken !== 'string' || typeof refreshToken !== 'string') {
-    throw new Error('Spotify gave no tokens');
-  }
-  return { accessToken, refreshToken };
+  const answer = await read<{ access_token?: unknown; refresh_token?: unknown; expires_in?: unknown }>(
+    response,
+    'for a token',
+  );
+  const text = (value: unknown) => (typeof value === 'string' && value ? value : undefined);
+  return {
+    accessToken: text(answer.access_token),
+    refreshToken: text(answer.refresh_token),
+    /** How long the access token works, in seconds. */
+    expiresIn: typeof answer.expires_in === 'number' ? answer.expires_in : 0,
+  };
 }
 
 /** Whose token it is, by `account_id`. Spotify advises against recognising an account by `id`. */
 export async function accountId(accessToken: string) {
-  const { account_id: account } = await get<{ account_id?: unknown }>(accessToken, 'me');
+  const { account_id: account } = (await get<{ account_id?: unknown }>(accessToken, 'me')) ?? {};
   if (typeof account !== 'string' || !account) throw new Error('Spotify left the account out');
   return account;
 }
 
 /** The track that is playing. Music only: a podcast, an audiobook or a local file is nothing. */
 export async function nowPlaying(accessToken: string): Promise<Music | undefined> {
-  const answer = await get<{ is_playing?: boolean; currently_playing_type?: string; item?: Track | null }>(
+  const answer = await get<{ is_playing?: unknown; currently_playing_type?: string; item?: Track | null }>(
     accessToken,
     'me/player/currently-playing',
   );
+  if (!answer) return undefined;
   const { is_playing, currently_playing_type, item } = answer;
+  // Half an answer says nothing, not even that the music stopped.
+  if (typeof is_playing !== 'boolean') throw new Error('Spotify left out whether it is playing');
   if (!is_playing || currently_playing_type !== 'track' || !item || item.is_local) return undefined;
   return music(item.name, item.artists, item.external_urls?.spotify, item.album?.images);
 }
 
 /** The album of the track at the top of Spotify's own list over about four weeks. */
 export async function lately(accessToken: string): Promise<Music | undefined> {
-  const { items } = await get<{ items?: Track[] }>(accessToken, 'me/top/tracks?time_range=short_term&limit=1');
+  const { items } = (await get<{ items?: Track[] }>(accessToken, 'me/top/tracks?time_range=short_term&limit=1')) ?? {};
   if (!Array.isArray(items)) throw new Error('Spotify sent no top list');
   const album = items[0]?.album;
   return album && music(album.name, album.artists, album.external_urls?.spotify, album.images);
@@ -116,18 +156,22 @@ function music(
   return { title, artist: artists.flatMap((artist) => artist.name ?? []).join(', '), link, cover };
 }
 
-/** Reads from the Web API. An answer without content, such as when nothing plays, comes back empty. */
-async function get<Answer extends object>(accessToken: string, path: string): Promise<Partial<Answer>> {
+/** Reads from the Web API. Nothing for an answer without content, such as when nothing plays. */
+async function get<Answer extends object>(accessToken: string, path: string): Promise<Partial<Answer> | undefined> {
   const what = `for ${path.split('?')[0]}`;
   const response = await ask(`https://api.spotify.com/v1/${path}`, what, {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
-  return response.status === 204 ? {} : read<Answer>(response, what);
+  return response.status === 204 ? undefined : read<Answer>(response, what);
 }
 
 async function ask(address: string, what: string, init: RequestInit) {
   const response = await fetch(address, { ...init, signal: AbortSignal.timeout(10_000) });
-  if (!response.ok) throw new Error(`Spotify answered ${response.status} when asked ${what}`);
+  heedSlowDown(response);
+  if (!response.ok) {
+    const answer = (await response.json().catch(() => null)) as { error?: unknown } | null;
+    throw new Refused(response.status, what, answer?.error === 'invalid_grant');
+  }
   return response;
 }
 

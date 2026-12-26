@@ -1,12 +1,21 @@
 /**
- * Vic's login to Spotify, kept by the Durable Object: signing in, the short session that follows
- * and disconnecting. The login token stays here.
+ * Vic's login to Spotify, kept by the Durable Object: signing in, the short session that follows,
+ * the access tokens for the checks and disconnecting. The login token stays here.
  *
  * Every key starts with `spotify:`, so that Disconnect finds all Spotify data. Keep it that way for
  * whatever is stored of Spotify.
  */
 import type { Connection, Finished, Heard } from '../connect/types.ts';
-import { accountId, authorizeAddress, lately, nowPlaying, redeemCode, type Music } from './api.ts';
+import {
+  accountId,
+  authorizeAddress,
+  lately,
+  nowPlaying,
+  redeemCode,
+  refreshTokens,
+  Refused,
+  type Music,
+} from './api.ts';
 
 const minute = 60_000;
 const day = 24 * 60 * minute;
@@ -19,12 +28,20 @@ export const sessionTime = 15 * minute;
 const loginTime = 180 * day;
 
 const loginKey = 'spotify:login';
+const accessKey = 'spotify:access';
 const sessionKey = 'spotify:session';
 const stateKey = (state: string) => `spotify:state:${state}`;
 
 export interface Login {
   refreshToken: string;
   signedInAt: number;
+}
+
+/** An access token, kept so that not every check asks for another. */
+interface Access {
+  token: string;
+  /** A little before Spotify stops taking it. */
+  expiresAt: number;
 }
 
 interface Session {
@@ -64,16 +81,16 @@ export class SpotifyLogin {
     this.#kv.delete(stateKey(state));
     if (!expiresAt || Date.now() >= expiresAt || !code) return { result: 'failed' };
 
-    const app = { clientId: this.#secrets.SPOTIFY_CLIENT_ID ?? '', clientSecret: this.#secrets.SPOTIFY_CLIENT_SECRET ?? '' };
     try {
-      const { accessToken, refreshToken } = await redeemCode(app, code, redirectUri);
+      const { accessToken, refreshToken } = await redeemCode(this.#app(), code, redirectUri);
       // No account id is empty, so without the secret everyone is refused.
       if ((await accountId(accessToken)) !== this.#secrets.SPOTIFY_ACCOUNT_ID) return { result: 'refused' };
 
       const [playing, album] = await Promise.all([heard(nowPlaying(accessToken)), heard(lately(accessToken))]);
       const now = Date.now();
       const id = random();
-      // Nothing is waited for between these two, so they are stored together.
+      // Nothing is waited for from here on, so these are stored together.
+      this.#kv.delete(accessKey);
       this.#kv.put<Login>(loginKey, { refreshToken, signedInAt: now });
       this.#kv.put<Session>(sessionKey, { id, expiresAt: now + sessionTime, playing, lately: album });
       return { result: 'connected', session: id };
@@ -81,6 +98,47 @@ export class SpotifyLogin {
       console.warn('Signing in to Spotify failed.', error);
       return { result: 'failed' };
     }
+  }
+
+  get connected() {
+    return this.#kv.get<Login>(loginKey) !== undefined;
+  }
+
+  /**
+   * An access token to read with, or nothing while Vic isn't connected. Vic can disconnect or sign
+   * in again while Spotify takes its time, so whoever reads with it asks `holds` before keeping
+   * anything.
+   */
+  async access() {
+    const login = this.#kv.get<Login>(loginKey);
+    if (!login) return undefined;
+    const holds = () => this.#kv.get<Login>(loginKey)?.signedInAt === login.signedInAt;
+
+    const kept = this.#kv.get<Access>(accessKey);
+    if (kept && Date.now() < kept.expiresAt) return { token: kept.token, holds };
+
+    let tokens;
+    try {
+      tokens = await refreshTokens(this.#app(), login.refreshToken);
+    } catch (error) {
+      if (!(error instanceof Refused && error.loginEnded)) throw error;
+      // No use trying again: forgotten, until Vic signs in.
+      console.warn('The login to Spotify has ended.', error);
+      if (holds()) for (const key of [loginKey, accessKey]) this.#kv.delete(key);
+      return undefined;
+    }
+    if (!holds()) return undefined;
+    const { accessToken, refreshToken, expiresIn } = tokens;
+    // Before anything that can fail: the old one may have stopped working.
+    if (refreshToken) this.#kv.put<Login>(loginKey, { ...login, refreshToken });
+    if (!accessToken) throw new Error('Spotify gave no access token');
+    this.#kv.put<Access>(accessKey, { token: accessToken, expiresAt: Date.now() + expiresIn * 1000 - minute });
+    return { token: accessToken, holds };
+  }
+
+  /** For when Spotify turns the access token down before its time. */
+  forgetAccess() {
+    this.#kv.delete(accessKey);
   }
 
   /** What the browser with this session sees. */
@@ -97,6 +155,13 @@ export class SpotifyLogin {
     if (!this.view(id)) return false;
     for (const [key] of [...this.#kv.list({ prefix: 'spotify:' })]) this.#kv.delete(key);
     return true;
+  }
+
+  #app() {
+    return {
+      clientId: this.#secrets.SPOTIFY_CLIENT_ID ?? '',
+      clientSecret: this.#secrets.SPOTIFY_CLIENT_SECRET ?? '',
+    };
   }
 
   /** Throws away sessions and states whose time is up, with what was read for them. */
