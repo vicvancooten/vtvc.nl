@@ -1,0 +1,63 @@
+# The published CV. A change committed here goes public, and it may not hold a phone number.
+summary: >-
+  I lead an international team of 8 engineers building real production
+  software with agentic engineering. I care about the product as much as
+  the engineering, and still build a lot myself.
+
+skills:
+  leading: coaching, inspiring, hands-on, growth cycles
+  product: translating strategy to operational work, tactical product work
+  engineering: architecture, full-stack, testing, agentic engineering
+  technologies: TypeScript, Node.js, Next, Whatever gets the job done
+
+experience:
+  - role: Software Lead
+    employer: Valona Intelligence
+    from: Mar 2026
+    to: now
+    bullets:
+      - Appointed Software Engineering Lead of the combined company when A-INSIGHTS merged with Valona Intelligence.
+      - Bringing two international teams, with separate data and technical foundations, to one vision and platform.
+      - Responsible for management, alignment, strategy, architecture and technical direction. Still contribute code.
+      - Shaping how product and tech work AI native, balancing architecture and speed while keeping full control.
+  - role: Senior Full Stack Software Engineer
+    employer: A-INSIGHTS
+    from: Nov 2023
+    to: Feb 2026
+    bullets:
+      - Responsible for the software engineering team within Product & Tech.
+      - Designed, planned, built and shipped a SaaS product that helps its users get the most from competitive intelligence.
+  - role: Full Stack Engineer
+    employer: A-INSIGHTS
+    from: Dec 2021
+    to: Nov 2023
+  - role: Product Developer
+    employer: UBN Uitzendbureau
+    from: Feb 2011
+    to: Nov 2021
+    bullets:
+      - Found where processes got stuck and turned that into concrete proposals and solutions.
+      - Delivered them by running a project, writing code or building the solution myself.
+      - Kept internal and external stakeholders close, later mainly on front-office processes in Salesforce.
+  - role: Junior Product Manager
+    employer: Online Marketing Group
+    from: 2009
+    to: 2011
+  - role: Founder
+    employer: Phantom-Designs
+    from: 2005
+    to: 2010
+
+education:
+  - title: BComm, Digital Communication
+    school: Hogeschool Utrecht
+    from: 2007
+    to: 2011
+  - title: Marketing and Advertising
+    school: International Advertising Association
+    from: 2010
+    to: 2011
+
+languages:
+  - Dutch
+  - English

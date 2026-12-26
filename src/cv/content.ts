@@ -7,6 +7,8 @@ const date = z.preprocess((value) => (typeof value === 'number' ? String(value) 
 const list = <T extends z.ZodType>(item: T) => z.array(item).min(1, 'needs at least one entry');
 
 const cvSchema = z.strictObject({
+  /** Only for a private copy: it is refused in any other file. */
+  phone: text.optional(),
   summary: text,
   skills: z.strictObject({ leading: text, product: text, engineering: text, technologies: text }),
   experience: list(
@@ -30,6 +32,10 @@ export type Cv = z.infer<typeof cvSchema>;
  * `*.local.yaml` file may hold a phone number.
  */
 export function parseCv(source: string, file: string): Cv {
-  if (!file.endsWith('.local.yaml')) refusePhoneNumbers(source, file);
-  return parseContent(cvSchema, source, file);
+  const isPrivate = file.endsWith('.local.yaml');
+  if (!isPrivate) refusePhoneNumbers(source, file);
+  const cv = parseContent(cvSchema, source, file);
+  // Also a number written in a way the search above doesn't know.
+  if (!isPrivate && cv.phone) throw new Error(`${file} has a "phone" field. Remove it: this file is public.`);
+  return cv;
 }
