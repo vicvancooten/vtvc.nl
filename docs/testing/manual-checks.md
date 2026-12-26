@@ -26,3 +26,4 @@ What a person still has to look at, because a test can't judge it. Each ticket a
 - [ ] The Connect page looks right on a laptop and a phone, light and dark: in a preview, open `/connect`, `/connect?connect=signed-in` and `/connect?result=refused`. (#33)
 - [ ] On the deployed site, sign in at `/connect` and open the calendar reminder on your phone: it lands in your calendar, 30 days before the end date, with a working link back. (#33)
 - [ ] On the deployed site with Spotify connected, on a laptop and a phone: a track you play appears on an open page within about 15 seconds, with its cover and a link that opens it in Spotify. After pausing it goes within about 3 minutes, and a podcast shows nothing. (#34)
+- [ ] On the deployed site with Spotify connected and nothing playing: Lately shows an album you recognise, with its cover, and the title opens it in Spotify. (#35)

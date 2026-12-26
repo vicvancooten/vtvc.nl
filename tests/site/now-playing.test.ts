@@ -2,7 +2,7 @@ import { reset, runDurableObjectAlarm, runInDurableObject } from 'cloudflare:tes
 import { exports } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answerTo, keepOpen, pass } from './clock.ts';
-import { browser, madeUpSpotify, spotifyAnswers } from './spotify.ts';
+import { browser, madeUpSpotify, shown, spotifyAnswers } from './spotify.ts';
 
 const seconds = 1000;
 const minutes = 60 * seconds;
@@ -42,17 +42,6 @@ async function connect() {
   checks = [];
 }
 
-/** The music Signal, as a visitor reads it in the first response. */
-async function shown() {
-  const html = await answerTo('/');
-  const [, signal] = html.match(/data-testid="words"[^>]*>(.*?)<svg/s) ?? [];
-  if (!signal) {
-    for (const gone of ['Now playing', 'i.scdn.co', 'Spotify']) expect(html).not.toContain(gone);
-    return undefined;
-  }
-  return [...signal.matchAll(/<(?:small|b|span)[^>]*>([^<]+)</g)].map(([, text]) => text).join(' · ');
-}
-
 const current = 'Now playing · Marbelune Drizzle · The Quillopods';
 
 const store = () => exports.SignalStore.getByName('signals');
@@ -78,6 +67,8 @@ beforeEach(() => {
   checks = [];
   spotify = madeUpSpotify();
   plays(() => playing());
+  // No Lately, so that the Record is absent when nothing plays. It has its own tests.
+  spotify.top = () => Response.json({ items: [] });
   // The bird page is away, which is its own business.
   spotifyAnswers(spotify, (url) => {
     if (url.startsWith('https://birb.vtvc.nl/')) return new Response('Away', { status: 502 });
@@ -385,7 +376,8 @@ describe('the login', () => {
     await keepOpen(60 * minutes, { every: minutes });
     await pass(3 * 60 * minutes);
     expect(spotify.asked).toHaveLength(asked);
-    expect(Object.keys(await kept())).toEqual([]);
+    // Only when the top list was last asked for, which paces the next time.
+    expect(Object.keys(await kept())).toEqual(['spotify:lately-asked']);
     // The rest of the page works as before.
     expect(await answerTo('/')).toContain('Vic van Cooten</h1>');
 

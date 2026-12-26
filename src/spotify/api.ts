@@ -115,8 +115,11 @@ export async function nowPlaying(accessToken: string): Promise<Music | undefined
 export async function lately(accessToken: string): Promise<Music | undefined> {
   const { items } = (await get<{ items?: Track[] }>(accessToken, 'me/top/tracks?time_range=short_term&limit=1')) ?? {};
   if (!Array.isArray(items)) throw new Error('Spotify sent no top list');
-  const album = items[0]?.album;
-  return album && music(album.name, album.artists, album.external_urls?.spotify, album.images);
+  const [first] = items;
+  if (!first) return undefined;
+  const { album } = first;
+  if (!album) throw new Error('Spotify left the album out');
+  return music(album.name, album.artists, album.external_urls?.spotify, album.images);
 }
 
 interface Artist {

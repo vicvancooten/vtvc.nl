@@ -1,6 +1,7 @@
 /** A made-up Spotify, and a browser to sign in to it with. Not a test by itself. */
 import { exports } from 'cloudflare:workers';
 import { expect, vi } from 'vitest';
+import { answerTo } from './clock.ts';
 
 export const site = 'https://vtvc.nl';
 // The secrets that vitest.config.ts gives the Worker, all made up.
@@ -68,6 +69,17 @@ export function spotifyAnswers(spotify: ReturnType<typeof madeUpSpotify>, otherw
     spotify.asked.push({ url, method, headers, body: await request.text() });
     return answer();
   });
+}
+
+/** The music Signal, as a visitor reads it in the first response. */
+export async function shown() {
+  const html = await answerTo('/');
+  const [, signal] = html.match(/data-testid="words"[^>]*>(.*?)<svg/s) ?? [];
+  if (!signal) {
+    for (const gone of ['Now playing', 'Lately', 'i.scdn.co', 'Spotify']) expect(html).not.toContain(gone);
+    return undefined;
+  }
+  return [...signal.matchAll(/<(?:small|b|span)[^>]*>([^<]+)</g)].map(([, text]) => text).join(' · ');
 }
 
 /** One browser: it keeps its cookies, and sends the site's own address with a form. */
