@@ -14,8 +14,9 @@ const [first, ...rest] = name.split(' ');
 const address = `${email.user}@${email.domain}`;
 const shown = (url: string) => url.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '');
 const web = (url: string) => ({ href: url, label: shown(url) });
-// Two to a line, so no separator is left dangling at the end of one.
+// Two to a line at most, so no separator is left dangling at the end of one.
 const contacts = [
+  ...(cv.phone ? [[{ href: `tel:${cv.phone.replace(/[^+\d]/g, '')}`, label: cv.phone }]] : []),
   [{ href: `mailto:${address}`, label: address }, web(Astro.site!.href)],
   [web(links.linkedin), web(links.github)],
 ];
@@ -59,7 +60,12 @@ const rings = [1, 2, 3, 4, 5].map((n) => {
         {
           contacts.map((line) => (
             <span>
-              <a href={line[0]!.href}>{line[0]!.label}</a> · <a href={line[1]!.href}>{line[1]!.label}</a>
+              {line.map((contact, index) => (
+                <>
+                  {index > 0 && ' · '}
+                  <a href={contact.href}>{contact.label}</a>
+                </>
+              ))}
             </span>
           ))
         }

@@ -153,6 +153,15 @@ it.each(['2011 - 2015', '2011\u20132015', '2011/2015'])('takes %j for years, not
   expect(() => parseCv(`# ${years}\n${sample}`, cv)).not.toThrow();
 });
 
+it('takes a phone field in a private copy only', () => {
+  const withPhone = `phone: '${phoneNumber}'\n${sample}`;
+
+  expect(parseCv(withPhone, 'content/cv.someone.local.yaml').phone).toBe(phoneNumber);
+  expect(() => parseCv(withPhone, cv)).toThrow('phone number on line 1');
+  // Too short to be found as a number, so only the field gives it away.
+  expect(() => parseCv(`phone: '1234'\n${sample}`, cv)).toThrow('has a "phone" field');
+});
+
 it('leaves the CV out of the site until it is published', async () => {
   const site = await copySite();
   await site.remove(cv);
