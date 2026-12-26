@@ -1,5 +1,5 @@
 /** The calendar reminder: a file that any calendar takes in (RFC 5545). */
-import { dutchDay } from '../signals/bird-page.ts';
+import { dutchDay } from '../signals/dutch-day.ts';
 import { dayAfter, reminderDay, writtenDay } from './dates.ts';
 
 export function reminder(endsAt: number, page: string) {

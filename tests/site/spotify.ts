@@ -37,7 +37,7 @@ export function madeUpSpotify() {
         refresh_token: 'made-up-refresh-token',
         scope: 'user-read-currently-playing user-top-read',
       }),
-    // `id` is the allowed value on purpose: only `account_id` may decide.
+    // `id` differs from the allowed value on purpose: only `account_id` may decide.
     me: (): Response => Response.json({ account_id: allowed, id: 'made-up-user' }),
     playing: (): Response => Response.json({ is_playing: true, currently_playing_type: 'track', item: track }),
     top: (): Response => Response.json({ items: [topTrack] }),

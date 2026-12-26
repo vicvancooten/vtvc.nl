@@ -6,7 +6,8 @@ import { DurableObject } from 'cloudflare:workers';
 import { Lately } from '../spotify/lately.ts';
 import { SpotifyLogin } from '../spotify/login.ts';
 import { NowPlaying } from '../spotify/now-playing.ts';
-import { dutchDay, readBirdPage, type Birds } from './bird-page.ts';
+import { readBirdPage, type Birds } from './bird-page.ts';
+import { dutchDay } from './dutch-day.ts';
 import { Timetable } from './timetable.ts';
 import type { BirdSignal, RecordSignal, Signals } from './types.ts';
 
@@ -57,7 +58,8 @@ export class SignalStore extends DurableObject {
   }
 
   finishLogin(state: string, code: string | null, redirectUri: string) {
-    return this.#spotify.finish(state, code, redirectUri);
+    // A wait that Spotify asks for now also holds for the checks.
+    return this.#spotify.finish(state, code, redirectUri, (asked) => this.#timetable.slowDown('spotify', asked));
   }
 
   /** What the browser with this session sees on the Connect page. */

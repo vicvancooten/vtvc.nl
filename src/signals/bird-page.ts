@@ -1,5 +1,6 @@
 /** Vic's public bird page: the source of the last bird heard and species today. */
 import { birdNames } from './bird-names.ts';
+import { dutchDay } from './dutch-day.ts';
 import { heedSlowDown } from './timetable.ts';
 
 export const birdPage = 'https://birb.vtvc.nl';
@@ -14,11 +15,6 @@ export interface Birds {
 
 // Clocks differ a little. A time further ahead than this is a mistake.
 const clockDifference = 5 * 60_000;
-
-const calendar = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam', dateStyle: 'short' });
-
-/** The day it is in the Netherlands, which also holds when the clock changes. */
-export const dutchDay = (time: number) => calendar.format(time);
 
 /** Asks the bird page what was heard. Throws when it can't be reached, asks us to wait or its file isn't whole. */
 export async function readBirdPage(): Promise<Birds> {

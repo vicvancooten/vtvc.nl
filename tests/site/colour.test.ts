@@ -46,7 +46,8 @@ async function page() {
 }
 
 const store = () => exports.SignalStore.getByName('signals');
-const kept = () => runInDurableObject(store(), (_, state) => state.storage.kv.get('spotify:playing'));
+/** Everything the Durable Object keeps. Nothing shows it to the outside, by design. */
+const kept = () => runInDurableObject(store(), (_, state) => [...state.storage.kv.list()]);
 
 /**
  * Holds the next cover back, and starts the check that fetches it. The Durable Object has to do its
@@ -163,19 +164,16 @@ describe('a new cover', () => {
     expect(more).toEqual([]);
     expect(cover!.url).toBe('https://i.scdn.co/image/made-up-64');
     expect(cover!.headers.get('authorization')).toBeNull();
-    const { hue } = await page();
-    expect(hue).toBeDefined();
-    expect(await kept()).toEqual({
-      music: {
-        title: 'Sprocket Lullaby',
-        artist: 'The Quillopods',
-        link: 'https://open.spotify.com/track/made-up',
-        cover: 'https://i.scdn.co/image/made-up-300',
-      },
-      trackId: 'made-up',
-      hue,
-      confirmedAt: expect.any(Number),
-    });
+    expect(await page()).toEqual({ title: 'Sprocket Lullaby', hue: expect.any(Number) });
+    for (const [, value] of await kept()) {
+      const stored = JSON.stringify(value, (_, part) =>
+        part instanceof ArrayBuffer || ArrayBuffer.isView(part) ? 'binary' : part,
+      );
+      expect(stored).not.toContain('made-up-64');
+      expect(stored).not.toContain('binary');
+      // Far less than the pixels of even the smallest cover would take.
+      expect(stored.length).toBeLessThan(1000);
+    }
   });
 
   it.each<[string, () => Response]>([

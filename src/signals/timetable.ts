@@ -43,13 +43,15 @@ interface Plan {
   soonest: number;
 }
 
-export class Timetable {
+export class Timetable<Name extends string> {
   readonly #storage: DurableObjectStorage;
-  readonly #sources: [name: string, source: Source][];
+  readonly #byName: Record<Name, Source>;
+  readonly #sources: [name: Name, source: Source][];
 
-  constructor(storage: DurableObjectStorage, sources: Record<string, Source>) {
+  constructor(storage: DurableObjectStorage, sources: Record<Name, Source>) {
     this.#storage = storage;
-    this.#sources = Object.entries(sources);
+    this.#byName = sources;
+    this.#sources = Object.entries(sources) as [Name, Source][];
   }
 
   /** Starts the alarm, if it isn't running. From then on, each check plans the next one. */
@@ -82,17 +84,24 @@ export class Timetable {
     await Promise.all(due.map(([name, source]) => this.#check(name, source)));
   }
 
-  async #check(name: string, { whileOpen, otherwise, check }: Source) {
+  /**
+   * Leaves a source alone for as long as it asks, or else for as long as without a page. Also for a
+   * request to slow down that was heard outside its check. A longer wait that is running stays.
+   */
+  async slowDown(name: Name, { wait }: SlowDown) {
+    const { whileOpen, otherwise } = this.#byName[name];
+    const now = Date.now();
+    const soonest = Math.max(this.#plan(name)?.soonest ?? 0, now + Math.max(whileOpen, wait ?? otherwise));
+    this.#keep(name, { next: Math.max(now + otherwise, soonest), soonest });
+    await this.#setAlarm();
+  }
+
+  async #check(name: Name, { check }: Source) {
     try {
       await check();
     } catch (error) {
       console.warn(`The check of ${name} failed.`, error);
-      if (!(error instanceof SlowDown)) return;
-      // As long as it asks, or else as long as without a page.
-      const now = Date.now();
-      const soonest = now + Math.max(whileOpen, error.wait ?? otherwise);
-      this.#keep(name, { next: Math.max(now + otherwise, soonest), soonest });
-      await this.#setAlarm();
+      if (error instanceof SlowDown) await this.slowDown(name, error);
     }
   }
 

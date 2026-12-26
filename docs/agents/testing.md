@@ -34,6 +34,8 @@ The speed tests run after the other browser tests. `pnpm build:made-up && pnpm p
 
 Replace only two things: responses from outside services, and the clock. Never our own code.
 
+The one exception: `tests/site/birds.test.ts` makes `SignalStore.getByName` throw, to show the page while the Durable Object is out of reach. Nothing from outside can cause that.
+
 - **Tests never reach a real service.** In `tests/site`, a request that a test didn't replace fails. In the browser, only the site itself is contacted.
 - **Write sample responses by hand** in the service's real format, with made-up values. Never record them.
 - **A service**, in `tests/site`: the Worker runs next to the test, so replacing `fetch` works for both. See `isolation.test.ts`.

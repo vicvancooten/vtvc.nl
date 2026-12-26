@@ -2,7 +2,7 @@
  * Lately, kept by the Durable Object: the current album only. It is asked for once a day, and goes
  * away when Spotify hasn't answered for too long.
  */
-import { lately, Refused, type Music } from './api.ts';
+import { lately, type Music } from './api.ts';
 import type { SpotifyLogin } from './login.ts';
 
 const day = 24 * 60 * 60_000;
@@ -50,13 +50,7 @@ export class Lately {
 
     // Before asking, so that a failure also waits a day.
     this.#kv.put<number>(askedKey, Date.now());
-    let music;
-    try {
-      music = await lately(access.token);
-    } catch (error) {
-      if (error instanceof Refused && error.status === 401) this.#login.forgetAccess();
-      throw error;
-    }
+    const music = await this.#login.readWith(access.token, lately);
     if (access.holds()) keepLately(this.#kv, music);
   }
 

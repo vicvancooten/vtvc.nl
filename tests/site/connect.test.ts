@@ -1,6 +1,7 @@
 import { reset, runInDurableObject } from 'cloudflare:test';
 import { exports } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { keepOpen } from './clock.ts';
 import { allowed, browser, madeUpSpotify, spotifyAnswers } from './spotify.ts';
 
 let spotify: ReturnType<typeof madeUpSpotify>;
@@ -250,6 +251,26 @@ describe('signing in', () => {
 
     expectRefused(page);
     expect(await kept()).toEqual({});
+  });
+});
+
+describe('when Spotify asks to slow down during a sign-in', () => {
+  const slowDown = () => new Response('Slow down', { status: 429, headers: { 'Retry-After': '600' } });
+  const minutes = 60_000;
+
+  it.each(['token', 'me', 'playing', 'top'] as const)('leaves it alone for as long as it asks: %s', async (question) => {
+    await browser().signIn();
+    const usual = spotify[question];
+    spotify[question] = slowDown;
+    await browser().signIn();
+    spotify[question] = usual;
+    spotify.asked.length = 0;
+
+    await keepOpen(9 * minutes);
+    expect(spotify.asked).toEqual([]);
+
+    await keepOpen(2 * minutes);
+    expect(spotify.asked).not.toEqual([]);
   });
 });
 
