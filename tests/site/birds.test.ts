@@ -1,4 +1,4 @@
-import { reset, runDurableObjectAlarm } from 'cloudflare:test';
+import { reset, runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { exports } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -38,6 +38,39 @@ async function answerTo(path: string) {
   const response = await exports.default!.fetch(`https://vtvc.nl${path}`);
   expect(response.status).toBe(200);
   return response.text();
+}
+
+/** Lets time pass, and runs each check when it is due, as Cloudflare would. */
+async function pass(duration: number) {
+  const end = Date.now() + duration;
+  const store = exports.SignalStore.getByName('signals');
+  const planned = () => runInDurableObject(store, (_, state) => state.storage.getAlarm());
+  for (let due = await planned(); due !== null && due <= end; due = await planned()) {
+    vi.setSystemTime(Math.max(due, Date.now()));
+    await runDurableObjectAlarm(store);
+  }
+  vi.setSystemTime(end);
+}
+
+/** Keeps pages open for a while. Each asks for new values as often as given. */
+async function keepOpen(duration: number, { every = 15_000, visitors = 1 } = {}) {
+  for (let open = 0; open < duration; open += every) {
+    await Promise.all(Array.from({ length: visitors }, () => answerTo('/signals')));
+    await pass(every);
+  }
+}
+
+const robin = () => heard('Erithacus rubecula', Date.now() - minutes);
+
+/** Notes when the bird page is asked, in minutes from now. */
+function checksOfBirdPage(answer: () => Response = () => Response.json(birdFile([robin()]))) {
+  const start = Date.now();
+  const checks: number[] = [];
+  birdPageAnswers(() => {
+    checks.push((Date.now() - start) / minutes);
+    return answer();
+  });
+  return checks;
 }
 
 /** The bird Signal in the page's first response, as a visitor reads it. */
@@ -132,6 +165,7 @@ describe('the bird page', () => {
   it('never keeps a visitor waiting', async () => {
     birdPageLists(heard('Erithacus rubecula', '2030-01-15T11:00+01:00'));
     await check();
+    now('2030-01-15T13:00+01:00');
     let asked = false;
     let answered = false;
     birdPageAnswers(async () => {
@@ -182,6 +216,94 @@ describe('the bird page', () => {
     now('2030-01-15T16:00+01:00');
     await check();
     expect(await visit()).toBe('Blackbird · 1 species today');
+  });
+});
+
+describe('while a page is open', () => {
+  it('is checked once every 2 minutes, however many visitors there are', async () => {
+    const checks = checksOfBirdPage();
+
+    await keepOpen(5 * minutes, { visitors: 50 });
+
+    expect(checks).toEqual([0, 2, 4]);
+  });
+
+  it('is checked as often when the page has slowed down to asking every minute', async () => {
+    const checks = checksOfBirdPage();
+
+    await keepOpen(7 * minutes, { every: minutes });
+
+    expect(checks).toEqual([0, 2, 4, 6]);
+  });
+
+  it('shows a new bird within a few minutes', async () => {
+    birdPageLists(heard('Erithacus rubecula', '2030-01-15T11:00+01:00'));
+    await keepOpen(minutes);
+    birdPageLists(heard('Turdus merula', '2030-01-15T12:01+01:00'));
+
+    await keepOpen(2 * minutes);
+
+    expect(await answerTo('/signals')).toContain('Blackbird');
+  });
+
+  it('is checked every hour again once the last page is closed', async () => {
+    const checks = checksOfBirdPage();
+    await keepOpen(5 * minutes);
+
+    await pass(3 * 60 * minutes);
+
+    // One more check follows what the page asked last.
+    expect(checks).toEqual([0, 2, 4, 6, 66, 126]);
+  });
+
+  it('is checked at once for a visitor after a quiet spell, without making them wait', async () => {
+    const checks = checksOfBirdPage();
+    await keepOpen(minutes);
+    await pass(30 * minutes);
+    const before = checks.length;
+
+    await visit();
+
+    expect(checks).toHaveLength(before);
+    await pass(0);
+    expect(checks.at(-1)).toBe(31);
+  });
+});
+
+describe('when the bird page asks for patience', () => {
+  const inTenMinutes = () => new Date(Date.now() + 10 * minutes).toUTCString();
+
+  it.each<[string, number, () => Record<string, string>, number]>([
+    ['for 10 minutes', 429, () => ({ 'Retry-After': '600' }), 10],
+    ['until a time', 429, () => ({ 'Retry-After': inTenMinutes() }), 10],
+    ['because it is busy', 503, () => ({ 'Retry-After': '600' }), 10],
+    ['without saying how long', 429, () => ({}), 60],
+  ])('is left alone %s, also with a page open', async (_, status, headers, wait) => {
+    let patient = false;
+    const checks = checksOfBirdPage(() =>
+      patient ? new Response('Slow down', { status, headers: headers() }) : Response.json(birdFile([robin()])),
+    );
+    await keepOpen(minutes);
+    patient = true;
+    await keepOpen(2 * minutes);
+    patient = false;
+    expect(checks).toEqual([0, 2]);
+
+    await keepOpen((wait - 2) * minutes);
+
+    expect(checks).toEqual([0, 2]);
+    expect(await visit()).toBe('Robin · 1 species today');
+    await keepOpen(2 * minutes);
+    expect(checks).toEqual([0, 2, 2 + wait]);
+  });
+
+  it('is left alone for longer than an hour when it asks, without a page open', async () => {
+    const checks = checksOfBirdPage(() => new Response(null, { status: 429, headers: { 'Retry-After': '10800' } }));
+    await visit();
+
+    await pass(4 * 60 * minutes);
+
+    expect(checks).toEqual([0, 180]);
   });
 });
 

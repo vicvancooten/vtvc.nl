@@ -22,6 +22,6 @@ What a person still has to look at, because a test can't judge it. Each ticket a
 - [ ] Once `vtvc.nl` is attached: a link sent in WhatsApp, Slack or LinkedIn shows the name, the description and the share image. (#44)
 - [ ] The "V" reads well in a tab, light and dark, and in Safari. (#44)
 - [ ] On a real phone on a slow connection, the first visit may keep the phone's own font instead of Hanken Grotesk, so that nothing jumps. Check that this looks acceptable, and that a reload shows Hanken. (#28)
-- [ ] After the deploy, the live site shows the bird that https://birb.vtvc.nl lists as heard last, up to an hour behind. (#31)
+- [ ] After the deploy, the live site shows the bird that https://birb.vtvc.nl lists as heard last, and with the page left open a newer one appears within a few minutes. (#31, #32)
 - [ ] The Connect page looks right on a laptop and a phone, light and dark: in a preview, open `/connect`, `/connect?connect=signed-in` and `/connect?result=refused`. (#33)
 - [ ] On the deployed site, sign in at `/connect` and open the calendar reminder on your phone: it lands in your calendar, 30 days before the end date, with a working link back. (#33)

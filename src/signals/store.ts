@@ -1,28 +1,37 @@
 /**
  * Holds the last known values of all Signals and checks their sources on a timer, so that a visitor
- * never waits for one. It gives out only what a browser may see.
+ * never waits for one. All visitors share those checks. It gives out only what a browser may see.
  */
 import { DurableObject } from 'cloudflare:workers';
 import { SpotifyLogin } from '../spotify/login.ts';
 import { dutchDay, readBirdPage, type Birds } from './bird-page.ts';
+import { Timetable } from './timetable.ts';
 import type { BirdSignal, Signals } from './types.ts';
 
-const hour = 60 * 60_000;
+const minute = 60_000;
+const hour = 60 * minute;
 
 export class SignalStore extends DurableObject {
   /** Vic's login to Spotify, which stays in here: src/spotify/login.ts. */
   readonly #spotify = new SpotifyLogin(this.ctx.storage.kv, this.env);
 
+  /** Every source, with its own pace. */
+  readonly #timetable = new Timetable(this.ctx.storage, {
+    birds: { whileOpen: 2 * minute, otherwise: hour, check: () => this.#checkBirds() },
+  });
+
   constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
     super(ctx, env);
-    // The very first visit starts the timer. From then on, each check plans the next one.
-    void ctx.blockConcurrencyWhile(async () => {
-      if ((await ctx.storage.getAlarm()) === null) await ctx.storage.setAlarm(Date.now());
-    });
+    // The very first visit starts the timer.
+    void ctx.blockConcurrencyWhile(() => this.#timetable.start());
   }
 
-  /** The Signals as they are now. The expiry rules follow the clock, so they need no check. */
-  current(): Signals {
+  /**
+   * The Signals as they are now. The expiry rules follow the clock, so they need no check. Asking
+   * also means that a page is open, so the next checks may come sooner. None is waited for.
+   */
+  async current(): Promise<Signals> {
+    await this.#timetable.visit();
     const bird = this.#bird(Date.now());
     return { ...(bird && { bird }) };
   }
@@ -46,17 +55,15 @@ export class SignalStore extends DurableObject {
   }
 
   override async alarm() {
-    // First of all, so that whatever goes wrong below, there is a next time.
-    await this.ctx.storage.setAlarm(Date.now() + hour);
+    await this.#timetable.run();
     this.#spotify.tidy();
-    try {
-      const { last, species } = await readBirdPage();
-      const kept = last ?? this.#birds()?.last;
-      this.ctx.storage.kv.put<Birds>('birds', { ...(kept && { last: kept }), species });
-    } catch (error) {
-      // What is known stays until it expires.
-      console.warn('The bird page could not be read.', error);
-    }
+  }
+
+  async #checkBirds() {
+    // When this fails, what is known stays until it expires.
+    const { last, species } = await readBirdPage();
+    const kept = last ?? this.#birds()?.last;
+    this.ctx.storage.kv.put<Birds>('birds', { ...(kept && { last: kept }), species });
   }
 
   #birds() {
