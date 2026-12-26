@@ -274,6 +274,21 @@ describe('when Spotify asks to slow down during a sign-in', () => {
   });
 });
 
+describe('signing in again while Spotify asks to wait', () => {
+  it('asks Spotify nothing until the wait is over', async () => {
+    spotify.me = () => new Response('Slow down', { status: 429, headers: { 'Retry-After': '600' } });
+    await browser().signIn();
+    spotify.asked.length = 0;
+
+    await browser().signIn();
+    expect(spotify.asked).toEqual([]);
+
+    now('2030-01-15T12:11+01:00');
+    await browser().signIn();
+    expect(spotify.asked).not.toEqual([]);
+  });
+});
+
 describe('a flood of sign-ins', () => {
   it('leaves only so many waiting, the newest among them', async () => {
     const vic = browser();

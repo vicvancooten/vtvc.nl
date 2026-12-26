@@ -25,6 +25,7 @@ async function places(page: Page) {
     birdLabel: page.getByText('Last bird heard at home'),
     noteIcon: page.getByTestId('note-icon'),
     musicLabel: page.getByText(/^(Now playing|Lately)$/),
+    spotify: page.getByRole('img', { name: 'Spotify' }),
   });
 }
 
@@ -91,6 +92,31 @@ test('keeps the focus on the bird while the species today come and go', async ({
   await next(page, now);
   await expect(page.getByText('species today')).toHaveCount(0);
   await expect(bird).toBeFocused();
+});
+
+test('counts the pace from when a request began, however slow the answer', async ({ page }) => {
+  const now = await open(page);
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  let waiting = false;
+  await page.route(
+    (url) => url.pathname === '/signals',
+    async (route) => {
+      waiting = true;
+      await held;
+      await route.fallback();
+    },
+    { times: 1 },
+  );
+
+  await page.clock.fastForward(15 * second);
+  await expect.poll(() => waiting).toBe(true);
+  await page.clock.fastForward(8 * second);
+  answer();
+  await expect.poll(() => now.asked).toBe(2);
+  await settle(page);
+
+  await next(page, now, 7 * second);
 });
 
 test('lets a Signal appear and disappear', async ({ page }) => {

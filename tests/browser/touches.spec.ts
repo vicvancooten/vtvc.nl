@@ -226,6 +226,21 @@ test('spins a record again after one went away while held', async ({ page }) => 
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
+test('starts a record that comes back from where it is, not from where the last one was', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const now = await open(page);
+  await spin(page);
+  now.answer = 'signals=no-record';
+  await next(page, now);
+  now.answer = 'signals=playing';
+  await next(page, now);
+
+  await spin(page);
+
+  expect(await turned(page)).toBeCloseTo(40, 0);
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
 test('does not turn the record with Lately', async ({ page }) => {
   await page.goto('/?signals=lately');
   await page.getByTestId('cover').hover();

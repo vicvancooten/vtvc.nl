@@ -170,6 +170,7 @@ describe('when the top list can no longer be read', () => {
     ['its answer is not readable', () => new Response('<!doctype html>')],
     ['its answer has no list', () => Response.json({})],
     ['its answer has no album', () => Response.json({ items: [{}] })],
+    ['its first track is empty', () => Response.json({ items: [null] })],
     ['its album has no title', () => Response.json({ items: [{ album: {} }] })],
     ['it asks to slow down', () => new Response('Slow down', { status: 429, headers: { 'Retry-After': '3600' } })],
   ])('Lately is shown after 6 days and not after 8, when %s', async (_, answer) => {

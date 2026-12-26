@@ -26,6 +26,7 @@ function askIn(wait: number) {
 
 async function ask() {
   asking = true;
+  const asked = Date.now();
   try {
     // With the page's own query, which chooses the made-up situation in a preview.
     const response = await fetch(`/signals${location.search}`, { signal: AbortSignal.timeout(10_000) });
@@ -39,7 +40,8 @@ async function ask() {
     // Offline or too slow. The next time may go better.
   } finally {
     asking = false;
-    askIn(pace());
+    // Counted from when this one began, so that a slow answer doesn't stretch the pace.
+    askIn(Math.max(0, asked + pace() - Date.now()));
   }
 }
 

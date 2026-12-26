@@ -113,7 +113,9 @@ export async function nowPlaying(
   // Half an answer says nothing, not even that the music stopped.
   if (typeof is_playing !== 'boolean') throw new Error('Spotify left out whether it is playing');
   if (is_playing && typeof currently_playing_type !== 'string') throw new Error('Spotify left out what is playing');
-  if (!is_playing || currently_playing_type !== 'track' || !item || item.is_local) return undefined;
+  if (!is_playing || currently_playing_type !== 'track') return undefined;
+  if (!item) throw new Error('Spotify left the track out');
+  if (item.is_local) return undefined;
   if (!item.name) throw new Error('Spotify left the title out');
   const images = item.album?.images;
   const shown = music(item.name, item.artists, item.external_urls?.spotify, images);
@@ -125,9 +127,8 @@ export async function nowPlaying(
 export async function lately(accessToken: string): Promise<Music | undefined> {
   const { items } = (await get<{ items?: Track[] }>(accessToken, 'me/top/tracks?time_range=short_term&limit=1')) ?? {};
   if (!Array.isArray(items)) throw new Error('Spotify sent no top list');
-  const [first] = items;
-  if (!first) return undefined;
-  const { album } = first;
+  if (!items.length) return undefined;
+  const album = items[0]?.album;
   if (!album) throw new Error('Spotify left the album out');
   if (!album.name) throw new Error('Spotify left the title out');
   return music(album.name, album.artists, album.external_urls?.spotify, album.images);

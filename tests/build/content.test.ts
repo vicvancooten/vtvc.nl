@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { expect, it } from 'vitest';
 import { copySite, readOutput } from './run-build.ts';
+import { address } from '../profile.ts';
 
 const profile = 'content/profile.yaml';
 
@@ -28,12 +29,10 @@ it('builds the page from the content file, and keeps the full email address out 
   expect(succeeded, output).toBe(true);
   const built = await readOutput(site);
   expect(built).toContain('Atlantis');
-  expect(built).not.toContain(['hi', 'vtvc.nl'].join('@'));
+  expect(built).not.toContain(address);
 });
 
 it('keeps the full email address out of the repo', () => {
-  const address = ['hi', 'vtvc.nl'].join('@');
-
   // git grep ends with 1 when it finds nothing.
   expect(() => execFileSync('git', ['grep', '--untracked', '-lF', address], { stdio: 'pipe' })).toThrow(
     expect.objectContaining({ status: 1 }),

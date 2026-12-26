@@ -117,7 +117,6 @@ aside.addEventListener('click', (event) => {
  * Spinning by hand: the record turns along with the pointer, and coasts when let go. It turns on a
  * layer of its own, so the record's own turning carries on underneath.
  */
-let angle = 0;
 /** The pointer that holds the record, and the record it holds. */
 let holding: { on: Element; id: number; at: number; time: number; speed: number } | undefined;
 let coasting = 0;
@@ -130,9 +129,10 @@ function around(vinyl: Element, event: PointerEvent) {
   );
 }
 
+/** Turns on from where this record is: one that comes back later starts anew. */
 function turn(vinyl: Element, degrees: number) {
-  angle += degrees;
-  vinyl.querySelector<HTMLElement>('.hand')!.style.rotate = `${angle}deg`;
+  const { style } = vinyl.querySelector<HTMLElement>('.hand')!;
+  style.rotate = `${(Number.parseFloat(style.rotate) || 0) + degrees}deg`;
 }
 
 aside.addEventListener('pointerdown', (event) => {

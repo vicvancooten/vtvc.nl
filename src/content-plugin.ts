@@ -48,6 +48,13 @@ export function content(): Plugin {
       const choose = (path: string) => {
         if (!cvFiles.includes(path)) return;
         for (const file of cvFiles.filter(existsSync)) server.watcher.emit('change', file);
+        // Whether there is a published CV is no file's content, so no watched file updates it.
+        for (const { moduleGraph, hot } of Object.values(server.environments)) {
+          const published = moduleGraph.getModuleById(`\0${publishedModule}`);
+          if (!published) continue;
+          moduleGraph.invalidateModule(published);
+          hot.send({ type: 'full-reload' });
+        }
       };
       server.watcher.on('add', choose).on('unlink', choose);
     },

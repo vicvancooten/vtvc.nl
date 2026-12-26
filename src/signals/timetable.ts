@@ -13,6 +13,9 @@ export interface Source {
   check(): Promise<void>;
 }
 
+/** No source is believed for longer, so that a wild answer can't silence it for good. */
+const longestWait = 24 * 60 * 60_000;
+
 /** A source that asks us to stay away for a while. */
 export class SlowDown extends Error {
   /** In milliseconds. Left out when the source doesn't say. */
@@ -29,7 +32,7 @@ export function heedSlowDown(response: Response) {
   const after = response.headers.get('Retry-After') ?? '';
   // Seconds or a date. Anything else says nothing.
   const time = /^\d{1,9}$/.test(after) ? Number(after) * 1000 : Date.parse(after) - Date.now();
-  const wait = Number.isNaN(time) ? undefined : time;
+  const wait = Number.isNaN(time) ? undefined : Math.min(time, longestWait);
   if (response.status === 429 || (response.status === 503 && wait !== undefined)) {
     throw new SlowDown(response.status, wait);
   }
@@ -93,7 +96,13 @@ export class Timetable<Name extends string> {
     const now = Date.now();
     const soonest = Math.max(this.#plan(name)?.soonest ?? 0, now + Math.max(whileOpen, wait ?? otherwise));
     this.#keep(name, { next: Math.max(now + otherwise, soonest), soonest });
+    this.#storage.kv.put<number>(`quiet:${name}`, soonest);
     await this.#setAlarm();
+  }
+
+  /** Whether a wait that the source asked for is still running, for whoever asks outside a check. */
+  asksToWait(name: Name) {
+    return Date.now() < (this.#storage.kv.get<number>(`quiet:${name}`) ?? 0);
   }
 
   async #check(name: Name, { check }: Source) {

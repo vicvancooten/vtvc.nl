@@ -58,8 +58,11 @@ export class SignalStore extends DurableObject {
   }
 
   finishLogin(state: string, code: string | null, redirectUri: string) {
-    // A wait that Spotify asks for now also holds for the checks.
-    return this.#spotify.finish(state, code, redirectUri, (asked) => this.#timetable.slowDown('spotify', asked));
+    // A wait that Spotify asks for holds for signing in and for the checks alike.
+    return this.#spotify.finish(state, code, redirectUri, {
+      asked: this.#timetable.asksToWait('spotify'),
+      slowedDown: (asked) => this.#timetable.slowDown('spotify', asked),
+    });
   }
 
   /** What the browser with this session sees on the Connect page. */

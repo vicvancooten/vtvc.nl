@@ -282,6 +282,17 @@ describe('when the bird page asks for patience', () => {
   });
 });
 
+describe('when the bird page asks for more patience than a day', () => {
+  it('is asked again after a day', async () => {
+    const checks = checksOfBirdPage(() => new Response(null, { status: 429, headers: { 'Retry-After': '999999999' } }));
+    await visit();
+
+    await pass(25 * 60 * minutes);
+
+    expect(checks).toEqual([0, 24 * 60]);
+  });
+});
+
 describe('without a check', () => {
   it.each([
     ['on an ordinary day', '2030-01-15T10:00+01:00', '2030-01-16T09:59+01:00', '2030-01-16T10:01+01:00'],

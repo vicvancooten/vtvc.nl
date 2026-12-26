@@ -171,15 +171,20 @@ const { bird, record } = Astro.props;
     height: 3.8em;
   }
 
+  /* Room for two lines of title and two of artist, with the Spotify icon at the bottom. */
   .music .text {
     display: flex;
     flex-direction: column;
-    height: 8.6em;
+    height: calc(6.3em + 54px);
     padding-top: 1.1em;
   }
 
   .music .text > * {
     flex: none;
+  }
+
+  .music span {
+    margin-bottom: 9px;
   }
 
   .music b,
@@ -195,7 +200,7 @@ const { bird, record } = Astro.props;
     flex: none;
     width: 24px;
     height: 23px;
-    margin-top: 9px;
+    margin-top: auto;
     fill: light-dark(#000, #fff);
   }
 

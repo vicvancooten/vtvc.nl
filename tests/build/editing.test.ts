@@ -70,8 +70,13 @@ describe('writing with the page and the CV side by side', () => {
     await expect.poll(summary, soon).toContain('A made-up engineer');
     await site.write(draft, withSummary('From the draft'));
     await expect.poll(summary, soon).toContain('From the draft');
+    const button = view.page.getByRole('link', { name: 'Read my CV' });
+    expect(await button.count()).toBe(0);
     await site.write(published, withSummary('From the published file'));
     await expect.poll(summary, soon).toContain('From the published file');
+    await expect.poll(() => button.count(), soon).toBe(1);
+    await site.remove(published);
+    await expect.poll(() => button.count(), soon).toBe(0);
   });
 });
 

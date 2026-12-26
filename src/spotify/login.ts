@@ -84,13 +84,18 @@ export class SpotifyLogin {
 
   /**
    * Finishes a sign-in. Nothing changes unless it is the allowed account. `code` is missing when
-   * the person called it off at Spotify.
+   * the person called it off at Spotify. While Spotify has `asked` to be left alone, nothing is.
    */
-  async finish(state: string, code: string | null, redirectUri: string, slowedDown: SlowedDown): Promise<Finished> {
+  async finish(
+    state: string,
+    code: string | null,
+    redirectUri: string,
+    { asked, slowedDown }: { asked: boolean; slowedDown: SlowedDown },
+  ): Promise<Finished> {
     // Spent before anything is waited for, so that the same link can't be used a second time.
     const expiresAt = this.#kv.get<number>(stateKey(state));
     this.#kv.delete(stateKey(state));
-    if (!expiresAt || Date.now() >= expiresAt || !code) return { result: 'failed' };
+    if (!expiresAt || Date.now() >= expiresAt || !code || asked) return { result: 'failed' };
 
     const disconnects = this.#disconnects;
     try {

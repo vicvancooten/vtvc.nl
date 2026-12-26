@@ -210,6 +210,7 @@ describe("when Spotify can't be reached", () => {
     ['its answer breaks off', () => plays(() => new Response('{"is_playing":tr'))],
     ['its answer is incomplete', () => plays(() => Response.json({}))],
     ['its answer does not say what is playing', () => plays(() => Response.json({ is_playing: true }))],
+    ['it plays a track but leaves it out', () => plays(() => Response.json({ is_playing: true, currently_playing_type: 'track', item: null }))],
     ['its track has no title', () => plays(() => playing({ ...spotify.track, name: undefined }))],
     ['it asks to slow down', () => plays(askToWait(3600))],
     ['it gives no new access token', () => {
