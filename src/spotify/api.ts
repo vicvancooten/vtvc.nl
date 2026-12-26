@@ -97,8 +97,11 @@ export async function accountId(accessToken: string) {
   return account;
 }
 
-/** The track that is playing. Music only: a podcast, an audiobook or a local file is nothing. */
-export async function nowPlaying(accessToken: string): Promise<Music | undefined> {
+/**
+ * The track that is playing, with its Spotify track ID. Music only: a podcast, an audiobook or a local
+ * file is nothing.
+ */
+export async function nowPlaying(accessToken: string): Promise<{ id: string | undefined; music: Music } | undefined> {
   const answer = await get<{ is_playing?: unknown; currently_playing_type?: string; item?: Track | null }>(
     accessToken,
     'me/player/currently-playing',
@@ -108,7 +111,8 @@ export async function nowPlaying(accessToken: string): Promise<Music | undefined
   // Half an answer says nothing, not even that the music stopped.
   if (typeof is_playing !== 'boolean') throw new Error('Spotify left out whether it is playing');
   if (!is_playing || currently_playing_type !== 'track' || !item || item.is_local) return undefined;
-  return music(item.name, item.artists, item.external_urls?.spotify, item.album?.images);
+  const shown = music(item.name, item.artists, item.external_urls?.spotify, item.album?.images);
+  return shown && { id: item.id, music: shown };
 }
 
 /** The album of the track at the top of Spotify's own list over about four weeks. */
@@ -136,6 +140,7 @@ interface Album {
 }
 
 interface Track {
+  id?: string;
   name?: string;
   artists?: Artist[];
   album?: Album;

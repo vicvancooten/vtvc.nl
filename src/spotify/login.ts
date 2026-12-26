@@ -86,7 +86,7 @@ export class SpotifyLogin {
       // No account id is empty, so without the secret everyone is refused.
       if ((await accountId(accessToken)) !== this.#secrets.SPOTIFY_ACCOUNT_ID) return { result: 'refused' };
 
-      const [playing, album] = await Promise.all([heard(nowPlaying(accessToken)), heard(lately(accessToken))]);
+      const [playing, album] = await Promise.all([heard(nowPlaying(accessToken).then((track) => track?.music)), heard(lately(accessToken))]);
       const now = Date.now();
       const id = random();
       // Nothing is waited for from here on, so these are stored together.

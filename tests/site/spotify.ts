@@ -10,6 +10,7 @@ export const allowed = 'made-up-account';
 export function madeUpSpotify() {
   const cover = [640, 300, 64].map((size) => ({ url: `https://i.scdn.co/image/made-up-${size}`, width: size, height: size }));
   const track = {
+    id: 'made-up',
     name: 'Marbelune Drizzle',
     artists: [{ name: 'The Quillopods' }],
     is_local: false,
