@@ -8,6 +8,7 @@ import Signals from '../components/Signals.astro';
 import '../styles/theme.css';
 import '../styles/touches.css';
 import '../styles/change.css';
+import type { Signals as SignalsShown } from '../signals/types.ts';
 import { tintOf } from '../signals/tint.ts';
 import { beatOf } from '../signals/beat.ts';
 import { cvAddress } from '../cv/files.ts';
@@ -15,7 +16,13 @@ import { shareImage, shareImageSize } from '../share/files.ts';
 
 const { name, role, employer, city, email, links, page } = profile;
 
-const signals = signalsFor(Astro.url);
+let signals: SignalsShown = {};
+try {
+  signals = await signalsFor(Astro.url);
+} catch (error) {
+  // Whatever happens to the Signals, the page itself is there.
+  console.error('The Signals are out of reach.', error);
+}
 const tint = tintOf(signals);
 const beat = beatOf(signals);
 

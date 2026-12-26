@@ -11,7 +11,8 @@ import { beatOf } from '../signals/beat.ts';
 export const partial = true;
 
 Astro.response.headers.set('Cache-Control', 'no-store');
-const signals = signalsFor(Astro.url);
+// Without an answer this request fails, and the open page keeps what it shows.
+const signals = await signalsFor(Astro.url);
 ---
 
 <div data-signals data-tint={tintOf(signals)} data-beat={beatOf(signals)}>

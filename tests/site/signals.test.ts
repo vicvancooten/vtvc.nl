@@ -15,7 +15,7 @@ describe('the live site', () => {
     },
   );
 
-  it('shows no Signals yet', async () => {
+  it('shows no Signals while nothing is known', async () => {
     const html = await openPage('/');
 
     for (const label of ['Last bird heard', 'species today', 'Now playing', 'Lately', 'Spotify']) {
@@ -25,7 +25,7 @@ describe('the live site', () => {
 });
 
 describe('what an open page asks for', () => {
-  it('holds no Signals yet, whatever the web address says, and is never kept', async () => {
+  it('holds no Signals while nothing is known, whatever the web address says, and is never kept', async () => {
     const response = await exports.default!.fetch('https://vtvc.nl/signals?signals=playing');
 
     expect(response.headers.get('Cache-Control')).toBe('no-store');
