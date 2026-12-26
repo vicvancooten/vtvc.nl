@@ -9,7 +9,7 @@ The site needs two approved home facts: the last bird heard and species today. V
 ## Consequences
 
 - The site knows only the facts named in its code. Unknown fields are never passed on, so every new home fact needs a code change.
-- A list of British bird names, keyed on scientific name, is also the allow list. A species that is not on it is neither shown nor counted.
+- A list of birds, keyed on scientific name, is the allow list. A species that is not on it is neither shown nor counted. A listed one is called what the bird page's file calls it, so that the site and the bird page agree.
 - The file contains detection times. The site keeps one, the time of the last bird, to know when the Signal expires. It never reaches a browser.
 - The file format is not documented as stable. If it changes or the page is down, the last known values stay until they expire.
 - This route is only for data that is already public. A home fact that is not public has to be pushed out from home, which is designed when the first one is approved.
