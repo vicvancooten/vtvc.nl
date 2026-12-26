@@ -17,13 +17,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium-headless-shell
+      - uses: ./.github/actions/setup
       - run: pnpm check
 
   # Puts the site online. A deploy leaves the secrets in Cloudflare as they are.
@@ -36,14 +30,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      # The build prints the CV with it.
-      - run: pnpm exec playwright install --with-deps chromium-headless-shell
+      - uses: ./.github/actions/setup
       - run: pnpm exec cf deploy --message "$GITHUB_SHA"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -63,14 +50,7 @@ jobs:
       url: ${{ steps.preview.outputs.url }}
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      # The build prints the CV with it.
-      - run: pnpm exec playwright install --with-deps chromium-headless-shell
+      - uses: ./.github/actions/setup
       - id: preview
         # jq fails the step when Cloudflare gave no address. That happens until the first deploy
         # has switched preview addresses on.

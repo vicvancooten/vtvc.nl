@@ -1,7 +1,8 @@
 import { cloudflareTest } from '@cloudflare/vitest-plugin';
 import { defineConfig } from 'vitest/config';
 
-// Both projects test the outcome of `pnpm build`. See docs/agents/testing.md.
+// The site project tests the outcome of `pnpm build`; the build project builds copies of its own.
+// See docs/agents/testing.md.
 export default defineConfig({
   test: {
     projects: [

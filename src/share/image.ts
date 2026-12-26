@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import type { AstroIntegration } from 'astro';
-import { parseProfile, type Profile } from '../profile.ts';
+import { readProfile, type Profile } from '../profile.ts';
 import { shareImage, shareImageSize } from './files.ts';
 
 /**
@@ -22,7 +22,7 @@ export function shareImageBuild(): AstroIntegration {
         host = new URL(config.site!).host;
       },
       'astro:build:done': async ({ dir, logger }) => {
-        const profile = parseProfile(await readFile(join(root, 'content/profile.yaml'), 'utf8'), 'content/profile.yaml');
+        const profile = await readProfile(root);
         const picture = await draw(profile, host, await readFile(join(root, 'content/photo.jpg')));
         await writeFile(join(fileURLToPath(dir), shareImage), picture);
         logger.info(`Made the share image, ${shareImage}`);
