@@ -10,7 +10,7 @@ A good test describes what someone outside the code can notice: a page, a value,
 | **A real browser**: layout, colour, behaviour | `tests/browser/*.spec.ts` | the build with made-up values, in Chromium (Playwright) | `page.spec.ts` |
 | **The build command**: content goes in, a site or a clear error comes out | `tests/build/*.test.ts` | `astro build` in a throwaway copy of the site (Vitest) | `content.test.ts` |
 
-The live build shows no made-up values. `pnpm dev` and `pnpm build:made-up` do, and the web address picks the situation, such as `/?signals=no-birds`. The situations are listed in `src/signals/made-up.ts`.
+The live build shows no made-up values. `pnpm dev` and `pnpm build:made-up` do, and the web address picks the situation, such as `/?signals=no-birds`. The situations are listed in `src/signals/made-up.ts`. The Connect page has its own, such as `/connect?connect=signed-in`, listed in `src/connect/made-up.ts`.
 
 How something looks and moves is judged by eye. Write what a person still has to look at in `docs/testing/manual-checks.md`.
 

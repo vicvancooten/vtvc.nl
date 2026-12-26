@@ -3,12 +3,16 @@
  * never waits for one. It gives out only what a browser may see.
  */
 import { DurableObject } from 'cloudflare:workers';
+import { SpotifyLogin } from '../spotify/login.ts';
 import { dutchDay, readBirdPage, type Birds } from './bird-page.ts';
 import type { BirdSignal, Signals } from './types.ts';
 
 const hour = 60 * 60_000;
 
 export class SignalStore extends DurableObject {
+  /** Vic's login to Spotify, which stays in here: src/spotify/login.ts. */
+  readonly #spotify = new SpotifyLogin(this.ctx.storage.kv, this.env);
+
   constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
     super(ctx, env);
     // The very first visit starts the timer. From then on, each check plans the next one.
@@ -23,9 +27,28 @@ export class SignalStore extends DurableObject {
     return { ...(bird && { bird }) };
   }
 
+  /** Begins a sign-in to Spotify, which returns to `redirectUri`. */
+  startLogin(redirectUri: string) {
+    return this.#spotify.start(redirectUri);
+  }
+
+  finishLogin(state: string, code: string | null, redirectUri: string) {
+    return this.#spotify.finish(state, code, redirectUri);
+  }
+
+  /** What the browser with this session sees on the Connect page. */
+  connection(session: string | undefined) {
+    return this.#spotify.view(session);
+  }
+
+  disconnect(session: string | undefined) {
+    return this.#spotify.disconnect(session);
+  }
+
   override async alarm() {
     // First of all, so that whatever goes wrong below, there is a next time.
     await this.ctx.storage.setAlarm(Date.now() + hour);
+    this.#spotify.tidy();
     try {
       const { last, species } = await readBirdPage();
       const kept = last ?? this.#birds()?.last;

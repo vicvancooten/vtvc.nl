@@ -5,6 +5,20 @@ declare module '*/content/profile.yaml' {
   export default profile;
 }
 
+// Secrets of the Worker in Cloudflare (.env.example). Not declared in cloudflare.config.ts, because a
+// preview is deployed without them.
+declare namespace Cloudflare {
+  interface Env {
+    SPOTIFY_CLIENT_ID?: string;
+    SPOTIFY_CLIENT_SECRET?: string;
+    SPOTIFY_ACCOUNT_ID?: string;
+  }
+}
+
+declare module 'virtual:connect' {
+  export const connect: import('./connect/types.ts').Connect;
+}
+
 declare module 'virtual:signals' {
   export const signalsFor: import('./signals/types.ts').SignalsFor;
 }
