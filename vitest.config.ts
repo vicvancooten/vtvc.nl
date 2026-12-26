@@ -31,7 +31,12 @@ export default defineConfig({
           }),
         ],
         // Some tests let hours pass, check by check, which takes a while on a busy machine.
-        test: { name: 'site', include: ['tests/site/**/*.test.ts'], testTimeout: 30_000 },
+        test: {
+          name: 'site',
+          include: ['tests/site/**/*.test.ts'],
+          globalSetup: './tests/site/covers.ts',
+          testTimeout: 30_000,
+        },
       },
       {
         test: { name: 'build', include: ['tests/build/**/*.test.ts'], testTimeout: 60_000 },

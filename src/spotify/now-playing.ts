@@ -1,11 +1,12 @@
 /**
- * The track Vic is playing, with its tempo, kept by the Durable Object: the current one only, never
- * what came before. It goes away when the music has stopped, and when Spotify has been out of reach for too long.
+ * The track Vic is playing, with its tempo and the hue of its cover, kept by the Durable Object: the
+ * current one only, never what came before. It goes away when the music has stopped, and when Spotify
+ * has been out of reach for too long.
  */
 import { tempoOf } from '../reccobeats/tempo.ts';
+import { coverHue } from '../signals/cover-colour.ts';
 import { SlowDown } from '../signals/timetable.ts';
-import { nowPlaying, Refused } from './api.ts';
-import type { Music } from './api.ts';
+import { nowPlaying, Refused, type Music } from './api.ts';
 import type { SpotifyLogin } from './login.ts';
 
 const minute = 60_000;
@@ -21,12 +22,19 @@ const quietKey = 'reccobeats:quietUntil';
 /** How long that is when it doesn't say. */
 const quietUnsaid = 60 * minute;
 
+/** The track as it may be shown: with its tempo and the cover's hue, as far as they are known. */
+type Shown = Music & { tempo?: number; hue?: number };
+/** What Spotify says is playing. */
+type Heard = NonNullable<Awaited<ReturnType<typeof nowPlaying>>>;
+
 interface Playing {
   music: Music;
   /** The Spotify track ID, which tells one song from the next. */
   trackId?: string | undefined;
   /** Beats per minute, once ReccoBeats has said. */
   tempo?: number | undefined;
+  /** The cover's hue. Left out when it has no clear colour, and until that is known. */
+  hue?: number | undefined;
   /** When Spotify last said that this was playing. */
   confirmedAt: number;
   /** When the first check failed, of those since the last that got an answer. */
@@ -36,6 +44,12 @@ interface Playing {
 export class NowPlaying {
   readonly #kv: SyncKvStorage;
   readonly #login: SpotifyLogin;
+  /**
+   * Set while the colour of a new cover is worked out, so that track, cover and colour appear
+   * together. It holds what was shown before. It isn't stored: when the work is stopped halfway, it
+   * is gone, and the new track shows in CV green.
+   */
+  #meanwhile: { shown: Shown | undefined } | undefined;
 
   constructor(kv: SyncKvStorage, login: SpotifyLogin) {
     this.#kv = kv;
@@ -62,15 +76,11 @@ export class NowPlaying {
     if (!access.holds()) return;
 
     const now = Date.now();
-    const playing = this.#kv.get<Playing>(key);
     if (track) {
-      const { id: trackId, music } = track;
-      const same = playing !== undefined && playing.trackId === trackId;
-      this.#kv.put<Playing>(key, { music, trackId, tempo: same ? playing.tempo : undefined, confirmedAt: now });
-      // Once per track, and not waited for: the track is shown without it.
-      if (!same && trackId) void this.#findTempo(trackId);
+      await this.#keep(track, now);
       return;
     }
+    const playing = this.#kv.get<Playing>(key);
     if (!playing) return;
     if (now - playing.confirmedAt > pauseAllowed) this.#kv.delete(key);
     else {
@@ -81,17 +91,54 @@ export class NowPlaying {
   }
 
   /** What may be shown now. The limit on failing follows the clock, so it needs no further check. */
-  shown(): (Music & { tempo?: number }) | undefined {
+  shown(): Shown | undefined {
     const playing = this.#kv.get<Playing>(key);
+    // Nothing stored means nothing to show, also when Disconnect came while a colour was worked out.
     if (!playing || givenUp(playing)) return undefined;
-    const { music, tempo } = playing;
-    return { ...music, ...(tempo && { tempo }) };
+    if (this.#meanwhile) return this.#meanwhile.shown;
+    const { music, tempo, hue } = playing;
+    return { ...music, ...(tempo && { tempo }), ...(hue !== undefined && { hue }) };
   }
 
   /** Throws away a track that is no longer shown. */
   tidy() {
     const playing = this.#kv.get<Playing>(key);
     if (playing && givenUp(playing)) this.#kv.delete(key);
+  }
+
+  /**
+   * Keeps the track that is playing, and looks for what is new about it. The track is saved without a
+   * colour first, which also notes the cover: however the work on it ends, the same cover isn't tried
+   * again while it is the current one.
+   */
+  async #keep({ id: trackId, music, thumbnail }: Heard, confirmedAt: number) {
+    const before = this.#kv.get<Playing>(key);
+    const shown = this.shown();
+    const sameTrack = before !== undefined && before.trackId === trackId;
+    const sameCover = before?.music.cover === music.cover;
+    this.#kv.put<Playing>(key, {
+      music,
+      trackId,
+      tempo: sameTrack ? before.tempo : undefined,
+      hue: sameCover ? before.hue : undefined,
+      confirmedAt,
+    });
+    // Once per track, and not waited for: the track is shown without it.
+    if (!sameTrack && trackId) void this.#findTempo(trackId);
+    if (!sameCover) await this.#findHue(thumbnail, music.cover, shown);
+  }
+
+  /** Adds the hue of a new cover. Until then, what was `shown` before stays. */
+  async #findHue(thumbnail: string, cover: string, shown: Shown | undefined) {
+    this.#meanwhile = { shown };
+    try {
+      const hue = await coverHue(thumbnail);
+      const playing = this.#kv.get<Playing>(key);
+      // Vic may have disconnected while the cover was on its way.
+      if (hue !== undefined && playing?.music.cover === cover) this.#kv.put<Playing>(key, { ...playing, hue });
+    } finally {
+      this.#meanwhile = undefined;
+    }
   }
 
   /** Adds the tempo to the track, if that is still the one. Without it the record bumps all the same. */

@@ -97,7 +97,7 @@ describe('a visitor', () => {
       expect(html).toMatch(/<a[^>]*href="https:\/\/open\.spotify\.com\/track\/made-up"[^>]*>\s*<b[^>]*>Marbelune Drizzle</);
       expect(html).toContain('src="https://i.scdn.co/image/made-up-300"');
     }
-    // CV green and 100 BPM, until the site works out more of a track.
+    // CV green without a cover to read, and 100 BPM without a tempo.
     expect(await answerTo('/')).toContain('<body style="--beat: 0.6s"');
     expect(await answerTo('/signals')).toMatch(/<div data-signals data-beat="0\.6s">/);
   });

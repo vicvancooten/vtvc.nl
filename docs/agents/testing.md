@@ -43,7 +43,7 @@ Replace only two things: responses from outside services, and the clock. Never o
   afterEach(() => vi.restoreAllMocks());
   ```
 
-- **The clock**, in `tests/site`: `vi.useFakeTimers()` with `vi.setSystemTime(...)`, and `vi.useRealTimers()` afterwards. It doesn't fire Durable Object alarms, so call `runDurableObjectAlarm()` from `cloudflare:test`. It doesn't change SQLite's clock either, so pass the time in from code. To let time pass with checks running when they are due, use `pass()` or `keepOpen()` from `tests/site/clock.ts`. A made-up Spotify is in `tests/site/spotify.ts`.
+- **The clock**, in `tests/site`: `vi.useFakeTimers()` with `vi.setSystemTime(...)`, and `vi.useRealTimers()` afterwards. It doesn't fire Durable Object alarms, so call `runDurableObjectAlarm()` from `cloudflare:test`. It doesn't change SQLite's clock either, so pass the time in from code. To let time pass with checks running when they are due, use `pass()` or `keepOpen()` from `tests/site/clock.ts`. A made-up Spotify is in `tests/site/spotify.ts`, and the made-up covers it can show are drawn in `tests/site/covers.ts`.
   Pick a date years ahead, so that a planned check never runs by itself. `birds.test.ts` shows how.
 - **The clock**, in the browser: Playwright's `page.clock`.
 

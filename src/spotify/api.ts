@@ -99,9 +99,11 @@ export async function accountId(accessToken: string) {
 
 /**
  * The track that is playing, with its Spotify track ID. Music only: a podcast, an audiobook or a local
- * file is nothing.
+ * file is nothing. With it comes the narrowest cover there is, to work the colour out of.
  */
-export async function nowPlaying(accessToken: string): Promise<{ id: string | undefined; music: Music } | undefined> {
+export async function nowPlaying(
+  accessToken: string,
+): Promise<{ id: string | undefined; music: Music; thumbnail: string } | undefined> {
   const answer = await get<{ is_playing?: unknown; currently_playing_type?: string; item?: Track | null }>(
     accessToken,
     'me/player/currently-playing',
@@ -111,8 +113,10 @@ export async function nowPlaying(accessToken: string): Promise<{ id: string | un
   // Half an answer says nothing, not even that the music stopped.
   if (typeof is_playing !== 'boolean') throw new Error('Spotify left out whether it is playing');
   if (!is_playing || currently_playing_type !== 'track' || !item || item.is_local) return undefined;
-  const shown = music(item.name, item.artists, item.external_urls?.spotify, item.album?.images);
-  return shown && { id: item.id, music: shown };
+  const images = item.album?.images;
+  const shown = music(item.name, item.artists, item.external_urls?.spotify, images);
+  // Widest first, so the narrowest is the last one with an address.
+  return shown && { id: item.id, music: shown, thumbnail: images?.findLast((image) => image.url)?.url ?? shown.cover };
 }
 
 /** The album of the track at the top of Spotify's own list over about four weeks. */

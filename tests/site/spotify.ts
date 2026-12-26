@@ -41,6 +41,8 @@ export function madeUpSpotify() {
     me: (): Response => Response.json({ account_id: allowed, id: 'made-up-user' }),
     playing: (): Response => Response.json({ is_playing: true, currently_playing_type: 'track', item: track }),
     top: (): Response => Response.json({ items: [topTrack] }),
+    /** What Spotify's picture server answers. A test that is about colour puts a picture here. */
+    cover: (): Response => new Response('No such cover', { status: 404 }),
     track,
     /** Every request that reached it. */
     asked: [] as { url: string; method: string; headers: Headers; body: string }[],
@@ -56,7 +58,7 @@ export function spotifyAnswers(spotify: ReturnType<typeof madeUpSpotify>, otherw
     const request = new Request(input, init);
     const { url, method, headers } = request;
     const { host, pathname } = new URL(url);
-    const answer = {
+    const answer = host === 'i.scdn.co' ? () => spotify.cover() : {
       'accounts.spotify.com/api/token': spotify.token,
       'api.spotify.com/v1/me': spotify.me,
       'api.spotify.com/v1/me/player/currently-playing': spotify.playing,
