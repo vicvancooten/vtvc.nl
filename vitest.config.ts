@@ -11,6 +11,12 @@ export default defineConfig({
             config: './cloudflare.config.ts',
             main: './.cloudflare/output/v1/workers/default/bundle/entry.mjs',
             miniflare: {
+              // The secrets of the live site, made up.
+              bindings: {
+                SPOTIFY_CLIENT_ID: 'made-up-client-id',
+                SPOTIFY_CLIENT_SECRET: 'made-up-client-secret',
+                SPOTIFY_ACCOUNT_ID: 'made-up-account',
+              },
               // The built files, which the Worker asks for an address it has no page for.
               assets: {
                 directory: './.cloudflare/output/v1/workers/default/assets',

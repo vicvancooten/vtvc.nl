@@ -3,6 +3,7 @@
  * never waits for one. All visitors share those checks. It gives out only what a browser may see.
  */
 import { DurableObject } from 'cloudflare:workers';
+import { SpotifyLogin } from '../spotify/login.ts';
 import { dutchDay, readBirdPage, type Birds } from './bird-page.ts';
 import { Timetable } from './timetable.ts';
 import type { BirdSignal, Signals } from './types.ts';
@@ -11,6 +12,9 @@ const minute = 60_000;
 const hour = 60 * minute;
 
 export class SignalStore extends DurableObject {
+  /** Vic's login to Spotify, which stays in here: src/spotify/login.ts. */
+  readonly #spotify = new SpotifyLogin(this.ctx.storage.kv, this.env);
+
   /** Every source, with its own pace. */
   readonly #timetable = new Timetable(this.ctx.storage, {
     birds: { whileOpen: 2 * minute, otherwise: hour, check: () => this.#checkBirds() },
@@ -32,8 +36,27 @@ export class SignalStore extends DurableObject {
     return { ...(bird && { bird }) };
   }
 
+  /** Begins a sign-in to Spotify, which returns to `redirectUri`. */
+  startLogin(redirectUri: string) {
+    return this.#spotify.start(redirectUri);
+  }
+
+  finishLogin(state: string, code: string | null, redirectUri: string) {
+    return this.#spotify.finish(state, code, redirectUri);
+  }
+
+  /** What the browser with this session sees on the Connect page. */
+  connection(session: string | undefined) {
+    return this.#spotify.view(session);
+  }
+
+  disconnect(session: string | undefined) {
+    return this.#spotify.disconnect(session);
+  }
+
   override async alarm() {
     await this.#timetable.run();
+    this.#spotify.tidy();
   }
 
   async #checkBirds() {
