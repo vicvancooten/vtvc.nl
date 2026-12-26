@@ -194,7 +194,7 @@ export class SpotifyLogin {
 const heard = (music: Promise<Music | undefined>, slowedDown: SlowedDown): Promise<Heard> =>
   music.then(
     (found) => found ?? 'nothing',
-    async (error: unknown) => {
+    async (error: unknown): Promise<Heard> => {
       console.warn('Spotify could not be read after signing in.', error);
       if (error instanceof SlowDown) await slowedDown(error);
       return 'unknown';
