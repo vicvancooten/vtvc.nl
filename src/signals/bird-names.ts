@@ -344,6 +344,7 @@ const names: Record<string, string> = {
 
   // Warblers
   'Cettia cetti': "Cetti's Warbler",
+  'Cisticola juncidis': 'Zitting Cisticola',
   'Phylloscopus sibilatrix': 'Wood Warbler',
   'Phylloscopus bonelli': "Western Bonelli's Warbler",
   'Phylloscopus humei': "Hume's Warbler",

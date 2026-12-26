@@ -11,5 +11,5 @@ The site is one page with a few Signals and little traffic, and the fastest firs
 ## Consequences
 
 - No React or other UI framework in the browser. Small hand-written scripts are fine; the page must still feel premium.
-- The free plan allows 10 ms of CPU per request, which is not yet measured for this page. Measure it early in the build. If it does not fit, move to Astro on Vercel rather than to a paid Cloudflare plan. The page code carries over; the Durable Object does not.
+- The free plan allows 10 ms of CPU per request. The page fits: measured in #28 on the live site, before the Signals were on it, a request took 1 ms at p50 and 3 ms at p90, cold runs took up to 13 ms, and no request failed. Should it stop fitting, move to Astro on Vercel rather than to a paid Cloudflare plan. The page code carries over; the Durable Object does not.
 - The timer runs hourly when nobody is visiting. Only while a page is open does it speed up: at most every 15 seconds for music and every 2 minutes for birds, however many visitors there are. A visitor can briefly see an older "now playing" before the page corrects it. We accept that: nobody can tell, and it looks like a skipped track.
