@@ -1,5 +1,5 @@
 /** An open page on a clock of our own, whose requests for new values a test answers. */
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export const second = 1000;
 
@@ -87,4 +87,16 @@ export const movingOnce = (page: Page) =>
 export async function arrived(page: Page) {
   await expect.poll(() => out(page)).toBeGreaterThan(0.25);
   await expect.poll(() => movingOnce(page)).toBe(0);
+}
+
+/** Where each of these things stands and how large it is, for those that are on the page. */
+export async function boxes(things: Record<string, Locator>) {
+  const found: Record<string, number[]> = {};
+  for (const [name, thing] of Object.entries(things)) {
+    if (!(await thing.count())) continue;
+    // To whole pixels: text of another height can move a centred icon by a fraction of one.
+    const box = (await thing.boundingBox())!;
+    found[name] = [box.x, box.y, box.width, box.height].map(Math.round);
+  }
+  return found;
 }
