@@ -16,6 +16,7 @@ import {
   Refused,
   type Music,
 } from './api.ts';
+import { askForLately, keepLately } from './lately.ts';
 
 const minute = 60_000;
 const day = 24 * 60 * minute;
@@ -86,13 +87,16 @@ export class SpotifyLogin {
       // No account id is empty, so without the secret everyone is refused.
       if ((await accountId(accessToken)) !== this.#secrets.SPOTIFY_ACCOUNT_ID) return { result: 'refused' };
 
-      const [playing, album] = await Promise.all([heard(nowPlaying(accessToken)), heard(lately(accessToken))]);
+      const [playing, album] = await Promise.all([heard(nowPlaying(accessToken).then((track) => track?.music)), heard(lately(accessToken))]);
       const now = Date.now();
       const id = random();
       // Nothing is waited for from here on, so these are stored together.
       this.#kv.delete(accessKey);
       this.#kv.put<Login>(loginKey, { refreshToken, signedInAt: now });
       this.#kv.put<Session>(sessionKey, { id, expiresAt: now + sessionTime, playing, lately: album });
+      // Right after signing in, Lately is what was just read. If that failed, the next check asks.
+      if (album === 'unknown') askForLately(this.#kv);
+      else keepLately(this.#kv, album === 'nothing' ? undefined : album);
       return { result: 'connected', session: id };
     } catch (error) {
       console.warn('Signing in to Spotify failed.', error);

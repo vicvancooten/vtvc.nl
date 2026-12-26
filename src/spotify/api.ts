@@ -98,10 +98,12 @@ export async function accountId(accessToken: string) {
 }
 
 /**
- * The track that is playing. Music only: a podcast, an audiobook or a local file is nothing. With it
- * comes the narrowest cover there is, to work the colour out of.
+ * The track that is playing, with its Spotify track ID. Music only: a podcast, an audiobook or a local
+ * file is nothing. With it comes the narrowest cover there is, to work the colour out of.
  */
-export async function nowPlaying(accessToken: string): Promise<(Music & { thumbnail: string }) | undefined> {
+export async function nowPlaying(
+  accessToken: string,
+): Promise<{ id: string | undefined; music: Music; thumbnail: string } | undefined> {
   const answer = await get<{ is_playing?: unknown; currently_playing_type?: string; item?: Track | null }>(
     accessToken,
     'me/player/currently-playing',
@@ -112,17 +114,20 @@ export async function nowPlaying(accessToken: string): Promise<(Music & { thumbn
   if (typeof is_playing !== 'boolean') throw new Error('Spotify left out whether it is playing');
   if (!is_playing || currently_playing_type !== 'track' || !item || item.is_local) return undefined;
   const images = item.album?.images;
-  const track = music(item.name, item.artists, item.external_urls?.spotify, images);
+  const shown = music(item.name, item.artists, item.external_urls?.spotify, images);
   // Widest first, so the narrowest is the last one with an address.
-  return track && { ...track, thumbnail: images?.findLast((image) => image.url)?.url ?? track.cover };
+  return shown && { id: item.id, music: shown, thumbnail: images?.findLast((image) => image.url)?.url ?? shown.cover };
 }
 
 /** The album of the track at the top of Spotify's own list over about four weeks. */
 export async function lately(accessToken: string): Promise<Music | undefined> {
   const { items } = (await get<{ items?: Track[] }>(accessToken, 'me/top/tracks?time_range=short_term&limit=1')) ?? {};
   if (!Array.isArray(items)) throw new Error('Spotify sent no top list');
-  const album = items[0]?.album;
-  return album && music(album.name, album.artists, album.external_urls?.spotify, album.images);
+  const [first] = items;
+  if (!first) return undefined;
+  const { album } = first;
+  if (!album) throw new Error('Spotify left the album out');
+  return music(album.name, album.artists, album.external_urls?.spotify, album.images);
 }
 
 interface Artist {
@@ -142,6 +147,7 @@ interface Album {
 }
 
 interface Track {
+  id?: string;
   name?: string;
   artists?: Artist[];
   album?: Album;

@@ -171,8 +171,9 @@ describe('a new cover', () => {
         artist: 'The Quillopods',
         link: 'https://open.spotify.com/track/made-up',
         cover: 'https://i.scdn.co/image/made-up-300',
-        hue,
       },
+      trackId: 'made-up',
+      hue,
       confirmedAt: expect.any(Number),
     });
   });
