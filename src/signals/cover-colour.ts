@@ -28,6 +28,9 @@ export async function coverHue(address: string) {
   }
 }
 
+/** The decoder, once it has been started. Starting it takes CPU time, so it is kept for the next cover. */
+let decoder: Promise<void> | undefined;
+
 async function decodeJpeg(bytes: ArrayBuffer) {
   // Workers lack ImageData, which the decoder gives its answer as.
   globalThis.ImageData ??= class {
@@ -38,8 +41,15 @@ async function decodeJpeg(bytes: ArrayBuffer) {
     ) {}
   } as unknown as typeof ImageData;
   // A Worker can't compile WASM itself, so the module is handed over. The types don't say it can be.
-  await (init as unknown as (module: WebAssembly.Module) => Promise<void>)(wasm);
-  return (await decode(bytes)).data;
+  decoder ??= (init as unknown as (module: WebAssembly.Module) => Promise<void>)(wasm);
+  try {
+    await decoder;
+    return (await decode(bytes)).data;
+  } catch (error) {
+    // A picture it can't read may leave the decoder in a bad state.
+    decoder = undefined;
+    throw error;
+  }
 }
 
 const linear = Float64Array.from({ length: 256 }, (_, value) => {
