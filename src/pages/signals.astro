@@ -1,0 +1,20 @@
+---
+/**
+ * The Signals as they are now, which an open page asks for. Only the part of the page that shows
+ * them: src/signals/refresh.ts puts it in place.
+ */
+import { signalsFor } from 'virtual:signals';
+import Signals from '../components/Signals.astro';
+import { tintOf } from '../signals/tint.ts';
+import { beatOf } from '../signals/beat.ts';
+
+export const partial = true;
+
+Astro.response.headers.set('Cache-Control', 'no-store');
+// Without an answer this request fails, and the open page keeps what it shows.
+const signals = await signalsFor(Astro.url);
+---
+
+<div data-signals data-tint={tintOf(signals)} data-beat={beatOf(signals)}>
+  <Signals {...signals} />
+</div>

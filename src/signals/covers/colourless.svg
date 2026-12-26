@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">
+  <!-- Drawn for this repo: a very tired paperclip, without any colour. -->
+  <path fill="#8c8c8c" d="M0 0h300v300H0z"/>
+  <rect x="14" y="14" width="272" height="272" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="12 9"/>
+  <path fill="none" stroke="#eee" stroke-width="12" stroke-linecap="round" d="M118 92v106a32 32 0 0 0 64 0V80a48 48 0 0 0-96 0v120"/>
+  <path stroke="#222" stroke-width="7" stroke-linecap="round" d="M112 122h22M166 122h22"/>
+  <text x="150" y="272" fill="#fff" font-family="monospace" font-size="17" text-anchor="middle">made-up cover</text>
+</svg>

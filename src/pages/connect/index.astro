@@ -1,0 +1,144 @@
+---
+/**
+ * The unlisted page where Vic connects Spotify. Nothing links to it. A stranger sees what it does
+ * and the button; whoever just signed in also sees what was read, and can disconnect.
+ */
+import { connect } from 'virtual:connect';
+import Head from '../../components/Head.astro';
+import { sessionCookie } from '../../connect/cookies.ts';
+import { reminderDay, writtenDay } from '../../connect/dates.ts';
+import type { Heard } from '../../connect/types.ts';
+import { dutchDay } from '../../signals/dutch-day.ts';
+import '../../styles/theme.css';
+import '../../styles/touches.css';
+
+const connection = await connect.view(Astro.url, sessionCookie.get(Astro.cookies));
+
+const results: Record<string, string> = {
+  refused: "That Spotify account isn't the one for this site. Nothing changed.",
+  failed: "Signing in didn't work, and nothing changed. Try again.",
+  disconnected: 'Disconnected. The login and all Spotify data are deleted.',
+};
+const result = results[Astro.url.searchParams.get('result') ?? ''];
+
+const read: [string, Heard][] = connection
+  ? [
+      ['Now playing', connection.playing],
+      ['Lately', connection.lately],
+    ]
+  : [];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <Head title="Connect Spotify" />
+    <meta name="robots" content="noindex" />
+  </head>
+  <body>
+    <main>
+      <h1>Spotify on this site</h1>
+      {result && <p role="status">{result}</p>}
+      {
+        connection ? (
+          <>
+            <p>Signed in. The login ends on {writtenDay(dutchDay(connection.endsAt))}.</p>
+            <p class="quiet">Just read from Spotify:</p>
+            <dl>
+              {read.map(([label, heard]) => (
+                <>
+                  <dt>{label}</dt>
+                  <dd>
+                    {heard === 'nothing' ? (
+                      'Nothing'
+                    ) : heard === 'unknown' ? (
+                      "Spotify didn't answer"
+                    ) : (
+                      <a class="link" href={heard.link}>
+                        {heard.title} · {heard.artist}
+                      </a>
+                    )}
+                  </dd>
+                </>
+              ))}
+            </dl>
+            <p>
+              {/* With the page's own query, which chooses the made-up situation in a preview. */}
+              <a class="link ahead" href={`/connect/reminder.ics${Astro.url.search}`}>
+                Add a reminder for {writtenDay(reminderDay(connection.endsAt))}
+              </a>
+            </p>
+            <form method="post" action="/connect/disconnect">
+              <button type="submit">Disconnect</button>
+            </form>
+            <p class="quiet">Disconnect deletes the login and all Spotify data at once.</p>
+          </>
+        ) : (
+          <>
+            <p>Only Vic's own Spotify account is accepted here.</p>
+            <dl>
+              <dt>Read</dt>
+              <dd>What is playing now, and the track played most over about the last four weeks.</dd>
+              <dt>Shown</dt>
+              <dd>The track that is playing, or else that top track's album, with its cover and a link to Spotify.</dd>
+              <dt>Stored</dt>
+              <dd>The login, which ends after 180 days, and the current track and album. Disconnecting deletes it all.</dd>
+            </dl>
+            <form method="post" action="/connect/login">
+              <button type="submit">Connect Spotify</button>
+            </form>
+          </>
+        )
+      }
+    </main>
+  </body>
+</html>
+
+<style>
+  main {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    justify-content: center;
+    max-width: 560px;
+    min-height: 100svh;
+    margin: auto;
+    padding: 32px 22px;
+  }
+
+  h1 {
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+
+  [role='status'] {
+    font-weight: 600;
+  }
+
+  dt,
+  .quiet {
+    color: var(--quiet);
+  }
+
+  dt {
+    font-size: 15px;
+  }
+
+  dd {
+    margin-bottom: 10px;
+    overflow-wrap: anywhere;
+  }
+
+  button {
+    padding: 8px 18px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--text);
+    color: var(--background);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+  }
+</style>

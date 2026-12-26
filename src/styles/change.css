@@ -1,0 +1,8 @@
+/* The next song's colour, sweeping across the page from the record: src/signals/change.ts. */
+.wash {
+  position: fixed;
+  z-index: -1;
+  border-radius: 50%;
+  background: var(--background);
+  pointer-events: none;
+}

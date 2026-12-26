@@ -1,0 +1,15 @@
+# Local secrets, never committed
+.env*
+!.env.example
+
+# CV drafts and tailored CVs, never committed
+*.local.yaml
+
+# Dependencies and generated files
+node_modules/
+dist/
+.astro/
+.wrangler/
+.cloudflare/
+test-results/
+playwright-report/

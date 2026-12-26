@@ -1,0 +1,66 @@
+name: Check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+# One run at a time per branch, so that an older push can't deploy over a newer one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: pnpm check
+
+  # Puts the site online. A deploy leaves the secrets in Cloudflare as they are.
+  deploy:
+    needs: check
+    # After the final merge, drop "refs/heads/feat/initial-version" from this list, so that only
+    # main deploys.
+    if: github.event_name == 'push' && contains(fromJSON('["refs/heads/main", "refs/heads/feat/initial-version"]'), github.ref)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: pnpm exec cf deploy --message "$GITHUB_SHA"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  # A public preview of a pull request from this repo. A pull request from a fork only gets the
+  # checks: this job doesn't run for it, and GitHub gives it no secrets. A preview doesn't get the
+  # secrets of the live site.
+  preview:
+    needs: check
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Shows the preview's address on the pull request.
+    environment:
+      name: preview
+      url: ${{ steps.preview.outputs.url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - id: preview
+        # jq fails the step when Cloudflare gave no address. That happens until the first deploy
+        # has switched preview addresses on.
+        run: |
+          pnpm exec cf previews deploy --preview-name "pr-${{ github.event.number }}" > "$RUNNER_TEMP/preview.json"
+          url=$(jq --exit-status --raw-output '.preview_urls[0]' "$RUNNER_TEMP/preview.json")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Preview: $url" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          # A preview shows made-up Signals. The deploy above leaves this unset, so the live site never does.
+          MADE_UP_SIGNALS: '1'
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

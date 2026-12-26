@@ -1,0 +1,370 @@
+---
+import { signalsFor } from 'virtual:signals';
+import cvPublished from 'virtual:vtvc/cv-published';
+import profile from '../../content/profile.yaml';
+import photo from '../../content/photo.jpg?w=136;268;408;536;804&format=avif;jpg&as=picture';
+import Head from '../components/Head.astro';
+import Signals from '../components/Signals.astro';
+import '../styles/theme.css';
+import '../styles/touches.css';
+import '../styles/change.css';
+import type { Signals as SignalsShown } from '../signals/types.ts';
+import { tintOf } from '../signals/tint.ts';
+import { beatOf } from '../signals/beat.ts';
+import { cvAddress } from '../cv/files.ts';
+import { shareImage, shareImageSize } from '../share/files.ts';
+
+const { name, role, employer, city, email, links, page } = profile;
+
+let signals: SignalsShown = {};
+try {
+  signals = await signalsFor(Astro.url);
+} catch (error) {
+  // Whatever happens to the Signals, the page itself is there.
+  console.error('The Signals are out of reach.', error);
+}
+const tint = tintOf(signals);
+const beat = beatOf(signals);
+
+// A chat app or search engine gets these. They name vtvc.nl, wherever the page is served from.
+const title = `${name}, ${role}`;
+const home = new URL('/', Astro.site).href;
+const preview = {
+  'og:type': 'website',
+  'og:url': home,
+  'og:title': title,
+  'og:description': page.description,
+  'og:image': new URL(shareImage, home).href,
+  'og:image:width': String(shareImageSize.width),
+  'og:image:height': String(shareImageSize.height),
+  'og:image:alt': `${title} at ${employer}`,
+};
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <Head title={title} />
+    <meta name="description" content={page.description} />
+    <link rel="canonical" href={home} />
+    {Object.entries(preview).map(([property, content]) => <meta property={property} content={content} />)}
+    <meta name="twitter:card" content="summary_large_image" />
+    {/* Without a script there is nothing to click, so the address is spelled out instead. */}
+    <noscript>
+      <style is:inline>
+        main .actions .mail {
+          display: none;
+        }
+
+        main .actions .spelled {
+          display: inline;
+        }
+      </style>
+    </noscript>
+  </head>
+  <body style={[tint && `--tint: ${tint}`, beat && `--beat: ${beat}`].filter(Boolean).join('; ') || undefined}>
+    <main>
+      <div class="words">
+        <h1>{name}</h1>
+        <p class="role">{role} at {employer}, {city}</p>
+        <div class="intro">
+          {page.intro.map((paragraph) => <p>{paragraph}</p>)}
+          <p class="skills">{page.skills}</p>
+        </div>
+        <p class="actions">
+          {
+            cvPublished && (
+              <a class="button ahead" href={cvAddress}>
+                Read my CV
+              </a>
+            )
+          }
+          {/* A script puts the address together, so that programs can't read it off the page. */}
+          <span class="mail" data-user={email.user} data-domain={email.domain}>
+            <a class:list={[cvPublished ? 'link' : 'button']}>Email me</a>
+            <span class="copier">
+              <button class="copy" type="button" aria-label="Copy email address">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="9" y="9" width="11" height="11" rx="2" />
+                  <path d="M5 15V6a2 2 0 0 1 2-2h9" />
+                </svg>
+              </button>
+              <span class="tip" role="status"></span>
+            </span>
+          </span>
+          <span class:list={['spelled', { button: !cvPublished }]}>Email me: {email.user} [at] {email.domain}</span>
+          <a class="link out" href={links.linkedin}>LinkedIn</a>
+          <a class="link out" href={links.github}>GitHub</a>
+        </p>
+      </div>
+      <div class="aside" data-record={signals.record?.state === 'now-playing' ? 'arriving' : undefined}>
+        <picture>
+          {
+            Object.entries(photo.sources).map(([format, srcset]) => (
+              <source type={`image/${format}`} srcset={srcset} sizes="(max-width: 820px) 136px, min(268px, 33vh)" />
+            ))
+          }
+          <img src={photo.img.src} width={photo.img.w} height={photo.img.h} alt={`Portrait of ${name}`} />
+        </picture>
+        <Signals {...signals} />
+      </div>
+    </main>
+    <script>
+      import '../signals/refresh.ts';
+    </script>
+  </body>
+</html>
+
+<script>
+  const mail = document.querySelector<HTMLElement>('.mail')!;
+  const button = mail.querySelector('button')!;
+  const tip = mail.querySelector<HTMLElement>('.tip')!;
+  const address = `${mail.dataset['user']}@${mail.dataset['domain']}`;
+  let timer: number | undefined;
+
+  mail.querySelector('a')!.href = `mailto:${address}`;
+
+  function say(text: string) {
+    clearTimeout(timer);
+    tip.textContent = text;
+  }
+
+  button.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(address);
+      say('Copied');
+      timer = window.setTimeout(say, 1400, '');
+    } catch {
+      // The browser refused, so show the address, selected, to copy by hand.
+      say(address);
+      getSelection()?.selectAllChildren(tip);
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') say('');
+  });
+  document.addEventListener('pointerdown', (event) => {
+    if (!mail.contains(event.target as Node)) say('');
+  });
+</script>
+
+<style>
+  main {
+    --photo: min(268px, 33vh);
+    /* Wide enough for a Signal beside the photo, so the text never moves when one comes or goes. */
+    --aside: calc(var(--photo) + 243px);
+    --cover: calc(var(--photo) * 0.74);
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--aside);
+    gap: 80px;
+    align-items: center;
+    max-width: 1180px;
+    min-height: 100svh;
+    margin: auto;
+    padding: 32px;
+    /* The record's rings reach past the edges, which must not bring a scroll bar. */
+    overflow: clip;
+  }
+
+  h1 {
+    margin-left: -0.045em;
+    font-size: 80px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.045em;
+  }
+
+  .role {
+    margin-top: 14px;
+  }
+
+  .role,
+  .skills {
+    color: var(--quiet);
+  }
+
+  .intro {
+    max-width: 590px;
+    margin: 26px 0;
+  }
+
+  .intro p + p {
+    margin-top: 0.8em;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 22px;
+    align-items: center;
+  }
+
+  .mail {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  /* Only for without a script: see the head. */
+  .spelled {
+    display: none;
+  }
+
+  .copier {
+    position: relative;
+    display: flex;
+  }
+
+  /* The negative margin makes it easy to hit without taking more room. */
+  .copy {
+    margin: -6px;
+    padding: 6px;
+    border: 0;
+    background: none;
+    color: var(--quiet);
+    cursor: pointer;
+  }
+
+  .copy:hover {
+    color: var(--icon);
+  }
+
+  .copy svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+  }
+
+  /* Floats above the button, so that nothing moves. */
+  .tip {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    translate: -50%;
+    padding: 6px 9px;
+    border-radius: 5px;
+    background: var(--text);
+    color: var(--background);
+    font-size: 13px;
+    line-height: 1;
+    white-space: nowrap;
+    user-select: all;
+  }
+
+  /* Stays in the page while empty, so that screen readers hear what appears in it. */
+  .tip:empty {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .tip:not(:empty) {
+      animation: rise 0.2s;
+    }
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: -50% 4px;
+    }
+  }
+
+  .button {
+    padding: 8px 18px;
+    border-radius: 6px;
+    background: var(--text);
+    color: var(--background);
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  /*
+   * The photo with the record below it, each with its Signal beside it. On a laptop the rows keep
+   * their size whether or not they are filled, so nothing moves when a Signal comes or goes.
+   */
+  .aside {
+    display: grid;
+    grid-template-columns: var(--photo) minmax(0, 1fr);
+    /* The second row holds the record, or else the music Signal's two lines of title and artist. */
+    grid-template-rows: var(--photo) max(var(--cover), 6.3em + 54px);
+    gap: 22px;
+  }
+
+  /* Above the record's rings, which pass behind it. */
+  picture {
+    position: relative;
+    z-index: 1;
+    grid-area: 1 / 1;
+  }
+
+  picture img {
+    width: var(--photo);
+    height: var(--photo);
+    border-radius: 8px;
+  }
+
+  @media (min-width: 821px) and (max-height: 760px) {
+    main {
+      font-size: 17px;
+    }
+
+    h1 {
+      font-size: 64px;
+    }
+
+    .role {
+      margin-top: 8px;
+    }
+
+    .intro {
+      margin: 18px 0;
+    }
+
+    .intro p + p {
+      margin-top: 0.6em;
+    }
+  }
+
+  @media (max-width: 820px) {
+    main {
+      --photo: 136px;
+
+      display: flex;
+      flex-direction: column;
+      gap: 30px;
+      align-items: stretch;
+      padding: 28px 22px;
+      font-size: 17px;
+    }
+
+    h1 {
+      font-size: 46px;
+    }
+
+    .actions {
+      gap: 10px 13px;
+      font-size: 16px;
+    }
+
+    .button {
+      padding-inline: 12px;
+    }
+
+    .aside {
+      /* Nothing follows the record row here, so it takes no room when it is empty. */
+      grid-template-rows: var(--photo);
+      /* The record sits in the middle of a taller row, which adds to the space above it. */
+      gap: 12px 18px;
+    }
+
+    picture img {
+      border-radius: 4px;
+    }
+  }
+</style>

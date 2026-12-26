@@ -1,0 +1,40 @@
+import { execFileSync } from 'node:child_process';
+import { expect, it } from 'vitest';
+import { copySite, readOutput } from './run-build.ts';
+import { address } from '../profile.ts';
+
+const profile = 'content/profile.yaml';
+
+it.each([
+  ['a missing role', /^role: .*\n/m, '', '"role" is missing'],
+  ['a misspelled "links"', /^links:/m, 'lniks:', '"lniks" is not a known field'],
+  ['an empty city', /^city: .*$/m, 'city: ""', '"city": is empty'],
+])('stops the build at %s and says where it is', async (_mistake, find, replacement, message) => {
+  const site = await copySite();
+  await site.edit(profile, (text) => text.replace(find, replacement));
+
+  const { succeeded, output } = await site.build();
+
+  expect(succeeded).toBe(false);
+  expect(output).toContain(profile);
+  expect(output).toContain(message);
+});
+
+it('builds the page from the content file, and keeps the full email address out of it', async () => {
+  const site = await copySite();
+  await site.edit(profile, (text) => text.replace(/^city: .*$/m, 'city: Atlantis'));
+
+  const { succeeded, output } = await site.build();
+
+  expect(succeeded, output).toBe(true);
+  const built = await readOutput(site);
+  expect(built).toContain('Atlantis');
+  expect(built).not.toContain(address);
+});
+
+it('keeps the full email address out of the repo', () => {
+  // git grep ends with 1 when it finds nothing.
+  expect(() => execFileSync('git', ['grep', '--untracked', '-lF', address], { stdio: 'pipe' })).toThrow(
+    expect.objectContaining({ status: 1 }),
+  );
+});
