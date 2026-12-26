@@ -5,8 +5,10 @@ import { answerTo, keepOpen, pass } from './clock.ts';
 
 const minutes = 60_000;
 
+const stationNames: Record<string, string> = { 'Erithacus rubecula': 'Robin', 'Turdus merula': 'Blackbird' };
+
 /** One species as the bird page's file lists it. */
-function heard(sci: string, lastHeard: string | number, com = 'Name at the station') {
+function heard(sci: string, lastHeard: string | number, com = stationNames[sci]) {
   const lastSeenMs = typeof lastHeard === 'number' ? lastHeard : Date.parse(lastHeard);
   return { sci, com, n: 7, lastSeenMs, firstSeenMs: lastSeenMs - 5 * minutes };
 }
@@ -100,6 +102,22 @@ describe('the last bird heard', () => {
     expect(await visit()).toBe('Robin');
   });
 
+  it('is called what the bird page calls it', async () => {
+    birdPageLists(heard('Columba livia', '2030-01-15T11:00+01:00', 'Rock Pigeon'));
+
+    await check();
+
+    expect(await visit()).toBe('Rock Pigeon · 1 species today');
+  });
+
+  it('is called by our own name when the bird page gives none', async () => {
+    birdPageLists(heard('Columba livia', '2030-01-15T11:00+01:00', ' '));
+
+    await check();
+
+    expect(await visit()).toBe('Feral Pigeon · 1 species today');
+  });
+
   it('skips a species that is not on the list, and does not count it', async () => {
     birdPageLists(
       heard('Quillopodus orvathei', '2030-01-15T11:59+01:00'),
@@ -115,13 +133,13 @@ describe('the last bird heard', () => {
 
   it('counts a species once when the file knows it by an old and a new name', async () => {
     birdPageLists(
-      heard('Corvus monedula', '2030-01-15T10:00+01:00'),
-      heard('Coloeus monedula', '2030-01-15T11:00+01:00'),
+      heard('Corvus monedula', '2030-01-15T10:00+01:00', 'Western Jackdaw'),
+      heard('Coloeus monedula', '2030-01-15T11:00+01:00', 'Eurasian Jackdaw'),
     );
 
     await check();
 
-    expect(await visit()).toBe('Jackdaw · 1 species today');
+    expect(await visit()).toBe('Eurasian Jackdaw · 1 species today');
   });
 });
 
@@ -346,7 +364,7 @@ it('counts from midnight on the day that lasts 25 hours', async () => {
 it('keeps detection times and unknown fields to itself', async () => {
   const time = Date.parse('2030-01-15T11:47:13.219+01:00');
   birdPageAnswers(() => {
-    const species = { ...heard('Erithacus rubecula', time, 'Station robin'), station: 'Back garden' };
+    const species = { ...heard('Erithacus rubecula', time), station: 'Back garden' };
     return Response.json({ ...birdFile([species]), secret: 'Unknown to the site' });
   });
 
@@ -359,7 +377,7 @@ it('keeps detection times and unknown fields to itself', async () => {
   ];
   for (const answer of seen) {
     expect(answer).toContain('Robin');
-    for (const hidden of [String(time), String(time).slice(0, -3), '11:47', '10:47', '2030-01-15', 'Erithacus', 'Station', 'garden', 'Unknown']) {
+    for (const hidden of [String(time), String(time).slice(0, -3), '11:47', '10:47', '2030-01-15', 'Erithacus', 'garden', 'Unknown']) {
       expect(answer).not.toContain(hidden);
     }
   }

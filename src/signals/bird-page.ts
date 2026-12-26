@@ -27,11 +27,13 @@ export async function readBirdPage(): Promise<Birds> {
   const today = dutchDay(now);
   const heardToday = new Set<string>();
   let last: Birds['last'];
-  for (const { sci, lastSeenMs } of speciesIn(file, now + clockDifference)) {
-    const name = birdNames.get(sci);
-    if (!name) continue;
+  for (const { sci, com, lastSeenMs } of speciesIn(file, now + clockDifference)) {
+    const species = birdNames.get(sci);
+    if (!species) continue;
+    // Called what the bird page calls it. Our own name stands in when the file gives none.
+    const name = (typeof com === 'string' && com.trim()) || species;
     if (!last || lastSeenMs > last.heardAt) last = { name, heardAt: lastSeenMs };
-    if (dutchDay(lastSeenMs) === today) heardToday.add(name);
+    if (dutchDay(lastSeenMs) === today) heardToday.add(species);
   }
   return { ...(last && { last }), species: { count: heardToday.size, day: today } };
 }
@@ -46,7 +48,7 @@ function speciesIn(file: unknown, latest: number) {
   if (!Array.isArray(species) || !species.length || week?.truncated || !species.every((one) => isSpecies(one, latest))) {
     throw new Error("The bird page's file is not whole");
   }
-  return species as { sci: string; lastSeenMs: number }[];
+  return species as { sci: string; com?: unknown; lastSeenMs: number }[];
 }
 
 function isSpecies(one: Record<string, unknown> | null, latest: number) {

@@ -1,6 +1,7 @@
 /**
- * British English names of every wild bird that could plausibly be heard in the Netherlands, keyed on
- * scientific name. This is also the allow list: a species that isn't here is neither shown nor counted.
+ * Every wild bird that could plausibly be heard in the Netherlands, keyed on scientific name. This is
+ * the allow list: a species that isn't here is neither shown nor counted. The site shows the bird
+ * page's own name for a species; the British English name here stands in when the file has none.
  *
  * Sources don't agree on scientific names, so a species has its older and newer ones too. The name is
  * what counts as one species.
