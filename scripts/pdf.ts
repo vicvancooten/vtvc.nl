@@ -7,7 +7,7 @@ import { cvFileVariable } from '../src/content-plugin.ts';
 import { parseCv } from '../src/cv/content.ts';
 import { printPage } from '../src/cv/files.ts';
 import { checkLength, inBrowser } from '../src/cv/print.ts';
-import { parseProfile } from '../src/profile.ts';
+import { readProfile } from '../src/profile.ts';
 
 const root = resolve(import.meta.dirname, '..');
 
@@ -20,7 +20,7 @@ async function makePdf(argument: string) {
     throw new Error(`There is no file ${argument}`);
   });
   parseCv(source, file);
-  parseProfile(await readFile(join(root, 'content/profile.yaml'), 'utf8'), 'content/profile.yaml');
+  await readProfile(root);
 
   // Printed from a dev server of its own, so that nothing of this CV is written into a build.
   process.env[cvFileVariable] = path;

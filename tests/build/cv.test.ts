@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { parseCv } from '../../src/cv/content.ts';
 import { readPdf } from './read-pdf.ts';
 import { copySite, type Site } from './run-build.ts';
 
@@ -120,6 +121,29 @@ describe('a published CV', () => {
   });
 });
 
+// Made up, and put together here so that no phone number is written in the repo.
+const phoneNumber = ['06', '1234', '5678'].join(' ');
+
+// Other ways to write one, joined here for the same reason.
+const otherNotations = [
+  ['06', '12345678'].join('/'),
+  ['030', '1234567'].join('/'),
+  ['+31', '6', '12345678'].join('/'),
+  ['06', '12345678'].join('\u2013'), // en dash
+  ['06', '12345678'].join('\u2011'), // non-breaking hyphen
+  ['06', '1234', '5678'].join('\t'),
+  ['06', '1234', '5678'].join('\u202f'), // narrow non-breaking space
+];
+
+// Asked of the reader of the file itself: a build for each would take too long.
+it.each(otherNotations)('refuses a phone number written as %j', (notation) => {
+  expect(() => parseCv(`# ${notation}\n${sample}`, cv)).toThrow('phone number on line 1');
+});
+
+it.each(['2011 - 2015', '2011\u20132015', '2011/2015'])('takes %j for years, not a phone number', (years) => {
+  expect(() => parseCv(`# ${years}\n${sample}`, cv)).not.toThrow();
+});
+
 it('leaves the CV out of the site until it is published', async () => {
   const site = await copySite();
   await site.remove(cv);
@@ -132,9 +156,6 @@ it('leaves the CV out of the site until it is published', async () => {
   // The sample is made all the same, outside what gets deployed.
   expect((await readPdf(join(site.directory, 'dist/cv-sample.pdf'))).title).toBe('Vic van Cooten, CV');
 });
-
-// Made up, and put together here so that no phone number is written in the repo.
-const phoneNumber = ['06', '1234', '5678'].join(' ');
 
 it.each([
   ['enough for 3 pages', () => withRoles(12, 6), 'makes a CV of 3 pages'],
