@@ -50,6 +50,8 @@ export class Timetable<Name extends string> {
   readonly #storage: DurableObjectStorage;
   readonly #byName: Record<Name, Source>;
   readonly #sources: [name: Name, source: Source][];
+  /** The checks that have started and not yet ended. */
+  readonly #underway = new Map<Name, Promise<void>>();
 
   constructor(storage: DurableObjectStorage, sources: Record<Name, Source>) {
     this.#storage = storage;
@@ -78,13 +80,25 @@ export class Timetable<Name extends string> {
   /** Checks the sources that are due, when the alarm goes off. */
   async run() {
     const now = Date.now();
-    const due = this.#sources.filter(([name]) => (this.#plan(name)?.next ?? 0) <= now);
+    const due = this.#due(now);
     for (const [name, { whileOpen, otherwise }] of due) {
       this.#keep(name, { next: now + otherwise, soonest: now + whileOpen });
     }
     // Before any check, so that whatever goes wrong there, there is a next time.
-    await this.#setAlarm();
-    await Promise.all(due.map(([name, source]) => this.#check(name, source)));
+    const planned = this.#setAlarm();
+    // Noted before anything is waited for, so that whoever asks meanwhile finds them.
+    for (const [name, source] of due) {
+      const check = planned.then(() => this.#check(name, source)).finally(() => this.#underway.delete(name));
+      this.#underway.set(name, check);
+    }
+    await planned;
+    await Promise.all(this.#underway.values());
+  }
+
+  /** Done once nothing is waiting to be checked: what is due now, and what is under way. */
+  async catchUp() {
+    if (this.#due(Date.now()).length) await this.run();
+    else await Promise.all(this.#underway.values());
   }
 
   /**
@@ -103,6 +117,10 @@ export class Timetable<Name extends string> {
   /** Whether a wait that the source asked for is still running, for whoever asks outside a check. */
   asksToWait(name: Name) {
     return Date.now() < (this.#storage.kv.get<number>(`quiet:${name}`) ?? 0);
+  }
+
+  #due(now: number) {
+    return this.#sources.filter(([name]) => (this.#plan(name)?.next ?? 0) <= now);
   }
 
   async #check(name: Name, { check }: Source) {

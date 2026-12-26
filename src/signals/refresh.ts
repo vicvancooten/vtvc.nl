@@ -6,19 +6,14 @@ import { changeRecord, letOut } from './change.ts';
 import { aside, keepTime, put } from './swap.ts';
 import { arrive } from './touches.ts';
 
-const often = 15_000;
-const seldom = 60_000;
-const oftenFor = 10 * 60_000;
+/** From an answer to the next request. The server checks Spotify as often, at most. */
+const every = 15_000;
 const coverWithin = 10_000;
 
-/** When the visitor last came to the page, or back to it. It asks often for a while from then on. */
-let came = Date.now();
 /** When the server last answered. */
 let answered = 0;
 let asking = false;
 let timer: number | undefined;
-
-const pace = () => (Date.now() - came < oftenFor ? often : seldom);
 
 function askIn(wait: number) {
   window.clearTimeout(timer);
@@ -27,7 +22,6 @@ function askIn(wait: number) {
 
 async function ask() {
   asking = true;
-  const asked = Date.now();
   try {
     // With the page's own query, which chooses the made-up situation in a preview.
     const response = await fetch(`/signals${location.search}`, { signal: AbortSignal.timeout(10_000) });
@@ -41,8 +35,9 @@ async function ask() {
     // Offline or too slow. The next time may go better.
   } finally {
     asking = false;
-    // Counted from when this one began, so that a slow answer doesn't stretch the pace.
-    askIn(Math.max(0, asked + pace() - Date.now()));
+    // Counted from the answer: counted from the request, the next one could reach the server a
+    // moment before it may check again, and get the same values.
+    askIn(every);
   }
 }
 
@@ -74,14 +69,13 @@ async function loaded(next: Element) {
 
 /**
  * The page came into view or got the focus. It asks right away when its values are older than the
- * fast pace, and otherwise when they will be. So flicking between windows costs no requests.
+ * pace, and otherwise when they will be. So flicking between windows costs no requests.
  */
 function comeBack() {
-  came = Date.now();
   // A request on its way plans the next one itself.
   if (asking) return;
   const age = Date.now() - answered;
-  askIn(age > often ? 0 : pace() - age);
+  askIn(age > every ? 0 : every - age);
 }
 
 document.addEventListener('visibilitychange', comeBack);

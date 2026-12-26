@@ -31,4 +31,4 @@ export type RecordSignal = {
 );
 
 /** Where the page gets its Signals: `virtual:signals`, which src/signals-switch.ts fills in. */
-export type SignalsFor = (url: URL) => Signals | Promise<Signals>;
+export type SignalsFor = (url: URL, options?: { upToDate: boolean }) => Signals | Promise<Signals>;

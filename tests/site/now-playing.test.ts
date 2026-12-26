@@ -467,3 +467,23 @@ describe('what is stored', () => {
     expect(await shown()).toBeUndefined();
   });
 });
+
+describe('a page that is open', () => {
+  const next = 'Now playing · Sprocket Lullaby · The Quillopods';
+
+  it.each([
+    ['15 seconds', 15 * seconds],
+    ['a minute', minutes],
+    ['half an hour', 30 * minutes],
+  ])('gets what plays now, not what played at the check before, after %s', async (_, away) => {
+    await connect();
+    await keepOpen(15 * seconds);
+    expect(await shown()).toBe(current);
+
+    await pass(away);
+    plays(() => playing(track('Sprocket Lullaby')));
+
+    // One request, and nothing else runs in between.
+    expect(await shown('/signals')).toBe(next);
+  });
+});

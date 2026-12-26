@@ -75,8 +75,8 @@ export function spotifyAnswers(spotify: ReturnType<typeof madeUpSpotify>, otherw
 }
 
 /** The music Signal, as a visitor reads it in the first response. */
-export async function shown() {
-  const html = await answerTo('/');
+export async function shown(path = '/') {
+  const html = await answerTo(path);
   const [, signal] = html.match(/data-testid="words"[^>]*>(.*?)<svg/s) ?? [];
   if (!signal) {
     for (const gone of ['Now playing', 'Lately', 'i.scdn.co', 'Spotify']) expect(html).not.toContain(gone);
