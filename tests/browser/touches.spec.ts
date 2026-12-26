@@ -1,5 +1,5 @@
 import { devices, expect, test, type Page } from '@playwright/test';
-import { arrived, out } from './open-page.ts';
+import { arrived, next, open, out } from './open-page.ts';
 
 // The browser tests run on the build with made-up values: `pnpm build:made-up`.
 
@@ -112,27 +112,6 @@ test('only shows the strokes, briefly, with reduced motion', async ({ page }) =>
   await expect(page.getByTestId('chirps')).toHaveCSS('opacity', '0');
 });
 
-/** Opens the page on a clock of our own, and lets the next request bring another situation. */
-async function changeTo(page: Page, from: string, to: string) {
-  const now = { answer: from };
-  await page.clock.install();
-  await page.route(
-    (url) => url.pathname === '/signals',
-    async (route) => {
-      const url = new URL(route.request().url());
-      url.search = now.answer;
-      return route.fulfill({ response: await route.fetch({ url: url.href }) });
-    },
-  );
-  await page.goto(`/?${from}`);
-  await page.waitForLoadState('networkidle');
-  return async () => {
-    now.answer = to;
-    await page.clock.fastForward(15_000);
-    await page.waitForLoadState('networkidle');
-  };
-}
-
 for (const [motion, moved] of [
   ['no-preference', ['B', 'bird-icon']],
   ['reduce', []],
@@ -140,9 +119,10 @@ for (const [motion, moved] of [
   test(`brings in a new bird, with motion: ${motion}`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: motion });
     await remember(page);
-    const change = await changeTo(page, 'signals=changing&step=3', 'signals=changing&step=4');
+    const now = await open(page, 'changing&step=3');
 
-    await change();
+    now.answer = 'signals=changing&step=4';
+    await next(page, now);
 
     await expect(page.getByRole('link', { name: 'Blackbird' })).toBeVisible();
     expect([...(await seen(page))].sort()).toEqual(moved);
@@ -194,12 +174,33 @@ test('follows the drag and stops at once with reduced motion', async ({ page }) 
 
 test('keeps the record turned by hand when new values arrive', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const change = await changeTo(page, 'signals=changing&step=0', 'signals=changing&step=1');
+  const now = await open(page, 'changing&step=0');
   await spin(page);
 
-  await change();
+  now.answer = 'signals=changing&step=1';
+  await next(page, now);
 
   await expect(page.getByRole('link', { name: 'Kitestring Vellamy' })).toBeVisible();
+  expect(await turned(page)).toBeCloseTo(40, 0);
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
+test('spins a record again after one went away while held', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const now = await open(page);
+  const { from } = await onRecord(page);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  now.answer = 'signals=no-record';
+  await next(page, now);
+  // Let go away from the Signals, where the page doesn't hear of it.
+  await page.mouse.move(5, 5);
+  await page.mouse.up();
+
+  now.answer = 'signals=playing';
+  await next(page, now);
+  await spin(page);
+
   expect(await turned(page)).toBeCloseTo(40, 0);
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
@@ -257,11 +258,11 @@ test.describe('on a touch screen', () => {
   });
 
   test('toggles the peek with a tap, and keeps it when new values arrive', async ({ page }) => {
-    const change = await changeTo(page, 'signals=lately', 'signals=lately');
+    const now = await open(page, 'lately');
     await page.getByTestId('cover').tap();
     await expect.poll(() => out(page)).toBeGreaterThan(0.1);
 
-    await change();
+    await next(page, now);
     expect(await out(page)).toBeGreaterThan(0.1);
 
     await page.getByTestId('cover').tap();

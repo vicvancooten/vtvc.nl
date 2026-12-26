@@ -7,9 +7,9 @@
  * fading colour are scripted, because a CSS transition is now and then skipped just after the page
  * has loaded.
  */
+import { lively, reduced } from './motion.ts';
 import { aside, keepTime, put } from './swap.ts';
 
-const lively = 'cubic-bezier(0.15, 0.8, 0.25, 1)';
 /** How the record goes into its sleeve: quickly before the next song, calmly before Lately. */
 const whip = { duration: 300, easing: 'cubic-bezier(0.5, 0, 0.8, 0.4)' };
 const calm = { duration: 800, easing: 'cubic-bezier(0.3, 0.8, 0.2, 1)' };
@@ -19,7 +19,6 @@ let waiting: HTMLElement | undefined;
 /** The record coming out by itself after the first load. */
 let arrival: number | undefined;
 
-const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Nobody wants to, or can, see anything move. */
 const unmoved = () => reduced() || document.hidden;
 
@@ -41,11 +40,15 @@ export function changeRecord(next: HTMLElement) {
   }
 
   const move = moveTo(next);
-  if (move === 'swap') return swapAtOnce(next);
+  if (move === 'swap') {
+    // Without a record there is nothing left to let out.
+    if (!next.querySelector('.record')) stopMoving();
+    return swapAtOnce(next);
+  }
 
   window.clearTimeout(arrival);
   if (unmoved()) {
-    delete aside().dataset['record'];
+    stopMoving();
     return swapAtOnce(next);
   }
 
@@ -56,6 +59,12 @@ export function changeRecord(next: HTMLElement) {
   // The cover cuts once the record is in, however long this screen takes to get it there.
   if (going) void going.finished.then(cut, cut);
   else cut();
+}
+
+/** Leaves the record where its Record has it, also one that was still to come out. */
+function stopMoving() {
+  window.clearTimeout(arrival);
+  delete aside().dataset['record'];
 }
 
 /** Puts the record where `place` has it, sliding there from where it is now. */
@@ -73,7 +82,7 @@ function cut() {
   waiting = undefined;
 
   if (unmoved() || moveTo(next) !== 'song') {
-    delete aside().dataset['record'];
+    stopMoving();
     return swapAtOnce(next);
   }
 
