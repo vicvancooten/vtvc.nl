@@ -46,8 +46,9 @@ async function page() {
 }
 
 const store = () => exports.SignalStore.getByName('signals');
+const kept = () => runInDurableObject(store(), (_, state) => state.storage.kv.get('spotify:playing'));
 /** Everything the Durable Object keeps. Nothing shows it to the outside, by design. */
-const kept = () => runInDurableObject(store(), (_, state) => [...state.storage.kv.list()]);
+const keptAll = () => runInDurableObject(store(), (_, state) => [...state.storage.kv.list()]);
 
 /**
  * Holds the next cover back, and starts the check that fetches it. The Durable Object has to do its
@@ -165,7 +166,7 @@ describe('a new cover', () => {
     expect(cover!.url).toBe('https://i.scdn.co/image/made-up-64');
     expect(cover!.headers.get('authorization')).toBeNull();
     expect(await page()).toEqual({ title: 'Sprocket Lullaby', hue: expect.any(Number) });
-    for (const [, value] of await kept()) {
+    for (const [, value] of await keptAll()) {
       const stored = JSON.stringify(value, (_, part) =>
         part instanceof ArrayBuffer || ArrayBuffer.isView(part) ? 'binary' : part,
       );
