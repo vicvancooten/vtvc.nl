@@ -7,14 +7,22 @@ import { signalsFor } from 'virtual:signals';
 import Signals from '../components/Signals.astro';
 import { tintOf } from '../signals/tint.ts';
 import { beatOf } from '../signals/beat.ts';
+import { themeColours } from '../signals/theme-colour.ts';
 
 export const partial = true;
 
 Astro.response.headers.set('Cache-Control', 'no-store');
 // Without an answer this request fails, and the open page keeps what it shows.
 const signals = await signalsFor(Astro.url);
+const theme = themeColours(signals);
 ---
 
-<div data-signals data-tint={tintOf(signals)} data-beat={beatOf(signals)}>
+<div
+  data-signals
+  data-tint={tintOf(signals)}
+  data-beat={beatOf(signals)}
+  data-theme-light={theme.light}
+  data-theme-dark={theme.dark}
+>
   <Signals {...signals} />
 </div>

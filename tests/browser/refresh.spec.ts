@@ -276,6 +276,33 @@ test('asks nothing while hidden, and again on return when its values are old', a
   await expect.poll(() => now.asked).toBe(3);
 });
 
+const focus = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('focus')));
+
+test('asks again when the window gets the focus and its values are old', async ({ page }) => {
+  const now = await open(page);
+
+  // Fresh values: nothing is asked for.
+  await page.clock.fastForward(5 * second);
+  await focus(page);
+  await settle(page);
+  expect(now.asked).toBe(1);
+  await next(page, now, 10 * second);
+
+  // At the slow pace, with values that are 20 seconds old.
+  await page.clock.fastForward('11:00');
+  await expect.poll(() => now.asked).toBe(3);
+  await settle(page);
+  await page.clock.fastForward(20 * second);
+  expect(now.asked).toBe(3);
+  await focus(page);
+  await page.clock.runFor(1); // Right away.
+  await expect.poll(() => now.asked).toBe(4);
+  await settle(page);
+
+  // And often again from then on.
+  await next(page, now);
+});
+
 test('gives up on a cover that never arrives, and goes on asking', async ({ page }) => {
   const now = await open(page);
   let wanted = false;

@@ -18,6 +18,8 @@ const calm = { duration: 800, easing: 'cubic-bezier(0.3, 0.8, 0.2, 1)' };
 let waiting: HTMLElement | undefined;
 /** The record coming out by itself after the first load. */
 let arrival: number | undefined;
+/** The values the page was last painted with. */
+let painted: DOMStringMap = {};
 
 /** Puts a record that peeks out on request back: see src/signals/touches.ts. */
 const endPeek = () => aside().querySelector('.peek')?.setAttribute('aria-pressed', 'false');
@@ -126,6 +128,7 @@ function swap(next: HTMLElement) {
 
 /** Takes on the tempo and the colour that go with `next`. Text and shapes fade to the colour. */
 function paint(next: HTMLElement) {
+  painted = next.dataset;
   const { body } = document;
   const tint = () => getComputedStyle(body).getPropertyValue('--tint');
   const from = tint();
@@ -142,6 +145,22 @@ function paint(next: HTMLElement) {
 function swapAtOnce(next: HTMLElement) {
   if ((next.dataset['tint'] ?? '') !== document.body.style.getPropertyValue('--tint')) endSweep();
   swap(next);
+  colourBars();
+}
+
+/**
+ * Gives the browser's bars the page's new background. A sweep still shows the old one, so its end
+ * comes here again.
+ */
+function colourBars() {
+  if (document.querySelector('.wash')) return;
+  for (const [scheme, colour] of [
+    ['light', painted['themeLight']],
+    ['dark', painted['themeDark']],
+  ]) {
+    const meta = document.querySelector<HTMLMetaElement>(`meta[name="theme-color"][media*="${scheme}"]`);
+    if (meta && colour) meta.content = colour;
+  }
 }
 
 /** The record springs out with a fast spin, a thick ring leaves it and the note hops. */
@@ -199,4 +218,5 @@ function sweep(before: string) {
 function endSweep() {
   document.querySelectorAll('.wash').forEach((wash) => wash.remove());
   document.body.style.backgroundColor = '';
+  colourBars();
 }

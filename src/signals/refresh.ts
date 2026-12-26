@@ -11,13 +11,14 @@ const seldom = 60_000;
 const oftenFor = 10 * 60_000;
 const coverWithin = 10_000;
 
-const opened = Date.now();
+/** When the visitor last came to the page, or back to it. It asks often for a while from then on. */
+let came = Date.now();
 /** When the server last answered. */
 let answered = 0;
 let asking = false;
 let timer: number | undefined;
 
-const pace = () => (Date.now() - opened < oftenFor ? often : seldom);
+const pace = () => (Date.now() - came < oftenFor ? often : seldom);
 
 function askIn(wait: number) {
   window.clearTimeout(timer);
@@ -71,12 +72,21 @@ async function loaded(next: Element) {
   return Promise.race([decoded, tooSlow]);
 }
 
-document.addEventListener('visibilitychange', () => {
+/**
+ * The page came into view or got the focus. It asks right away when its values are older than the
+ * fast pace, and otherwise when they will be. So flicking between windows costs no requests.
+ */
+function comeBack() {
+  came = Date.now();
   // A request on its way plans the next one itself.
   if (asking) return;
   const age = Date.now() - answered;
   askIn(age > often ? 0 : pace() - age);
-});
+}
+
+document.addEventListener('visibilitychange', comeBack);
+// A window can stay in view while another one is used, and then only this tells of a return.
+window.addEventListener('focus', comeBack);
 
 letOut();
 askIn(0);

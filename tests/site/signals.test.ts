@@ -29,6 +29,9 @@ describe('what an open page asks for', () => {
     const response = await exports.default!.fetch('https://vtvc.nl/signals?signals=playing');
 
     expect(response.headers.get('Cache-Control')).toBe('no-store');
-    expect((await response.text()).replace(/\s/g, '')).toBe('<divdata-signals></div>');
+    // Only the theme colours, which are CV green without music.
+    expect((await response.text()).replace(/\s/g, '')).toBe(
+      '<divdata-signalsdata-theme-light="oklch(0.920.04166)"data-theme-dark="oklch(0.190.045166)"></div>',
+    );
   });
 });

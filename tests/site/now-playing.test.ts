@@ -100,7 +100,7 @@ describe('a visitor', () => {
     }
     // CV green without a cover to read, and 100 BPM without a tempo.
     expect(await answerTo('/')).toContain('<body style="--beat: 0.6s"');
-    expect(await answerTo('/signals')).toMatch(/<div data-signals data-beat="0\.6s">/);
+    expect(await answerTo('/signals')).toMatch(/<div data-signals data-beat="0\.6s" data-theme-light="[^"]*" data-theme-dark="[^"]*">/);
   });
 
   it('sees the next track by itself', async () => {

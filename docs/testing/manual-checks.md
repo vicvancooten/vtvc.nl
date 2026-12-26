@@ -22,6 +22,8 @@ What a person still has to look at, because a test can't judge it. Each ticket a
 - [ ] Once `vtvc.nl` is attached: a link sent in WhatsApp, Slack or LinkedIn shows the name, the description and the share image. (#44)
 - [ ] The "V" reads well in a tab, light and dark, and in Safari. (#44)
 - [ ] On a real phone on a slow connection, the first visit may keep the phone's own font instead of Hanken Grotesk, so that nothing jumps. Check that this looks acceptable, and that a reload shows Hanken. (#28)
+- [ ] On a real iPhone and Android phone, light and dark, with `?signals=changing` left open: the browser's bars have the page's colour and follow each new song. Safari may take it from the page itself rather than from the theme colour, so also look during a sweep. (#47)
+- [ ] `?signals=changing` in a window beside another one, left for more than 10 minutes: clicking back into it brings the newest values right away. (#47)
 - [ ] After the deploy, the live site shows the bird that https://birb.vtvc.nl lists as heard last, and with the page left open a newer one appears within a few minutes. (#31, #32)
 - [ ] The Connect page looks right on a laptop and a phone, light and dark: in a preview, open `/connect`, `/connect?connect=signed-in` and `/connect?result=refused`. (#33)
 - [ ] On the deployed site, sign in at `/connect` and open the calendar reminder on your phone: it lands in your calendar, 30 days before the end date, with a working link back. (#33)
