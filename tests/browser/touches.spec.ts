@@ -195,6 +195,7 @@ test('leans the photo and the cover towards a mouse pointing at them, and lets g
 });
 
 test('flips the cover to the artist with a drag, takes the artist\'s colour, and flips back', async ({ page }) => {
+  await remember(page);
   await page.goto('/?signals=playing');
   await arrived(page);
   const tint = () => page.evaluate(() => document.body.style.getPropertyValue('--tint'));
@@ -217,10 +218,35 @@ test('flips the cover to the artist with a drag, takes the artist\'s colour, and
   expect(await tint()).toContain('150');
   // A swipe isn't a click: nothing tips and no notes fly.
   await expect(page.locator('.note')).toHaveCount(0);
+  expect(await times(page)).not.toHaveProperty('cover');
+  expect(await times(page)).not.toHaveProperty('artist');
 
   await drag(box.x + box.width - 20, box.x + 20);
   await expect(aside).not.toHaveAttribute('data-flipped');
   expect(await tint()).toBe(colour);
+});
+
+test('shows the cover and its colour again on a new song, also by the same artist', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const now = await open(page, 'changing&step=0');
+  const tint = () => page.evaluate(() => document.body.style.getPropertyValue('--tint'));
+  const colour = await tint();
+  const box = (await page.getByTestId('cover').boundingBox())!;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + 20, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width - 20, y, { steps: 6 });
+  await page.mouse.up();
+  await expect(page.locator('.aside')).toHaveAttribute('data-flipped', '');
+  expect(await tint()).not.toBe(colour);
+
+  // Lately has the same artist picture as the song before it.
+  now.answer = 'signals=changing&step=3';
+  await next(page, now);
+
+  await expect(page.getByRole('link', { name: 'Teatime on Orvathe' })).toBeVisible();
+  await expect(page.locator('.aside')).not.toHaveAttribute('data-flipped');
+  expect(await tint()).not.toContain('150');
 });
 
 test('does not flip a cover that has no artist picture', async ({ page }) => {

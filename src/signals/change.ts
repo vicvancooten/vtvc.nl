@@ -59,7 +59,7 @@ function coloursOf(cover: Colours, record: Element | null | undefined): Colours 
 /** The page fades to the colours of the picture that is showing, as it does for a new song. */
 export function recolour() {
   covered ??= firstColours();
-  colour(coloursOf(covered, aside().querySelector('.record')), null);
+  colour(coloursOf(covered, aside().querySelector('.record')));
   colourBars();
 }
 /** The next frame in which the bars follow a fading background. */
@@ -89,6 +89,8 @@ export function changeRecord(next: HTMLElement) {
   }
 
   const move = moveTo(next);
+  // A new song or album shows its cover again. Other new values leave the cover as it is.
+  if (move !== 'swap' || coverOf(aside().querySelector('.record')) !== coverOf(next.querySelector('.record'))) unflip();
   if (move === 'swap') {
     // Without a record there is nothing left to let out.
     if (!next.querySelector('.record')) stopMoving();
@@ -96,8 +98,6 @@ export function changeRecord(next: HTMLElement) {
   }
 
   window.clearTimeout(arrival);
-  // A new song or album shows its cover again.
-  unflip();
   if (unmoved()) {
     stopMoving();
     return swapAtOnce(next);
@@ -153,11 +153,12 @@ function cut() {
   keepTime();
 }
 
+const coverOf = (record: Element | null) => record?.querySelector('.cover')?.getAttribute('src');
+
 function moveTo(next: HTMLElement) {
   const now = aside().querySelector('.record');
   const then = next.querySelector('.record');
   const playing = now?.classList.contains('now-playing');
-  const coverOf = (record: Element | null) => record?.querySelector('.cover')?.getAttribute('src');
 
   if (then?.classList.contains('now-playing')) return playing && coverOf(now) === coverOf(then) ? 'swap' : 'song';
   return then && playing ? 'lately' : 'swap';
@@ -166,7 +167,6 @@ function moveTo(next: HTMLElement) {
 function swap(next: HTMLElement) {
   // Music ends a peek, so that Lately starts again with the record inside.
   if (next.querySelector('.now-playing')) endPeek();
-  settle(next);
   put('.record', next);
   put('.music', next);
   paint(next);
@@ -176,7 +176,10 @@ function swap(next: HTMLElement) {
 /** Takes on the tempo and the colour that go with `next`. Text and shapes fade to the colour. */
 function paint(next: HTMLElement) {
   covered = coverColoursOf(next);
-  colour(coloursOf(covered, next.querySelector('.record')), next.dataset['beat']);
+  const { style } = document.body;
+  if (next.dataset['beat']) style.setProperty('--beat', next.dataset['beat']);
+  else style.removeProperty('--beat');
+  colour(coloursOf(covered, next.querySelector('.record')));
 }
 
 const coverColoursOf = ({ dataset }: HTMLElement): Colours => ({
@@ -186,21 +189,14 @@ const coverColoursOf = ({ dataset }: HTMLElement): Colours => ({
   themeDark: dataset['themeDark'],
 });
 
-/** The cover goes back to the front when the artist is another, or there is none to show. */
-function settle(next: HTMLElement) {
-  if (aside().querySelector('.artist')?.getAttribute('src') !== next.querySelector('.artist')?.getAttribute('src')) {
-    unflip();
-  }
-}
-
-/** Fades the page to these colours. The beat is left as it is when `beat` is null. */
-function colour(to: Colours, beat: string | null | undefined) {
+/** Fades the page to these colours. */
+function colour(to: Colours) {
   painted = to;
   const { body } = document;
   const read = (name: string) => getComputedStyle(body).getPropertyValue(name);
   const from = { '--tint': read('--tint'), '--strength': read('--strength') };
   body.getAnimations().forEach((animation) => animation.cancel());
-  const values = { tint: to.tint, strength: to.strength, ...(beat !== null && { beat }) };
+  const values = { tint: to.tint, strength: to.strength };
   for (const [name, value] of Object.entries(values)) {
     if (value) body.style.setProperty(`--${name}`, value);
     else body.style.removeProperty(`--${name}`);
@@ -214,7 +210,6 @@ function colour(to: Colours, beat: string | null | undefined) {
 /** A swap without a sweep, which also ends one that is still under way in an older colour. */
 function swapAtOnce(next: HTMLElement) {
   const { style } = document.body;
-  settle(next);
   const wanted = coloursOf(coverColoursOf(next), next.querySelector('.record'));
   const differs = (['tint', 'strength'] as const).some((name) => (wanted[name] ?? '') !== style.getPropertyValue(`--${name}`));
   if (differs) endSweep();
