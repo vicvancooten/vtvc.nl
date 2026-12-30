@@ -7,7 +7,8 @@ import { tempoOf } from '../reccobeats/tempo.ts';
 import { coverColour } from '../signals/cover-colour.ts';
 import { SlowDown } from '../signals/timetable.ts';
 import { nowPlaying, type Music } from './api.ts';
-import { artistShown, findArtist, type ArtistLook } from './artist.ts';
+import { artistShown, findArtist, type ArtistKept } from './artist.ts';
+import type { ArtistFace } from '../signals/types.ts';
 import type { SpotifyLogin } from './login.ts';
 
 const minute = 60_000;
@@ -24,20 +25,13 @@ const quietKey = 'reccobeats:quietUntil';
 const quietUnsaid = 60 * minute;
 
 /** The track as it may be shown: with its tempo and the cover's hue, as far as they are known. */
-type Shown = Music & {
-  tempo?: number;
-  hue?: number | null;
-  strength?: number;
-  artistImage?: string;
-  artistHue?: number | null;
-  artistStrength?: number;
-};
+type Shown = Music & { tempo?: number; hue?: number | null; strength?: number } & ArtistFace;
 /** Asks Spotify something with the access token of this check. */
 type Ask = <Answer>(read: (token: string) => Promise<Answer>) => Promise<Answer>;
 /** What Spotify says is playing. */
 type PlayingTrack = NonNullable<Awaited<ReturnType<typeof nowPlaying>>>;
 
-interface Playing {
+interface Playing extends ArtistKept {
   music: Music;
   /** The Spotify track ID, which tells one song from the next. */
   trackId?: string | undefined;
@@ -47,10 +41,6 @@ interface Playing {
   hue?: number | null | undefined;
   /** How much of that colour the cover has: src/signals/cover-colour.ts. */
   strength?: number | undefined;
-  /** The first artist's picture and its colour, once looked up. */
-  artist?: ArtistLook | undefined;
-  /** The artist whose picture was asked for, so that one that fails isn't asked for again and again. */
-  artistTried?: string | undefined;
   /** When Spotify last said that this was playing. */
   confirmedAt: number;
   /** When the first check failed, of those since the last that got an answer. */

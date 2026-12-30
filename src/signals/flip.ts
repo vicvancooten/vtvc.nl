@@ -5,8 +5,8 @@
  *
  * It listens on `.aside`, so that it also works for what turns up in an open page.
  */
-import { flipped, recolour } from './change.ts';
-import { aside as findAside } from './swap.ts';
+import { recolour } from './change.ts';
+import { aside as findAside, toggleFlip } from './swap.ts';
 
 const aside = findAside();
 
@@ -24,8 +24,7 @@ const onCover = (event: Event) => (event.target as Element).closest('.cover, .ar
 function turnOver() {
   // Without a picture of the artist the cover has no back.
   if (!aside.querySelector('.artist')) return;
-  if (flipped()) delete aside.dataset['flipped'];
-  else aside.dataset['flipped'] = '';
+  toggleFlip();
   recolour();
 }
 

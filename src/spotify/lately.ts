@@ -4,7 +4,8 @@
  */
 import { coverColour, type CoverColour } from '../signals/cover-colour.ts';
 import { lately, type Music } from './api.ts';
-import { artistShown, findArtist, type ArtistLook } from './artist.ts';
+import { artistShown, findArtist, type ArtistKept } from './artist.ts';
+import type { ArtistFace } from '../signals/types.ts';
 import type { SpotifyLogin } from './login.ts';
 
 const day = 24 * 60 * 60_000;
@@ -15,16 +16,12 @@ const keptFor = 7 * day;
 const key = 'spotify:lately';
 const askedKey = 'spotify:lately-asked';
 
-interface Kept {
+interface Kept extends ArtistKept {
   music: Music;
   /** The cover's hue, or null when it has no clear colour. Left out when it couldn't be read. */
   hue?: number | null | undefined;
   /** How much of that colour the cover has. */
   strength?: number | undefined;
-  /** The first artist's picture and its colour, once looked up. */
-  artist?: ArtistLook | undefined;
-  /** The artist whose picture was asked for, so that one that fails isn't asked for again and again. */
-  artistTried?: string | undefined;
   /** When Spotify last said that this was Lately. */
   checkedAt: number;
 }
@@ -109,15 +106,7 @@ export class Lately {
   }
 
   /** What may be shown now. The limit follows the clock, so it needs no check. */
-  shown():
-    | (Music & {
-        hue?: number | null;
-        strength?: number;
-        artistImage?: string;
-        artistHue?: number | null;
-        artistStrength?: number;
-      })
-    | undefined {
+  shown(): (Music & { hue?: number | null; strength?: number } & ArtistFace) | undefined {
     const kept = this.#kv.get<Kept>(key);
     if (!kept || tooOld(kept)) return undefined;
     const { music, hue, strength, artist } = kept;

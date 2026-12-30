@@ -7,7 +7,7 @@
  */
 
 import { lively, reduced } from './motion.ts';
-import { aside as findAside, beatFrom } from './swap.ts';
+import { aside as findAside, beatFrom, flipped } from './swap.ts';
 
 const aside = findAside();
 
@@ -199,7 +199,7 @@ aside.addEventListener('click', (event) => {
   }
   // The button that peeks is how the keyboard reaches the cover.
   // The face that shows: the artist's picture while the cover is flipped.
-  const face = aside.dataset['flipped'] === undefined ? '.cover' : '.artist';
+  const face = flipped() ? '.artist' : '.cover';
   const cover = target(event, '.cover, .artist, .peek')?.closest('.record')?.querySelector(face);
   if (cover) strum(cover, event);
   // With a mouse, pointing at the record is enough, which the style sheet does. A click from the

@@ -1,7 +1,8 @@
 import { reset, runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { exports } from 'cloudflare:workers';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, inject, it, vi } from 'vitest';
 import { answerTo, keepOpen, pass } from './clock.ts';
+import type { Covers } from './covers.ts';
 import { browser, madeUpSpotify, shown, spotifyAnswers } from './spotify.ts';
 import { inHtml, profile } from './profile.ts';
 
@@ -493,5 +494,94 @@ describe('a page that is open', () => {
 
     // One request, and nothing else runs in between.
     expect(await shown('/signals')).toBe(next);
+  });
+});
+
+describe("the artist's picture", () => {
+  const picture = 'https://i.scdn.co/image/made-up-artist';
+  const pictured = (id: string) =>
+    Response.json({
+      id,
+      name: 'The Quillopods',
+      images: [640, 320, 160].map((size) => ({ url: `${picture}-${size}`, width: size, height: size })),
+    });
+  const artistAsked = () => spotify.asked.filter((request) => request.url.includes('/v1/artists/'));
+  const colour = (name: keyof Covers) => () =>
+    new Response(Uint8Array.from(atob(inject('covers')[name]), (byte) => byte.charCodeAt(0)), {
+      headers: { 'Content-Type': 'image/jpeg' },
+    });
+
+  it('is on the page, with its colour, once the artist has been looked up', async () => {
+    spotify.artist = pictured;
+    spotify.cover = colour('red');
+    await connect();
+
+    await keepOpen(15 * seconds);
+
+    expect(artistAsked().map((request) => new URL(request.url).pathname)).toEqual(['/v1/artists/made-up-quillopods']);
+    for (const path of ['/', '/signals']) {
+      const html = await answerTo(path);
+      expect(html).toContain('data-testid="artist"');
+      expect(html).toContain(`src="${picture}-320"`);
+      expect(html).toMatch(/data-artist-tint="oklch\(0\.5 0\.4 \d+\)"/);
+      expect(html).toMatch(/data-artist-theme-light="oklch\(/);
+      expect(html).toMatch(/data-artist-theme-dark="oklch\(/);
+    }
+  });
+
+  it('is asked for once, however long the same artist plays', async () => {
+    spotify.artist = pictured;
+    await connect();
+
+    await keepOpen(minutes);
+
+    expect(artistAsked()).toHaveLength(1);
+    expect(await answerTo('/')).toContain(`src="${picture}-320"`);
+  });
+
+  it.each<[string, () => Response]>([
+    ['has no picture', () => Response.json({ images: [] })],
+    ['answers with an error', () => new Response('Oops', { status: 502 })],
+    ['cannot be reached', unreachable],
+  ])('is left out, and not asked for again, when the artist %s', async (_, answer) => {
+    spotify.artist = answer;
+    await connect();
+
+    await keepOpen(minutes);
+
+    expect(await shown()).toBe(current);
+    expect(await answerTo('/')).not.toContain('data-testid="artist"');
+    expect(await answerTo('/')).not.toContain('data-artist-');
+    expect(artistAsked()).toHaveLength(1);
+  });
+
+  it('is dropped when another artist plays', async () => {
+    spotify.artist = (id) => (id === 'made-up-quillopods' ? pictured(id) : Response.json({ images: [] }));
+    await connect();
+    await keepOpen(15 * seconds);
+    expect(await answerTo('/')).toContain(`src="${picture}-320"`);
+
+    plays(() => playing({ ...spotify.track, artists: [{ id: 'made-up-other', name: 'Oddny Brackwater' }] }));
+    await keepOpen(15 * seconds);
+
+    expect(await shown()).toBe('Now playing · Marbelune Drizzle · Oddny Brackwater');
+    expect(await answerTo('/')).not.toContain('data-testid="artist"');
+    expect(artistAsked().map((request) => new URL(request.url).pathname)).toEqual([
+      '/v1/artists/made-up-quillopods',
+      '/v1/artists/made-up-other',
+    ]);
+  });
+
+  it('stays when the next track is by the same artist', async () => {
+    spotify.artist = pictured;
+    await connect();
+    await keepOpen(15 * seconds);
+
+    plays(() => playing(track('Sprocket Lullaby')));
+    await keepOpen(15 * seconds);
+
+    expect(await shown()).toBe('Now playing · Sprocket Lullaby · The Quillopods');
+    expect(await answerTo('/')).toContain(`src="${picture}-320"`);
+    expect(artistAsked()).toHaveLength(1);
   });
 });

@@ -2,6 +2,19 @@
 
 export const aside = () => document.querySelector<HTMLElement>('.aside')!;
 
+/**
+ * The cover is turned over, to the artist's picture: src/signals/flip.ts. It is `data-flipped` on
+ * `.aside`, which the styles of src/components/Signals.astro go by.
+ */
+export const flipped = () => aside().dataset['flipped'] !== undefined;
+/** Turns the cover back to the front. */
+export const unflip = () => delete aside().dataset['flipped'];
+/** Turns the cover over, or back. */
+export function toggleFlip() {
+  if (flipped()) unflip();
+  else aside().dataset['flipped'] = '';
+}
+
 export function put(part: '.bird' | '.record' | '.music', next: HTMLElement) {
   const now = aside().querySelector<HTMLElement>(part);
   const then = next.querySelector<HTMLElement>(part);

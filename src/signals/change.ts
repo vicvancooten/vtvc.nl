@@ -8,7 +8,7 @@
  * has loaded.
  */
 import { lively, reduced } from './motion.ts';
-import { aside, keepTime, put } from './swap.ts';
+import { aside, flipped, keepTime, put, unflip } from './swap.ts';
 
 /** How the record goes into its sleeve: quickly before the next song, calmly before Lately. */
 const whip = { duration: 300, easing: 'cubic-bezier(0.5, 0, 0.8, 0.4)' };
@@ -30,11 +30,6 @@ interface Colours {
 let painted: Colours = {};
 /** The colours of the cover, which the page has while the cover is not flipped. */
 let covered: Colours | undefined;
-
-/** The cover is turned over, to the artist's picture: src/signals/flip.ts. */
-export const flipped = () => aside().dataset['flipped'] !== undefined;
-/** Turns the cover back. */
-const unflip = () => delete aside().dataset['flipped'];
 
 /** What the page is on its first load: the cover's colours, as the server painted them. */
 function firstColours(): Colours {

@@ -11,6 +11,15 @@ export interface BirdSignal {
   speciesToday: number;
 }
 
+/** The first artist's picture, which the cover flips to show. All left out when there is none. */
+export type ArtistFace = {
+  artistImage?: string;
+  /** The picture's hue, as `hue` is the cover's. The page takes it on when the cover is flipped. */
+  artistHue?: number | null;
+  /** How much of that colour the picture has. */
+  artistStrength?: number;
+};
+
 export type RecordSignal = {
   /** The track while playing, the album with Lately. */
   title: string;
@@ -26,15 +35,7 @@ export type RecordSignal = {
   hue?: number | null;
   /** How much of that colour the cover has, from 0.25 to 1. Left out counts as 1. */
   strength?: number;
-  /**
-   * The first artist's picture, which the cover flips to show. Left out when there is none.
-   */
-  artistImage?: string;
-  /** The picture's hue, as `hue` is the cover's. The page takes it on when the cover is flipped. */
-  artistHue?: number | null;
-  /** How much of that colour the picture has. */
-  artistStrength?: number;
-} & (
+} & ArtistFace & (
   | {
       state: 'now-playing';
       /** The album the track is on. Left out when unknown. */

@@ -1,8 +1,11 @@
 import type { Signals } from './types.ts';
 
 /** How strongly the page is tinted with that hue, when not fully. */
-export function strengthOf({ record }: Signals) {
-  return record?.hue == null ? undefined : record.strength;
+export const strengthOf = ({ record }: Signals) => strengthFrom(record?.hue, record?.strength);
+
+/** The strength only counts for a hue that is a colour. */
+function strengthFrom(hue: number | null | undefined, strength: number | undefined) {
+  return hue == null ? undefined : strength;
 }
 
 /** The colour that a hue gives the page: grey for null, and nothing for a hue that isn't known. */
@@ -20,6 +23,4 @@ export const tintOf = ({ record }: Signals) => tintFrom(record?.hue);
 /** The same for the artist's picture, which the page takes on while the cover is flipped. */
 export const artistTintOf = ({ record }: Signals) => tintFrom(record?.artistHue);
 
-export function artistStrengthOf({ record }: Signals) {
-  return record?.artistHue == null ? undefined : record.artistStrength;
-}
+export const artistStrengthOf = ({ record }: Signals) => strengthFrom(record?.artistHue, record?.artistStrength);
