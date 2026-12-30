@@ -18,9 +18,12 @@ concurrency:
 
 jobs:
   check:
-    # A pull request from a fork must not run on our own machine, so it isn't checked. A fork can
-    # edit this file, so the repository also has to ask for approval before running a fork's workflow.
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    # Only runs started by the repository's owner use our own machine, so a pull request from a bot
+    # or a fork isn't checked. Deploy and preview need this job, so they are skipped with it. A fork
+    # can edit this file, so the repository also has to ask for approval before running its workflow.
+    if: >-
+      github.triggering_actor == github.repository_owner &&
+      (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: [self-hosted, ci-runner]
     # Our runner shares its machine with other work, which can make this take twice as long.
     timeout-minutes: 30
