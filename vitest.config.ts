@@ -40,7 +40,8 @@ export default defineConfig({
         },
       },
       {
-        test: { name: 'build', include: ['tests/build/**/*.test.ts'], testTimeout: 60_000 },
+        // Each test builds the site, which takes minutes when the machine is busy with other work.
+        test: { name: 'build', include: ['tests/build/**/*.test.ts'], testTimeout: 240_000 },
       },
     ],
   },

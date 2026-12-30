@@ -22,7 +22,8 @@ jobs:
     # edit this file, so the repository also has to ask for approval before running a fork's workflow.
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: [self-hosted, ci-runner]
-    timeout-minutes: 15
+    # Our runner shares its machine with other work, which can make this take twice as long.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
