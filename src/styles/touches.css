@@ -65,6 +65,25 @@
   scale: 0.96;
 }
 
+/* The photo and the cover answer a click: src/signals/touches.ts. */
+.aside :is(picture img, .cover) {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* A note that flies out of the cover. It lives on the body, so that new values leave it be. */
+.note {
+  position: fixed;
+  width: 22px;
+  height: 20px;
+  margin: -10px -11px;
+  background: var(--icon);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='7 1 21 26'%3E%3Cpath d='M11 5.6 27 2v17.6a4.6 3.8-18 1 1-2.6-3.3V8.4L13.6 10.9v12.2a4.6 3.8-18 1 1-2.6-3.3Z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  pointer-events: none;
+  z-index: 2;
+}
+
 @media (hover: hover) {
   .link:hover {
     background-size: 100% 2px;

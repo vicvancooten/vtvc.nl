@@ -153,7 +153,11 @@ describe('signing in', () => {
       code: 'made-up-code',
       redirect_uri: 'https://vtvc.nl/connect/callback',
     });
-    for (const request of rest) expect(request.headers.get('authorization')).toBe('Bearer made-up-access-token');
+    // The cover comes from Spotify's picture server, which gets no token.
+    for (const request of rest) {
+      const api = new URL(request.url).host === 'api.spotify.com';
+      expect(request.headers.get('authorization')).toBe(api ? 'Bearer made-up-access-token' : null);
+    }
     expect(rest.map((request) => new URL(request.url).search)).toContain('?time_range=short_term&limit=1');
   });
 

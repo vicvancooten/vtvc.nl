@@ -1,4 +1,5 @@
 import { devices, expect, test, type Page } from '@playwright/test';
+import { portrait } from '../profile.ts';
 import { arrived, next, open, out } from './open-page.ts';
 
 // The browser tests run on the build with made-up values: `pnpm build:made-up`.
@@ -58,8 +59,10 @@ async function spin(page: Page) {
   const { from, to } = await onRecord(page);
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
-  await page.mouse.move(to.x, to.y, { steps: 4 });
-  await page.mouse.up();
+  await page.mouse.move(from.x + ((to.x - from.x) * 3) / 4, from.y + ((to.y - from.y) * 3) / 4, { steps: 3 });
+  // Sent together: a busy machine could otherwise leave the pointer resting before it lets go, which
+  // is not a flick.
+  await Promise.all([page.mouse.move(to.x, to.y), page.mouse.up()]);
 }
 
 test('chirps without a sound when the bird is clicked', async ({ page }) => {
@@ -129,6 +132,39 @@ for (const [motion, moved] of [
     await page.unrouteAll({ behavior: 'ignoreErrors' });
   });
 }
+
+test('wobbles the photo and sends rings out when it is clicked', async ({ page }) => {
+  await remember(page);
+  await page.goto('/?signals=lately');
+
+  await page.getByRole('img', { name: portrait }).click();
+
+  // The photo itself twice, for the wobble and its ring, and the picture around it for the second ring.
+  expect(await times(page)).toEqual({ IMG: 2, PICTURE: 1 });
+});
+
+test('tips the cover and lets notes fly out of it when it is clicked, and clears them up', async ({ page }) => {
+  await remember(page);
+  await page.goto('/?signals=playing');
+  await arrived(page);
+
+  await page.getByTestId('cover').click();
+
+  expect(await times(page)).toMatchObject({ cover: 1, note: 3 });
+  await expect(page.locator('.note')).toHaveCount(0);
+});
+
+test('keeps the photo and cover still with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await remember(page);
+  await page.goto('/?signals=playing');
+
+  await page.getByRole('img', { name: portrait }).click();
+  await page.getByTestId('cover').click();
+
+  expect(await seen(page)).toEqual([]);
+  await expect(page.locator('.note')).toHaveCount(0);
+});
 
 test('lets the record peek out of its sleeve when pointed at', async ({ page }) => {
   await page.goto('/?signals=lately');
@@ -324,8 +360,9 @@ test.describe('on a touch screen', () => {
     const cover = (await page.getByTestId('cover').boundingBox())!;
     const record = (await page.getByTestId('record').boundingBox())!;
     const strip = record.x + record.width - cover.x - cover.width;
-    expect(strip).toBeGreaterThan(33);
-    expect(strip).toBeLessThan(41);
+    // Wide enough for a finger.
+    expect(strip).toBeGreaterThan(55);
+    expect(strip / cover.width).toBeCloseTo(0.37, 1);
     const x = cover.x + cover.width + strip / 2;
     const y = record.y + record.height / 2;
 

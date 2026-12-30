@@ -50,6 +50,26 @@ test("has a green icon for a browser that can't switch", async ({ page, request 
   expect([red, green, blue]).toEqual([0x2c, 0x5a, 0x48]);
 });
 
+// Whether a browser then offers to install it can't be asked of the headless one the tests use.
+test('gives a browser what it needs to install the site as an app', async ({ page, request }) => {
+  await page.goto('/');
+  const browser = await page.context().newCDPSession(page);
+
+  const { url, errors } = await browser.send('Page.getAppManifest');
+  expect(new URL(url).pathname).toBe('/manifest.webmanifest');
+  expect(errors).toEqual([]);
+  const manifest = await (await request.get(url)).json();
+  expect(manifest).toMatchObject({ name, start_url: '/', display: 'standalone' });
+  const apple = await page.locator('link[rel="apple-touch-icon"]').getAttribute('href');
+  for (const [address, size] of [
+    ...manifest.icons.map((icon: { src: string; sizes: string }) => [icon.src, Number.parseInt(icon.sizes, 10)]),
+    [apple, 180],
+  ]) {
+    const picture = await sharp(await (await request.get(address)).body()).metadata();
+    expect([picture.width, picture.height], address).toEqual([size, size]);
+  }
+});
+
 test('leads a visitor who followed a wrong link home', async ({ page }) => {
   const response = await page.goto('/nothing-here');
 

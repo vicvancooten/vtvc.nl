@@ -119,19 +119,22 @@ export async function nowPlaying(
   if (!item.name) throw new Error('Spotify left the title out');
   const images = item.album?.images;
   const shown = music(item.name, item.artists, item.external_urls?.spotify, images);
-  // Widest first, so the narrowest is the last one with an address.
-  return shown && { id: item.id, music: shown, thumbnail: images?.findLast((image) => image.url)?.url ?? shown.cover };
+  return shown && { id: item.id, music: shown, thumbnail: narrowest(images) ?? shown.cover };
 }
 
-/** The album of the track at the top of Spotify's own list over about four weeks. */
-export async function lately(accessToken: string): Promise<Music | undefined> {
+/**
+ * The album of the track at the top of Spotify's own list over about four weeks, with the narrowest
+ * cover there is, to work the colour out of.
+ */
+export async function lately(accessToken: string): Promise<{ music: Music; thumbnail: string } | undefined> {
   const { items } = (await get<{ items?: Track[] }>(accessToken, 'me/top/tracks?time_range=short_term&limit=1')) ?? {};
   if (!Array.isArray(items)) throw new Error('Spotify sent no top list');
   if (!items.length) return undefined;
   const album = items[0]?.album;
   if (!album) throw new Error('Spotify left the album out');
   if (!album.name) throw new Error('Spotify left the title out');
-  return music(album.name, album.artists, album.external_urls?.spotify, album.images);
+  const shown = music(album.name, album.artists, album.external_urls?.spotify, album.images);
+  return shown && { music: shown, thumbnail: narrowest(album.images) ?? shown.cover };
 }
 
 interface Artist {
@@ -158,6 +161,9 @@ interface Track {
   is_local?: boolean;
   external_urls?: { spotify?: string };
 }
+
+/** Spotify lists the widest first, so the narrowest is the last one with an address. */
+const narrowest = (images: Image[] | undefined) => images?.findLast((image) => image.url)?.url;
 
 /** Nothing without a cover and a link to Spotify: its rules ask to show both. */
 function music(

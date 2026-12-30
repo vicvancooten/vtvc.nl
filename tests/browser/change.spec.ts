@@ -139,7 +139,7 @@ test('moves calmly to Lately', async ({ page }) => {
   expect(cut.out).toBeLessThan(0.02);
   expect(cut.moving).toEqual(['BODY 0.6']);
   await expect.poll(() => movingOnce(page)).toBe(0);
-  expect(hue(await backgroundColour(page))).toBeCloseTo(165, -1);
+  expect(hue(await backgroundColour(page))).toBeCloseTo(230, -1);
   expect(await out(page)).toBeLessThanOrEqual(0);
   expect(await places(page)).toEqual(before);
 });
@@ -195,7 +195,7 @@ test('ends with the latest values when a change arrives as the record first come
   await expect(page.getByText('Lately', { exact: true })).toBeVisible();
   await expect.poll(() => movingOnce(page)).toBe(0);
   expect(await out(page)).toBeLessThanOrEqual(0);
-  expect(hue(await backgroundColour(page))).toBeCloseTo(165, -1);
+  expect(hue(await backgroundColour(page))).toBeCloseTo(230, -1);
 });
 
 test('slides a later peek after the Record went away before it came out', async ({ page }) => {

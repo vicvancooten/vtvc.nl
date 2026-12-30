@@ -1,7 +1,8 @@
 /**
- * Lately, kept by the Durable Object: the current album only. It is asked for once a day, and goes
- * away when Spotify hasn't answered for too long.
+ * Lately, kept by the Durable Object: the current album only, with the hue of its cover. It is asked
+ * for once a day, and goes away when Spotify hasn't answered for too long.
  */
+import { coverHue } from '../signals/cover-colour.ts';
 import { lately, type Music } from './api.ts';
 import type { SpotifyLogin } from './login.ts';
 
@@ -15,16 +16,32 @@ const askedKey = 'spotify:lately-asked';
 
 interface Kept {
   music: Music;
+  /** The cover's hue. Left out when it has no clear colour, or couldn't be read. */
+  hue?: number | undefined;
   /** When Spotify last said that this was Lately. */
   checkedAt: number;
 }
 
-/** Keeps what Spotify has just answered. An empty list means that there is no Lately. */
-export function keepLately(kv: SyncKvStorage, music: Music | undefined) {
-  const now = Date.now();
-  kv.put<number>(askedKey, now);
-  if (music) kv.put<Kept>(key, { music, checkedAt: now });
-  else kv.delete(key);
+/**
+ * Keeps what Spotify has just answered. An empty list means that there is no Lately. The colour of a
+ * new cover is worked out first, so that album, cover and colour appear together; `holds` then says
+ * whether the answer may still be kept.
+ */
+export async function keepLately(
+  kv: SyncKvStorage,
+  album: Awaited<ReturnType<typeof lately>>,
+  holds: () => boolean,
+) {
+  kv.put<number>(askedKey, Date.now());
+  if (!album) {
+    kv.delete(key);
+    return;
+  }
+  const { music, thumbnail } = album;
+  const before = kv.get<Kept>(key);
+  // A cover without a known hue is tried again the next day.
+  const hue = (before?.music.cover === music.cover ? before.hue : undefined) ?? (await coverHue(thumbnail));
+  if (holds()) kv.put<Kept>(key, { music, hue, checkedAt: Date.now() });
 }
 
 /** The next check asks, however recent the last one was. */
@@ -50,14 +67,16 @@ export class Lately {
 
     // Before asking, so that a failure also waits a day.
     this.#kv.put<number>(askedKey, Date.now());
-    const music = await this.#login.readWith(access.token, lately);
-    if (access.holds()) keepLately(this.#kv, music);
+    const album = await this.#login.readWith(access.token, lately);
+    if (access.holds()) await keepLately(this.#kv, album, access.holds);
   }
 
   /** What may be shown now. The limit follows the clock, so it needs no check. */
-  shown(): Music | undefined {
+  shown(): (Music & { hue?: number }) | undefined {
     const kept = this.#kv.get<Kept>(key);
-    return kept && !tooOld(kept) ? kept.music : undefined;
+    if (!kept || tooOld(kept)) return undefined;
+    const { music, hue } = kept;
+    return { ...music, ...(hue !== undefined && { hue }) };
   }
 
   /** Throws away an album that is no longer shown. */

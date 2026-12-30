@@ -1,12 +1,13 @@
 import { abortAllDurableObjects, reset, runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { exports } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, inject, it, vi } from 'vitest';
-import { answerTo, keepOpen } from './clock.ts';
+import { answerTo, keepOpen, pass } from './clock.ts';
 import type { Covers } from './covers.ts';
 import { browser, madeUpSpotify, spotifyAnswers } from './spotify.ts';
 
 const seconds = 1000;
 const minutes = 60 * seconds;
+const days = 24 * 60 * minutes;
 
 let spotify: ReturnType<typeof madeUpSpotify>;
 /** The address of every cover that was fetched. */
@@ -127,6 +128,44 @@ describe('the cover decides the page colour', () => {
 
     expect(await page()).toEqual({ title: 'Marbelune Drizzle', hue: undefined });
     expect(fetched()).toHaveLength(1);
+  });
+});
+
+describe('the cover of Lately', () => {
+  beforeEach(() => {
+    spotify.playing = () => new Response(null, { status: 204 });
+  });
+
+  it('decides the page colour too, from the narrowest one', async () => {
+    spotify.cover = picture('mutedBlue');
+    await connect();
+
+    const { title, hue } = await page();
+    expect(title).toBe('Umbrella Weather');
+    expect(hue).toBeGreaterThanOrEqual(235);
+    expect(hue).toBeLessThanOrEqual(265);
+    expect(await answerTo('/signals')).toContain(`data-tint="oklch(0.5 0.4 ${hue})"`);
+  });
+
+  it('is read once, with the album checked every day', async () => {
+    spotify.cover = picture('red');
+    const vic = browser();
+    await vic.signIn();
+
+    await pass(2 * days);
+
+    expect(fetched().map((request) => request.url)).toEqual(['https://i.scdn.co/image/made-up-64']);
+    expect((await page()).hue).toBeDefined();
+  });
+
+  it("leaves it CV green when it can't be loaded, and is tried again the next day", async () => {
+    await connect();
+    expect(await page()).toEqual({ title: 'Umbrella Weather', hue: undefined });
+
+    spotify.cover = picture('red');
+    await pass(2 * days);
+
+    expect((await page()).hue).toBeDefined();
   });
 });
 

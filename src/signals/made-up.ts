@@ -30,6 +30,7 @@ const lately: RecordSignal = {
   artist: 'Fennick Mollusco',
   link: 'https://open.spotify.com/album/made-up',
   cover: picture(latelyCover),
+  hue: 230,
 };
 
 const colourless: RecordSignal = {

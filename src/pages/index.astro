@@ -74,7 +74,7 @@ const preview = {
         <p class="actions">
           {
             cvPublished && (
-              <a class="button ahead" href={cvAddress}>
+              <a class="button ahead" href={cvAddress} target="_blank" rel="noopener">
                 Read my CV
               </a>
             )
@@ -93,15 +93,15 @@ const preview = {
             </span>
           </span>
           <span class:list={['spelled', { button: !cvPublished }]}>Email me: {email.user} [at] {email.domain}</span>
-          <a class="link out" href={links.linkedin}>LinkedIn</a>
-          <a class="link out" href={links.github}>GitHub</a>
+          <a class="link out" href={links.linkedin} target="_blank" rel="noopener">LinkedIn</a>
+          <a class="link out" href={links.github} target="_blank" rel="noopener">GitHub</a>
         </p>
       </div>
       <div class="aside" data-record={signals.record?.state === 'now-playing' ? 'arriving' : undefined}>
         <picture>
           {
             Object.entries(photo.sources).map(([format, srcset]) => (
-              <source type={`image/${format}`} srcset={srcset} sizes="(max-width: 820px) 136px, min(268px, 33vh)" />
+              <source type={`image/${format}`} srcset={srcset} sizes="(max-width: 820px) min(200px, 54vw), min(268px, 33vh)" />
             ))
           }
           <img src={photo.img.src} width={photo.img.w} height={photo.img.h} alt={`Portrait of ${name}`} />
@@ -303,10 +303,15 @@ const preview = {
     grid-area: 1 / 1;
   }
 
+  /* The picture has the photo's corners too, for the rings of a click. */
+  picture,
+  picture img {
+    border-radius: 8px;
+  }
+
   picture img {
     width: var(--photo);
     height: var(--photo);
-    border-radius: 8px;
   }
 
   @media (min-width: 821px) and (max-height: 760px) {
@@ -331,40 +336,70 @@ const preview = {
     }
   }
 
+  /*
+   * A phone has one column down the middle: the photo, the words, then the Signals, the music before
+   * the bird.
+   */
   @media (max-width: 820px) {
     main {
-      --photo: 136px;
+      --photo: min(200px, 54vw);
+      --cover: min(180px, 48vw);
 
       display: flex;
       flex-direction: column;
-      gap: 30px;
-      align-items: stretch;
-      padding: 28px 22px;
+      gap: 26px;
+      align-items: center;
+      padding: 36px 22px 48px;
       font-size: 17px;
+      text-align: center;
+    }
+
+    /* The record's rings pass behind the words. */
+    .words {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 520px;
     }
 
     h1 {
-      font-size: 46px;
+      margin-left: 0;
+      font-size: clamp(38px, 11.8vw, 46px);
+    }
+
+    .role {
+      text-wrap: balance;
+    }
+
+    .intro {
+      margin-inline: auto;
+      text-wrap: pretty;
     }
 
     .actions {
-      gap: 10px 13px;
+      justify-content: center;
+      gap: 16px 22px;
       font-size: 16px;
     }
 
-    .button {
-      padding-inline: 12px;
+    /* The first action gets a line of its own. */
+    .actions .button {
+      flex-basis: 100%;
+      padding-block: 11px;
     }
 
+    /* Its parts join the column, so that the photo can go above the words. */
     .aside {
-      /* Nothing follows the record row here, so it takes no room when it is empty. */
-      grid-template-rows: var(--photo);
-      /* The record sits in the middle of a taller row, which adds to the space above it. */
-      gap: 12px 18px;
+      display: contents;
     }
 
+    picture {
+      order: -1;
+    }
+
+    picture,
     picture img {
-      border-radius: 4px;
+      border-radius: 16px;
     }
   }
 </style>

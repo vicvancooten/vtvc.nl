@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { existsSync } from 'node:fs';
-import { address, spelled } from '../profile.ts';
+import { address, name, spelled } from '../profile.ts';
 
 // Committing the CV file publishes it, which puts its button first on the page.
 const published = existsSync(new URL('../../content/cv.yaml', import.meta.url));
@@ -8,12 +8,14 @@ const published = existsSync(new URL('../../content/cv.yaml', import.meta.url));
 const emailLink = (page: Page) => page.getByRole('link', { name: 'Email me' });
 const copyButton = (page: Page) => page.getByRole('button', { name: 'Copy email address' });
 
-/** Where every action and paragraph is, to see that nothing moved. */
+/** Where every action and paragraph is on the page, however far it is scrolled, to see that nothing moved. */
 const layout = (page: Page) =>
   page.locator('h1, p, a, button, img').evaluateAll((elements) =>
-    elements.map((element) => {
+    // What has no box, such as a hidden button, is nowhere, scrolled or not.
+    elements.filter((element) => element.getClientRects().length).map((element) => {
       const { x, y, width, height } = element.getBoundingClientRect();
-      return [x, y, width, height];
+      // A click scrolls to a button that is out of view, which moves nothing on the page.
+      return [x + scrollX, y + scrollY, width, height];
     }),
   );
 
@@ -141,6 +143,34 @@ test('does it all instantly with reduced motion', async ({ page }) => {
   await copyButton(page).click();
   await expect(page.getByRole('status')).not.toHaveText('');
   await expect(page.getByRole('status')).toHaveCSS('animation-name', 'none');
+});
+
+for (const address of ['/?signals=playing', '/?signals=lately', '/connect?connect=signed-in']) {
+  test(`opens every link to elsewhere, and the CV, in a new tab: ${address}`, async ({ page }) => {
+    await page.goto(address);
+
+    const links = await page.locator('a[href]').evaluateAll((all) =>
+      (all as HTMLAnchorElement[])
+        .filter((a) => a.protocol !== 'mailto:')
+        .map((a) => ({
+          href: a.getAttribute('href')!,
+          away: a.origin !== location.origin || a.pathname.endsWith('.pdf'),
+          newTab: a.target === '_blank',
+        })),
+    );
+    expect(links.filter((link) => link.away).length).toBeGreaterThan(0);
+    expect(links.filter((link) => link.away !== link.newTab)).toEqual([]);
+  });
+}
+
+test('shows the arrow over text, not the text selector, and still lets it be selected', async ({ page }) => {
+  await page.goto('/');
+
+  for (const text of [page.getByRole('heading', { name }), page.locator('.intro p').first()]) {
+    await expect(text).toHaveCSS('cursor', 'default');
+    await expect(text).toHaveCSS('user-select', 'auto');
+  }
+  await expect(page.getByRole('link', { name: 'GitHub' })).toHaveCSS('cursor', 'pointer');
 });
 
 test('selects text in the page colour', async ({ page }) => {

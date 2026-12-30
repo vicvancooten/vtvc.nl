@@ -17,6 +17,10 @@ What a person still has to look at, because a test can't judge it. Each ticket a
 - [ ] `?signals=changing` on a laptop and a real phone, light and dark: on a new song the record whips in and springs out with its spin, thick ring and note hop, the title rises and the colour sweeps smoothly from the record; the change to Lately is calm. Compare with `prototype/touches`. (#39)
 - [ ] `?signals=playing`, reloaded on a laptop and a phone: the text is there at once, and after about half a second the record comes out of its sleeve without a flash of it being out first. (#39)
 - [ ] The bird on a real phone and with a mouse: a tap hops and then chirps, the beak and the three strokes look right, and pointing at it makes it hop. `?signals=changing` brings a new bird in from above. (#40)
+- [ ] `?signals=playing` on a laptop and a real phone: you can tell at a glance that the record spins, and spinning it by hand is fun.
+- [ ] A click or tap on the photo and on the cover feels good, on a laptop and a real phone, light and dark.
+- [ ] The one-column layout on a real phone, light and dark, in every `?signals=` situation: it feels centred and calm, and the step sideways of the cover when music starts or stops is smooth.
+- [ ] On the deployed site, install it from the browser's menu on a phone (Android and iPhone) and a laptop: the icon looks right, it opens in a window of its own, and links to elsewhere open in the browser.
 - [ ] `?signals=lately` on a real phone: a tap lets the record peek out and another puts it back. (#40)
 - [ ] `?signals=playing` on a real phone, also an iPhone: the strip of record beside the cover is easy to grab and coasts nicely, and a swipe anywhere else on the Record scrolls the page. (#40)
 - [ ] Once `vtvc.nl` is attached: a link sent in WhatsApp, Slack or LinkedIn shows the name, the description and the share image. (#44)

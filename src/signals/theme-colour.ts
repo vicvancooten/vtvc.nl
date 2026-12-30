@@ -9,6 +9,6 @@ import type { Signals } from './types.ts';
 const green = 166;
 
 export function themeColours({ record }: Signals) {
-  const hue = (record?.state === 'now-playing' ? record.hue : undefined) ?? green;
+  const hue = record?.hue ?? green;
   return { light: `oklch(0.92 0.04 ${hue})`, dark: `oklch(0.19 0.045 ${hue})` };
 }

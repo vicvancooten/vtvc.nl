@@ -88,7 +88,7 @@ describe('with nothing playing', () => {
       expect(html).toMatch(/<a[^>]*href="https:\/\/open\.spotify\.com\/album\/made-up"[^>]*>\s*<b[^>]*>Umbrella Weather</);
       expect(html).toContain('src="https://i.scdn.co/image/made-up-300"');
     }
-    // CV green, so no colour of its own.
+    // The made-up cover isn't there, so it stays CV green. colour.test.ts is about its colour.
     expect(await answerTo('/signals')).not.toContain('data-tint');
     expect(checks).toEqual([0]);
   });

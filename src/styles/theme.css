@@ -28,6 +28,8 @@ body {
   color: var(--text);
   font: 400 18px/1.6 var(--font-hanken);
   -webkit-font-smoothing: antialiased;
+  /* The arrow over text too, not the text selector. Text can still be selected. */
+  cursor: default;
 }
 
 *,

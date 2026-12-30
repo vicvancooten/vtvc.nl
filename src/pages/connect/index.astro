@@ -54,7 +54,7 @@ const read: [string, Heard][] = connection
                     ) : heard === 'unknown' ? (
                       "Spotify didn't answer"
                     ) : (
-                      <a class="link" href={heard.link}>
+                      <a class="link" href={heard.link} target="_blank" rel="noopener">
                         {heard.title} · {heard.artist}
                       </a>
                     )}
