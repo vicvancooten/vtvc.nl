@@ -138,7 +138,7 @@ function tipAway(thing: Element, event: MouseEvent) {
 }
 
 /** Pointing at the photo or the cover with a mouse leans it towards the pointer, gently: a click is stronger. */
-const leans = '.cover, picture img';
+const leans = '.cover, .artist, picture img';
 
 aside.addEventListener('pointermove', (event) => {
   const thing = target(event, leans);
@@ -198,7 +198,9 @@ aside.addEventListener('click', (event) => {
     ring(photo);
   }
   // The button that peeks is how the keyboard reaches the cover.
-  const cover = target(event, '.cover, .peek')?.closest('.record')?.querySelector('.cover');
+  // The face that shows: the artist's picture while the cover is flipped.
+  const face = aside.dataset['flipped'] === undefined ? '.cover' : '.artist';
+  const cover = target(event, '.cover, .artist, .peek')?.closest('.record')?.querySelector(face);
   if (cover) strum(cover, event);
   // With a mouse, pointing at the record is enough, which the style sheet does. A click from the
   // keyboard counts no presses.

@@ -66,7 +66,7 @@
 }
 
 /* The photo and the cover answer a click: src/signals/touches.ts. */
-.aside :is(picture img, .cover) {
+.aside :is(picture img, .cover, .artist) {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -84,9 +84,16 @@
   z-index: 2;
 }
 
+/* The cover turns over to the artist's picture, and back: src/signals/flip.ts. */
+@media (prefers-reduced-motion: no-preference) {
+  .aside :is(.cover, .artist) {
+    transition: rotate 0.6s cubic-bezier(0.3, 0.8, 0.2, 1);
+  }
+}
+
 @media (hover: hover) {
   /* Leans towards a mouse: src/signals/touches.ts. */
-  .aside :is(picture img, .cover) {
+  .aside :is(picture img, .cover, .artist) {
     transition: transform 0.15s ease-out;
   }
 
@@ -100,6 +107,15 @@
 
   .out:hover::after {
     translate: 2px -3px;
+  }
+}
+
+/* With both, the lean and the turn. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .aside :is(.cover, .artist) {
+    transition:
+      transform 0.15s ease-out,
+      rotate 0.6s cubic-bezier(0.3, 0.8, 0.2, 1);
   }
 }
 

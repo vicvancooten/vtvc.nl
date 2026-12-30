@@ -5,6 +5,7 @@
  * on by itself, and `&step=2` holds it at one moment. Nothing here exists, and the live build never
  * contains this file.
  */
+import artistPicture from './covers/artist.svg?raw';
 import colourlessCover from './covers/colourless.svg?raw';
 import latelyCover from './covers/lately.svg?raw';
 import playingCover from './covers/playing.svg?raw';
@@ -23,6 +24,8 @@ const playing: RecordSignal = {
   link: 'https://open.spotify.com/track/made-up',
   cover: picture(playingCover),
   hue: 355,
+  artistImage: picture(artistPicture),
+  artistHue: 150,
   tempo: 120,
 };
 
@@ -33,6 +36,8 @@ const lately: RecordSignal = {
   link: 'https://open.spotify.com/album/made-up',
   cover: picture(latelyCover),
   hue: 230,
+  artistImage: picture(artistPicture),
+  artistHue: 150,
 };
 
 const colourless: RecordSignal = {

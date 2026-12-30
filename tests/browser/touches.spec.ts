@@ -194,6 +194,48 @@ test('leans the photo and the cover towards a mouse pointing at them, and lets g
   }
 });
 
+test('flips the cover to the artist with a drag, takes the artist\'s colour, and flips back', async ({ page }) => {
+  await page.goto('/?signals=playing');
+  await arrived(page);
+  const tint = () => page.evaluate(() => document.body.style.getPropertyValue('--tint'));
+  const cover = page.getByTestId('cover');
+  const aside = page.locator('.aside');
+  const colour = await tint();
+  const box = (await cover.boundingBox())!;
+  const y = box.y + box.height / 2;
+
+  async function drag(from: number, to: number) {
+    await page.mouse.move(from, y);
+    await page.mouse.down();
+    await page.mouse.move(to, y, { steps: 6 });
+    await page.mouse.up();
+  }
+
+  await drag(box.x + 20, box.x + box.width - 20);
+  await expect(aside).toHaveAttribute('data-flipped', '');
+  await expect(page.getByTestId('artist')).toBeVisible();
+  expect(await tint()).toContain('150');
+  // A swipe isn't a click: nothing tips and no notes fly.
+  await expect(page.locator('.note')).toHaveCount(0);
+
+  await drag(box.x + box.width - 20, box.x + 20);
+  await expect(aside).not.toHaveAttribute('data-flipped');
+  expect(await tint()).toBe(colour);
+});
+
+test('does not flip a cover that has no artist picture', async ({ page }) => {
+  await page.goto('/?signals=colourless');
+  await arrived(page);
+  const box = (await page.getByTestId('cover').boundingBox())!;
+
+  await page.mouse.move(box.x + 20, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width - 20, box.y + box.height / 2, { steps: 6 });
+  await page.mouse.up();
+
+  await expect(page.locator('.aside')).not.toHaveAttribute('data-flipped');
+});
+
 test('keeps the photo and cover still with reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await remember(page);

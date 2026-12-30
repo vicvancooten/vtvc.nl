@@ -1,10 +1,17 @@
 ---
 import { birdPage } from '../signals/bird-page.ts';
+import { artistStrengthOf, artistTintOf } from '../signals/tint.ts';
+import { themeColours } from '../signals/theme-colour.ts';
 import type { Signals } from '../signals/types.ts';
 
 type Props = Signals;
 
 const { bird, record } = Astro.props;
+
+// What the page turns into while the cover is flipped, kept on the record for src/signals/change.ts.
+// Without a colour that was read there is none, and the page keeps the cover's.
+const artistTint = record?.artistImage ? artistTintOf({ record }) : undefined;
+const artistTheme = artistTint ? themeColours({ record }, 'artist') : undefined;
 
 // What is printed around the record's label: the site, and the album that is on.
 const album = record?.state === 'lately' ? record.title : (record?.album ?? record?.title);
@@ -48,7 +55,13 @@ const size = Math.min(6.4, 150 / [...printed].length).toFixed(2);
 {
   record && (
     <>
-      <div class:list={['record', record.state]}>
+      <div
+        class:list={['record', record.state]}
+        data-artist-tint={artistTint}
+        data-artist-strength={artistTint ? artistStrengthOf({ record }) : undefined}
+        data-artist-theme-light={artistTheme?.light}
+        data-artist-theme-dark={artistTheme?.dark}
+      >
         {[0, 1, 2, 3].map((beat) => <div class="ring" data-testid="ring" aria-hidden="true" style={`--late: ${beat}`} />)}
         {/* The thick ring of a song change: src/signals/change.ts. */}
         <div class="burst" data-testid="burst" aria-hidden="true" />
@@ -81,7 +94,13 @@ const size = Math.min(6.4, 150 / [...printed].length).toFixed(2);
           </div>
         </div>
         {/* The title and artist say what the cover shows. */}
-        <img class="cover" data-testid="cover" src={record.cover} width="300" height="300" alt="" />
+        <img class="cover" data-testid="cover" src={record.cover} width="300" height="300" alt="" draggable="false" />
+        {/* The back of the cover, which a swipe turns to: src/signals/flip.ts. */}
+        {
+          record.artistImage && (
+            <img class="artist" data-testid="artist" src={record.artistImage} width="300" height="300" alt="" draggable="false" />
+          )
+        }
         {/* With Lately, for the keyboard. It is always there, so that a refresh keeps the record's parts. */}
         <button class="peek" type="button" aria-label="Peek at the record" aria-pressed="false" />
       </div>
@@ -246,6 +265,37 @@ const size = Math.min(6.4, 150 / [...printed].length).toFixed(2);
     height: var(--cover);
     border-radius: 8px;
     box-shadow: 0 1px 12px #0004;
+  }
+
+  /* The artist's picture lies on the cover's back, and turns up as the cover turns away. */
+  .cover,
+  .artist {
+    backface-visibility: hidden;
+    touch-action: pan-y;
+    user-select: none;
+  }
+
+  .artist {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--cover);
+    height: var(--cover);
+    border-radius: 8px;
+    box-shadow: 0 1px 12px #0004;
+    object-fit: cover;
+    rotate: y 180deg;
+    pointer-events: none;
+  }
+
+  :global(.aside[data-flipped]) .cover {
+    rotate: y 180deg;
+    pointer-events: none;
+  }
+
+  :global(.aside[data-flipped]) .artist {
+    rotate: y 0deg;
+    pointer-events: auto;
   }
 
   .vinyl {

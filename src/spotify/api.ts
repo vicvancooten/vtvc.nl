@@ -25,6 +25,8 @@ export interface Music {
   cover: string;
   /** The album a playing track is on. Left out with Lately, whose title says it, and when unknown. */
   album?: string | undefined;
+  /** The first artist's Spotify ID, to look their picture up with. Left out when unknown. */
+  artistId?: string | undefined;
 }
 
 /** Where someone agrees, at Spotify, that the site may read. */
@@ -140,7 +142,21 @@ export async function lately(accessToken: string): Promise<{ music: Music; thumb
   return shown && { music: shown, thumbnail: narrowest(album.images) ?? shown.cover };
 }
 
+/**
+ * The picture of an artist, as it is shown, with the narrowest there is, to work the colour out of.
+ * Nothing for an artist without one.
+ */
+export async function artistPicture(
+  accessToken: string,
+  id: string,
+): Promise<{ image: string; thumbnail: string } | undefined> {
+  const { images } = (await get<{ images?: Image[] }>(accessToken, `artists/${encodeURIComponent(id)}`)) ?? {};
+  const image = (images?.findLast((one) => (one.width ?? 0) >= 300 && one.url) ?? images?.find((one) => one.url))?.url;
+  return image ? { image, thumbnail: narrowest(images) ?? image } : undefined;
+}
+
 interface Artist {
+  id?: string;
   name?: string;
 }
 
@@ -178,7 +194,14 @@ function music(
   // Widest first. The narrowest that still looks sharp as a cover, or else the widest.
   const cover = (images.findLast((image) => (image.width ?? 0) >= 300) ?? images[0])?.url;
   if (!title || !link || !cover) return undefined;
-  return { title, artist: artists.flatMap((artist) => artist.name ?? []).join(', '), link, cover };
+  const artistId = artists[0]?.id;
+  return {
+    title,
+    artist: artists.flatMap((artist) => artist.name ?? []).join(', '),
+    link,
+    cover,
+    ...(artistId && { artistId }),
+  };
 }
 
 /** Reads from the Web API. Nothing for an answer without content, such as when nothing plays. */

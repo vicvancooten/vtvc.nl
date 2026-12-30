@@ -18,8 +18,55 @@ const calm = { duration: 800, easing: 'cubic-bezier(0.3, 0.8, 0.2, 1)' };
 let waiting: HTMLElement | undefined;
 /** The record coming out by itself after the first load. */
 let arrival: number | undefined;
-/** The values the page was last painted with. */
-let painted: DOMStringMap = {};
+/** The colours of the page, and of the browser's bars. */
+interface Colours {
+  tint?: string | undefined;
+  strength?: string | undefined;
+  themeLight?: string | undefined;
+  themeDark?: string | undefined;
+}
+
+/** The colours the page was last painted with. */
+let painted: Colours = {};
+/** The colours of the cover, which the page has while the cover is not flipped. */
+let covered: Colours | undefined;
+
+/** The cover is turned over, to the artist's picture: src/signals/flip.ts. */
+export const flipped = () => aside().dataset['flipped'] !== undefined;
+/** Turns the cover back. */
+const unflip = () => delete aside().dataset['flipped'];
+
+/** What the page is on its first load: the cover's colours, as the server painted them. */
+function firstColours(): Colours {
+  const { style } = document.body;
+  const bar = (scheme: string) =>
+    document.querySelector<HTMLMetaElement>(`meta[name="theme-color"][media*="${scheme}"]`)?.content;
+  return {
+    tint: style.getPropertyValue('--tint') || undefined,
+    strength: style.getPropertyValue('--strength') || undefined,
+    themeLight: bar('light'),
+    themeDark: bar('dark'),
+  };
+}
+
+/** The colours that go with `record`: the artist's picture while the cover is flipped, else the cover's. */
+function coloursOf(cover: Colours, record: Element | null | undefined): Colours {
+  const own = (record as HTMLElement | null | undefined)?.dataset;
+  if (!flipped() || !own?.['artistTint']) return cover;
+  return {
+    tint: own['artistTint'],
+    strength: own['artistStrength'],
+    themeLight: own['artistThemeLight'],
+    themeDark: own['artistThemeDark'],
+  };
+}
+
+/** The page fades to the colours of the picture that is showing, as it does for a new song. */
+export function recolour() {
+  covered ??= firstColours();
+  colour(coloursOf(covered, aside().querySelector('.record')), null);
+  colourBars();
+}
 /** The next frame in which the bars follow a fading background. */
 let following = 0;
 
@@ -54,6 +101,8 @@ export function changeRecord(next: HTMLElement) {
   }
 
   window.clearTimeout(arrival);
+  // A new song or album shows its cover again.
+  unflip();
   if (unmoved()) {
     stopMoving();
     return swapAtOnce(next);
@@ -122,6 +171,7 @@ function moveTo(next: HTMLElement) {
 function swap(next: HTMLElement) {
   // Music ends a peek, so that Lately starts again with the record inside.
   if (next.querySelector('.now-playing')) endPeek();
+  settle(next);
   put('.record', next);
   put('.music', next);
   paint(next);
@@ -130,13 +180,33 @@ function swap(next: HTMLElement) {
 
 /** Takes on the tempo and the colour that go with `next`. Text and shapes fade to the colour. */
 function paint(next: HTMLElement) {
-  painted = next.dataset;
+  covered = coverColoursOf(next);
+  colour(coloursOf(covered, next.querySelector('.record')), next.dataset['beat']);
+}
+
+const coverColoursOf = ({ dataset }: HTMLElement): Colours => ({
+  tint: dataset['tint'],
+  strength: dataset['strength'],
+  themeLight: dataset['themeLight'],
+  themeDark: dataset['themeDark'],
+});
+
+/** The cover goes back to the front when the artist is another, or there is none to show. */
+function settle(next: HTMLElement) {
+  if (aside().querySelector('.artist')?.getAttribute('src') !== next.querySelector('.artist')?.getAttribute('src')) {
+    unflip();
+  }
+}
+
+/** Fades the page to these colours. The beat is left as it is when `beat` is null. */
+function colour(to: Colours, beat: string | null | undefined) {
+  painted = to;
   const { body } = document;
   const read = (name: string) => getComputedStyle(body).getPropertyValue(name);
   const from = { '--tint': read('--tint'), '--strength': read('--strength') };
   body.getAnimations().forEach((animation) => animation.cancel());
-  for (const name of ['tint', 'strength', 'beat']) {
-    const value = next.dataset[name];
+  const values = { tint: to.tint, strength: to.strength, ...(beat !== null && { beat }) };
+  for (const [name, value] of Object.entries(values)) {
     if (value) body.style.setProperty(`--${name}`, value);
     else body.style.removeProperty(`--${name}`);
   }
@@ -149,7 +219,9 @@ function paint(next: HTMLElement) {
 /** A swap without a sweep, which also ends one that is still under way in an older colour. */
 function swapAtOnce(next: HTMLElement) {
   const { style } = document.body;
-  const differs = ['tint', 'strength'].some((name) => (next.dataset[name] ?? '') !== style.getPropertyValue(`--${name}`));
+  settle(next);
+  const wanted = coloursOf(coverColoursOf(next), next.querySelector('.record'));
+  const differs = (['tint', 'strength'] as const).some((name) => (wanted[name] ?? '') !== style.getPropertyValue(`--${name}`));
   if (differs) endSweep();
   swap(next);
   colourBars();
@@ -164,14 +236,14 @@ function colourBars() {
   if (document.querySelector('.wash')) return;
   const { body } = document;
   const fading = body.getAnimations().length > 0;
-  for (const [scheme, colour] of [
-    ['light', painted['themeLight']],
-    ['dark', painted['themeDark']],
+  for (const [scheme, barColour] of [
+    ['light', painted.themeLight],
+    ['dark', painted.themeDark],
   ]) {
     const meta = document.querySelector<HTMLMetaElement>(`meta[name="theme-color"][media*="${scheme}"]`);
-    if (!meta || !colour) continue;
+    if (!meta || !barColour) continue;
     // Halfway through a fade, only the style sheet knows the colour, and only for the scheme in use.
-    meta.content = fading && matchMedia(meta.media).matches ? getComputedStyle(body).backgroundColor : colour;
+    meta.content = fading && matchMedia(meta.media).matches ? getComputedStyle(body).backgroundColor : barColour;
   }
   if (fading) following = requestAnimationFrame(colourBars);
 }
