@@ -326,6 +326,36 @@ test('shows the new cover when the old one is swiped while the record goes in', 
   await expect(page.locator('.aside')).not.toHaveAttribute('data-flipped');
 });
 
+test('keeps the cover when the artist picture cannot be loaded', async ({ page }) => {
+  await page.goto('/?signals=lost-picture');
+  await arrived(page);
+
+  await swipe(page);
+  await expect(page.locator('.aside')).not.toHaveAttribute('data-flipped');
+
+  await turnButton(page).press('Enter');
+  await expect(page.locator('.aside')).not.toHaveAttribute('data-flipped');
+  await expect(turnButton(page)).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('ends the sweep of a new song when the cover is flipped during it', async ({ page }) => {
+  const now = await open(page, 'colourless');
+  await arrived(page);
+  // Slows everything that moves, so that the sweep takes seconds.
+  const browser = await page.context().newCDPSession(page);
+  await browser.send('Animation.enable');
+  await browser.send('Animation.setPlaybackRate', { playbackRate: 0.1 });
+  now.answer = 'signals=playing';
+  await next(page, now);
+  await expect(page.getByTestId('sweep')).toHaveCount(1);
+
+  await turnButton(page).press('Enter');
+
+  await expect(page.locator('.aside')).toHaveAttribute('data-flipped', '');
+  await expect(page.getByTestId('sweep')).toHaveCount(0);
+  expect(await page.evaluate(() => document.body.style.backgroundColor)).toBe('');
+});
+
 test('turns the cover over and back with the keyboard, also after new values', async ({ page }) => {
   const now = await open(page, 'lately');
   const turn = turnButton(page);
@@ -558,6 +588,27 @@ test.describe('on a touch screen', () => {
   }
 
   const scrolled = (page: Page) => page.evaluate(() => window.scrollY);
+
+  test('zooms the page with a pinch on the cover', async ({ page }) => {
+    await page.goto('/?signals=playing');
+    await page.getByTestId('cover').scrollIntoViewIfNeeded();
+    const box = (await page.getByTestId('cover').boundingBox())!;
+    const screen = await page.context().newCDPSession(page);
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    // Two fingers that move apart.
+    const fingers = (apart: number) => [
+      { x: x - apart, y, id: 1 },
+      { x: x + apart, y, id: 2 },
+    ];
+
+    await screen.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: fingers(20) });
+    for (let step = 1; step <= 10; step++) {
+      await screen.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: fingers(20 + step * 8) });
+    }
+    await screen.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+
+    await expect.poll(() => page.evaluate(() => window.visualViewport!.scale)).toBeGreaterThan(1.2);
+  });
 
   /** Brings the Record just into view, with page left to scroll below it. */
   async function reach(page: Page) {

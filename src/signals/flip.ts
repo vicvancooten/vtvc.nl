@@ -6,7 +6,7 @@
  * It listens on `.aside`, so that it also works for what turns up in an open page.
  */
 import { recolour } from './change.ts';
-import { aside as findAside, toggleFlip } from './swap.ts';
+import { aside as findAside, flipped, toggleFlip } from './swap.ts';
 
 const aside = findAside();
 
@@ -22,8 +22,10 @@ let swiped = false;
 const onCover = (event: Event) => (event.target as Element).closest('.cover, .artist');
 
 function turnOver() {
-  // Without a picture of the artist the cover has no back.
-  if (!aside.querySelector('.artist')) return;
+  const back = aside.querySelector<HTMLImageElement>('.artist');
+  // Without a picture of the artist the cover has no back, and one that hasn't arrived, or can't,
+  // would be blank. Turning back to the cover always works.
+  if (!flipped() && !(back?.complete && back.naturalWidth)) return;
   toggleFlip();
   recolour();
 }

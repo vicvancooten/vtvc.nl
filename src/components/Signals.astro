@@ -275,7 +275,8 @@ const size = Math.min(6.4, 150 / [...printed].length).toFixed(2);
   .cover,
   .artist {
     backface-visibility: hidden;
-    touch-action: pan-y;
+    /* A finger still scrolls and zooms the page from here, and sideways is left to the swipe. */
+    touch-action: pan-y pinch-zoom;
     user-select: none;
   }
 

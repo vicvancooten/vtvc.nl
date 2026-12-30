@@ -59,6 +59,8 @@ function coloursOf(cover: Colours, record: Element | null | undefined): Colours 
 /** The page fades to the colours of the picture that is showing, as it does for a new song. */
 export function recolour() {
   covered ??= firstColours();
+  // A sweep still under way shows the old colour, and the page would jump from it when it ends.
+  endSweep();
   colour(coloursOf(covered, aside().querySelector('.record')));
   colourBars();
 }

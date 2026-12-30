@@ -66,6 +66,9 @@ const noPicture: RecordSignal = {
   tempo: 120,
 };
 
+/** An artist whose picture can't be loaded. */
+const lostPicture: RecordSignal = { ...playing, artistImage: '/no-such-picture.jpg' };
+
 const long: Signals = {
   bird: { name: 'Greater White-fronted Goose', speciesToday: 128 },
   record: {
@@ -115,6 +118,7 @@ const situations = new Map<string, Signals>([
   ['colourless', { bird, record: colourless }],
   ['same-album', { bird, record: sameAlbum }],
   ['no-picture', { bird, record: noPicture }],
+  ['lost-picture', { bird, record: lostPicture }],
   ['long', long],
   ['empty', {}],
 ]);
