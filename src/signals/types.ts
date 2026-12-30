@@ -27,6 +27,8 @@ export type RecordSignal = {
 } & (
   | {
       state: 'now-playing';
+      /** The album the track is on. Left out when unknown. */
+      album?: string | undefined;
       /** Beats per minute, from 70 to 140. Left out when unknown. */
       tempo?: number;
     }

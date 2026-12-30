@@ -18,6 +18,7 @@ const playing: RecordSignal = {
   state: 'now-playing',
   title: 'Marbelune Drizzle',
   artist: 'The Quillopods',
+  album: 'Teapot Weather',
   link: 'https://open.spotify.com/track/made-up',
   cover: picture(playingCover),
   hue: 355,
@@ -46,6 +47,7 @@ const long: Signals = {
   bird: { name: 'Greater White-fronted Goose', speciesToday: 128 },
   record: {
     ...playing,
+    album: 'Marbling Every Teaspoon in the Orrery',
     title:
       "The Quillopods' Exceedingly Long Made-up Ballad About Marbling Every Last Teaspoon in the Orrery Before Breakfast, and Then Doing It All Again Twice",
     artist:

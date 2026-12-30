@@ -39,6 +39,23 @@ test("puts Spotify's icon under the artist, at least 21px big", async ({ page })
   expect(icon.height).toBeGreaterThanOrEqual(21);
 });
 
+test("prints the site and the album around the record's label", async ({ page }) => {
+  const label = page.getByTestId('record').locator('textPath');
+
+  await page.goto('/?signals=playing');
+  await expect(label).toHaveText('VTVC.NL · TEAPOT WEATHER ·');
+
+  // With Lately the album is what the Signal is about.
+  await page.goto('/?signals=lately');
+  await expect(label).toHaveText('VTVC.NL · TEATIME ON ORVATHE ·');
+
+  // A long name is cut off. Without an album's name it is the track's.
+  await page.goto('/?signals=long');
+  await expect(label).toHaveText('VTVC.NL · MARBLING EVERY TEAS… ·');
+  await page.goto('/?signals=colourless');
+  await expect(label).toHaveText('VTVC.NL · GRITWHISTLE STATIC ·');
+});
+
 test('shows Lately with the album inside its sleeve', async ({ page }) => {
   await page.goto('/?signals=lately');
 

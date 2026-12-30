@@ -23,6 +23,8 @@ export interface Music {
   link: string;
   /** Where the cover is loaded from: Spotify's own servers. */
   cover: string;
+  /** The album a playing track is on. Left out with Lately, whose title says it, and when unknown. */
+  album?: string | undefined;
 }
 
 /** Where someone agrees, at Spotify, that the site may read. */
@@ -119,7 +121,8 @@ export async function nowPlaying(
   if (!item.name) throw new Error('Spotify left the title out');
   const images = item.album?.images;
   const shown = music(item.name, item.artists, item.external_urls?.spotify, images);
-  return shown && { id: item.id, music: shown, thumbnail: narrowest(images) ?? shown.cover };
+  const album = item.album?.name;
+  return shown && { id: item.id, music: { ...shown, ...(album && { album }) }, thumbnail: narrowest(images) ?? shown.cover };
 }
 
 /**

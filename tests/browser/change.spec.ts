@@ -156,7 +156,7 @@ test('changes only the text for a new song with the same cover', async ({ page }
 
   expect(change.moving).toEqual([]);
   expect(change.out).toBeGreaterThan(0.25);
-  await expect(page.getByText('Sprocket Lullaby')).toBeVisible();
+  await expect(page.getByText('Sprocket Lullaby', { exact: true })).toBeVisible();
   expect(await coverSource(page)).toBe(before.cover);
   expect(await backgroundColour(page)).toBe(before.colour);
 });
