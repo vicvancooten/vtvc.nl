@@ -139,7 +139,7 @@ test('moves calmly to Lately', async ({ page }) => {
   expect(cut.out).toBeLessThan(0.02);
   expect(cut.moving).toEqual(['BODY 0.6']);
   await expect.poll(() => movingOnce(page)).toBe(0);
-  expect(hue(await backgroundColour(page))).toBeCloseTo(165, -1);
+  expect(hue(await backgroundColour(page))).toBeCloseTo(230, -1);
   expect(await out(page)).toBeLessThanOrEqual(0);
   expect(await places(page)).toEqual(before);
 });
@@ -156,7 +156,7 @@ test('changes only the text for a new song with the same cover', async ({ page }
 
   expect(change.moving).toEqual([]);
   expect(change.out).toBeGreaterThan(0.25);
-  await expect(page.getByText('Sprocket Lullaby')).toBeVisible();
+  await expect(page.getByText('Sprocket Lullaby', { exact: true })).toBeVisible();
   expect(await coverSource(page)).toBe(before.cover);
   expect(await backgroundColour(page)).toBe(before.colour);
 });
@@ -195,7 +195,7 @@ test('ends with the latest values when a change arrives as the record first come
   await expect(page.getByText('Lately', { exact: true })).toBeVisible();
   await expect.poll(() => movingOnce(page)).toBe(0);
   expect(await out(page)).toBeLessThanOrEqual(0);
-  expect(hue(await backgroundColour(page))).toBeCloseTo(165, -1);
+  expect(hue(await backgroundColour(page))).toBeCloseTo(230, -1);
 });
 
 test('slides a later peek after the Record went away before it came out', async ({ page }) => {

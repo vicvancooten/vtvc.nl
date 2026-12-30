@@ -1,6 +1,7 @@
 /**
  * Made-up Signals for local development and previews. The web address chooses the situation, such
- * as `?signals=no-birds`, and `?hue=30` tries a cover of another colour. `?signals=changing` moves
+ * as `?signals=no-birds`, and `?hue=30` tries a cover of another colour, with `&strength=0.4` for one
+ * that has only a little of it. `?signals=changing` moves
  * on by itself, and `&step=2` holds it at one moment. Nothing here exists, and the live build never
  * contains this file.
  */
@@ -18,6 +19,7 @@ const playing: RecordSignal = {
   state: 'now-playing',
   title: 'Marbelune Drizzle',
   artist: 'The Quillopods',
+  album: 'Teapot Weather',
   link: 'https://open.spotify.com/track/made-up',
   cover: picture(playingCover),
   hue: 355,
@@ -30,6 +32,7 @@ const lately: RecordSignal = {
   artist: 'Fennick Mollusco',
   link: 'https://open.spotify.com/album/made-up',
   cover: picture(latelyCover),
+  hue: 230,
 };
 
 const colourless: RecordSignal = {
@@ -38,12 +41,14 @@ const colourless: RecordSignal = {
   artist: 'The Grebulon Sisters',
   link: 'https://open.spotify.com/track/made-up',
   cover: picture(colourlessCover),
+  hue: null,
 };
 
 const long: Signals = {
   bird: { name: 'Greater White-fronted Goose', speciesToday: 128 },
   record: {
     ...playing,
+    album: 'Marbling Every Teaspoon in the Orrery',
     title:
       "The Quillopods' Exceedingly Long Made-up Ballad About Marbling Every Last Teaspoon in the Orrery Before Breakfast, and Then Doing It All Again Twice",
     artist:
@@ -96,5 +101,6 @@ export const signalsFor: SignalsFor = (url) => {
   const signals = situations.get(situation) ?? situations.get('playing')!;
   const hue = Number.parseFloat(url.searchParams.get('hue') ?? '');
   if (signals.record?.state !== 'now-playing' || !Number.isFinite(hue)) return signals;
-  return { ...signals, record: { ...signals.record, hue } };
+  const strength = Number.parseFloat(url.searchParams.get('strength') ?? '');
+  return { ...signals, record: { ...signals.record, hue, ...(Number.isFinite(strength) && { strength }) } };
 };

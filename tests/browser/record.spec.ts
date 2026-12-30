@@ -36,8 +36,8 @@ test('spins the record and bumps on the beat while music plays', async ({ page }
   await page.goto('/?signals=playing');
   await arrived(page);
 
-  // The record turns once in 9 seconds and bumps twice a second, at 120 BPM.
-  expect(await pace(page)).toEqual({ record: [0.5, 9], rings: [2], bird: [0.5], note: [0.5] });
+  // The record turns once in 3.6 seconds and bumps twice a second, at 120 BPM.
+  expect(await pace(page)).toEqual({ record: [0.5, 3.6], rings: [2], bird: [0.5], note: [0.5] });
 
   const all = await moving(page);
   expect(all.find((one) => one.what === 'disc' && one.seconds === 0.5)!.largest).toBe(1.055);
@@ -50,7 +50,7 @@ test('takes 100 BPM when the tempo is unknown', async ({ page }) => {
   await page.goto('/?signals=colourless');
   await arrived(page);
 
-  expect(await pace(page)).toEqual({ record: [0.6, 9], rings: [2.4], bird: [0.6], note: [0.6] });
+  expect(await pace(page)).toEqual({ record: [0.6, 3.6], rings: [2.4], bird: [0.6], note: [0.6] });
 });
 
 test('keeps everything still with Lately', async ({ page }) => {

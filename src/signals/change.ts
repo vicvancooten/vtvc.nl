@@ -132,23 +132,25 @@ function swap(next: HTMLElement) {
 function paint(next: HTMLElement) {
   painted = next.dataset;
   const { body } = document;
-  const tint = () => getComputedStyle(body).getPropertyValue('--tint');
-  const from = tint();
+  const read = (name: string) => getComputedStyle(body).getPropertyValue(name);
+  const from = { '--tint': read('--tint'), '--strength': read('--strength') };
   body.getAnimations().forEach((animation) => animation.cancel());
-  for (const name of ['tint', 'beat']) {
+  for (const name of ['tint', 'strength', 'beat']) {
     const value = next.dataset[name];
     if (value) body.style.setProperty(`--${name}`, value);
     else body.style.removeProperty(`--${name}`);
   }
-  if (!unmoved() && tint() !== from) {
+  if (!unmoved() && (read('--tint') !== from['--tint'] || read('--strength') !== from['--strength'])) {
     // The last frame may come before the fade has ended.
-    body.animate([{ '--tint': from, offset: 0 }], { duration: 600 }).onfinish = colourBars;
+    body.animate([{ ...from, offset: 0 }], { duration: 600 }).onfinish = colourBars;
   }
 }
 
 /** A swap without a sweep, which also ends one that is still under way in an older colour. */
 function swapAtOnce(next: HTMLElement) {
-  if ((next.dataset['tint'] ?? '') !== document.body.style.getPropertyValue('--tint')) endSweep();
+  const { style } = document.body;
+  const differs = ['tint', 'strength'].some((name) => (next.dataset[name] ?? '') !== style.getPropertyValue(`--${name}`));
+  if (differs) endSweep();
   swap(next);
   colourBars();
 }
@@ -212,7 +214,9 @@ function sweep(before: string) {
   wash.dataset['testid'] = 'sweep';
   wash.setAttribute('aria-hidden', 'true');
   wash.style.cssText = `left: ${x - radius}px; top: ${y - radius}px; width: ${radius * 2}px; height: ${radius * 2}px`;
-  wash.style.setProperty('--tint', document.body.style.getPropertyValue('--tint') || 'initial');
+  for (const name of ['--tint', '--strength']) {
+    wash.style.setProperty(name, document.body.style.getPropertyValue(name) || 'initial');
+  }
 
   document.body.style.backgroundColor = before;
   document.body.appendChild(wash);

@@ -4,11 +4,14 @@ description: Everything a job needs after the checkout, to build the site.
 runs:
   using: composite
   steps:
-    - uses: pnpm/action-setup@v6
+    # Node comes first: our own runner has none, and installing pnpm takes npm.
     - uses: actions/setup-node@v7
       with:
         node-version: 26
-        cache: pnpm
+        package-manager-cache: false
+    - uses: pnpm/action-setup@v6
+      with:
+        cache: true
     - run: pnpm install --frozen-lockfile
       shell: bash
     # The build prints the CV with it.

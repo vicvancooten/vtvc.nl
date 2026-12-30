@@ -1,20 +1,29 @@
 name: Check
 
+# Everything runs on our own runner. It takes one job at a time, so a branch is checked once, for
+# its pull request.
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
   contents: read
 
 # One run at a time per branch, so that an older push can't deploy over a newer one.
+# A newer push to a pull request stops the run of the older one.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # A pull request from a fork must not run on our own machine, so it isn't checked. A fork can
+    # edit this file, so the repository also has to ask for approval before running a fork's workflow.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, ci-runner]
+    # Our runner shares its machine with other work, which can make this take twice as long.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
@@ -23,10 +32,8 @@ jobs:
   # Puts the site online. A deploy leaves the secrets in Cloudflare as they are.
   deploy:
     needs: check
-    # After the final merge, drop "refs/heads/feat/initial-version" from this list, so that only
-    # main deploys.
-    if: github.event_name == 'push' && contains(fromJSON('["refs/heads/main", "refs/heads/feat/initial-version"]'), github.ref)
-    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, ci-runner]
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
@@ -36,13 +43,12 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
-  # A public preview of a pull request from this repo. A pull request from a fork only gets the
-  # checks: this job doesn't run for it, and GitHub gives it no secrets. A preview doesn't get the
-  # secrets of the live site.
+  # A public preview of a pull request from this repo. This job doesn't run for a pull request from a
+  # fork, and GitHub gives that no secrets. A preview doesn't get the secrets of the live site.
   preview:
     needs: check
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, ci-runner]
     timeout-minutes: 10
     # Shows the preview's address on the pull request.
     environment:

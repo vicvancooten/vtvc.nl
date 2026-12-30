@@ -17,6 +17,11 @@ What a person still has to look at, because a test can't judge it. Each ticket a
 - [ ] `?signals=changing` on a laptop and a real phone, light and dark: on a new song the record whips in and springs out with its spin, thick ring and note hop, the title rises and the colour sweeps smoothly from the record; the change to Lately is calm. Compare with `prototype/touches`. (#39)
 - [ ] `?signals=playing`, reloaded on a laptop and a phone: the text is there at once, and after about half a second the record comes out of its sleeve without a flash of it being out first. (#39)
 - [ ] The bird on a real phone and with a mouse: a tap hops and then chirps, the beak and the three strokes look right, and pointing at it makes it hop. `?signals=changing` brings a new bird in from above. (#40)
+- [ ] `?signals=playing` on a laptop and a real phone: you can tell at a glance that the record spins, and spinning it by hand is fun.
+- [ ] A click or tap on the photo and on the cover feels good, on a laptop and a real phone, light and dark.
+- [ ] The one-column layout on a real phone, light and dark, in every `?signals=` situation: it feels centred and calm, and the step sideways of the cover when music starts or stops is smooth.
+- [ ] On the deployed site, install it from the browser's menu on a phone (Android and iPhone) and a laptop: the icon looks right, it opens in a window of its own, and links to elsewhere open in the browser.
+- [ ] With music you know playing, tap the vinyl on the beat, on a real phone and with a mouse: the rings and the bump follow the music from there.
 - [ ] `?signals=lately` on a real phone: a tap lets the record peek out and another puts it back. (#40)
 - [ ] `?signals=playing` on a real phone, also an iPhone: the strip of record beside the cover is easy to grab and coasts nicely, and a swipe anywhere else on the Record scrolls the page. (#40)
 - [ ] Once `vtvc.nl` is attached: a link sent in WhatsApp, Slack or LinkedIn shows the name, the description and the share image. (#44)
@@ -30,4 +35,4 @@ What a person still has to look at, because a test can't judge it. Each ticket a
 - [ ] On the deployed site with Spotify connected, on a laptop and a phone: a track you play appears on an open page within about 15 seconds, with its cover and a link that opens it in Spotify. After pausing it goes within about 3 minutes, and a podcast shows nothing. (#34)
 - [ ] On the deployed site with Spotify connected: with a track you know playing, the record bumps in time with it (or at half or double), a few seconds after the track appears on an open page. (#36)
 - [ ] On the deployed site with Spotify connected and nothing playing: Lately shows an album you recognise, with its cover, and the title opens it in Spotify. (#35)
-- [ ] On the deployed site with Spotify connected, light and dark: play a few albums with clearly coloured, black-and-white, cream and sepia covers, and one that is mostly tan or khaki. The page takes the colour you would pick, or CV green. A warm colour has to be fairly strong to count, so that cream and sepia don't. (#37)
+- [ ] On the deployed site with Spotify connected, light and dark: play a few albums with clearly coloured, black-and-white, cream and sepia covers, and one that is mostly tan or khaki. The page takes the colour you would pick, only as strongly as the cover has it, or grey with a black record. A warm colour has to be fairly strong to count, so that cream and sepia don't. (#37)

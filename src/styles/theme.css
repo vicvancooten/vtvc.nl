@@ -3,7 +3,16 @@
  *
  * All colour comes from --tint, and only its hue really shows: lightness is fixed and chroma is
  * capped, so every tint gives a readable page. CV green is the default.
+ *
+ * --strength takes colour from the page and its words for a cover that has little of it, such as a
+ * dark photo with one red light. Icons and the record keep the full colour.
  */
+@property --strength {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
 @property --tint {
   syntax: '<color>';
   inherits: true;
@@ -17,9 +26,18 @@
 /* .wash is the next colour sweeping over the page: src/signals/change.ts. */
 body,
 .wash {
-  --background: light-dark(oklch(from var(--tint) 0.92 min(c, 0.04) h), oklch(from var(--tint) 0.19 min(c, 0.045) h));
-  --text: light-dark(oklch(from var(--tint) 0.27 min(c, 0.085) h), oklch(from var(--tint) 0.91 min(c, 0.05) h));
-  --quiet: light-dark(oklch(from var(--tint) 0.42 min(c, 0.06) h), oklch(from var(--tint) 0.75 min(c, 0.05) h));
+  --background: light-dark(
+    oklch(from var(--tint) 0.92 calc(min(c, 0.04) * var(--strength)) h),
+    oklch(from var(--tint) 0.19 calc(min(c, 0.045) * var(--strength)) h)
+  );
+  --text: light-dark(
+    oklch(from var(--tint) 0.27 calc(min(c, 0.085) * var(--strength)) h),
+    oklch(from var(--tint) 0.91 calc(min(c, 0.05) * var(--strength)) h)
+  );
+  --quiet: light-dark(
+    oklch(from var(--tint) 0.42 calc(min(c, 0.06) * var(--strength)) h),
+    oklch(from var(--tint) 0.75 calc(min(c, 0.05) * var(--strength)) h)
+  );
   --icon: light-dark(oklch(from var(--tint) 0.5 min(c, 0.16) h), oklch(from var(--tint) 0.74 min(c, 0.13) h));
 }
 
@@ -28,6 +46,8 @@ body {
   color: var(--text);
   font: 400 18px/1.6 var(--font-hanken);
   -webkit-font-smoothing: antialiased;
+  /* The arrow over text too, not the text selector. Text can still be selected. */
+  cursor: default;
 }
 
 *,

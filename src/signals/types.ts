@@ -19,11 +19,18 @@ export type RecordSignal = {
   link: string;
   /** Where the cover is loaded from. */
   cover: string;
+  /**
+   * The cover's hue in degrees of OKLCH, or null when the cover has no clear colour. Left out when the
+   * cover couldn't be read.
+   */
+  hue?: number | null;
+  /** How much of that colour the cover has, from 0.25 to 1. Left out counts as 1. */
+  strength?: number;
 } & (
   | {
       state: 'now-playing';
-      /** The cover's hue in degrees of OKLCH. Left out when the cover has no clear colour. */
-      hue?: number;
+      /** The album the track is on. Left out when unknown. */
+      album?: string | undefined;
       /** Beats per minute, from 70 to 140. Left out when unknown. */
       tempo?: number;
     }

@@ -39,6 +39,23 @@ test("puts Spotify's icon under the artist, at least 21px big", async ({ page })
   expect(icon.height).toBeGreaterThanOrEqual(21);
 });
 
+test("prints the site and the album around the record's label", async ({ page }) => {
+  const label = page.getByTestId('record').locator('textPath');
+
+  await page.goto('/?signals=playing');
+  await expect(label).toHaveText('VTVC.NL · TEAPOT WEATHER ·');
+
+  // With Lately the album is what the Signal is about.
+  await page.goto('/?signals=lately');
+  await expect(label).toHaveText('VTVC.NL · TEATIME ON ORVATHE ·');
+
+  // A long name is cut off. Without an album's name it is the track's.
+  await page.goto('/?signals=long');
+  await expect(label).toHaveText('VTVC.NL · MARBLING EVERY TEAS… ·');
+  await page.goto('/?signals=colourless');
+  await expect(label).toHaveText('VTVC.NL · GRITWHISTLE STATIC ·');
+});
+
 test('shows Lately with the album inside its sleeve', async ({ page }) => {
   await page.goto('/?signals=lately');
 
@@ -102,6 +119,10 @@ for (const [width, height] of [...laptops, [390, 760] as const]) {
     await page.setViewportSize({ width, height });
     // Places at rest: the icons nod while music plays.
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    // A first visit may keep the fallback font, which wraps the words differently. The next ones
+    // have the font at hand.
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
 
     const places = async (situation: string) => {
       await page.goto(`/?signals=${situation}`);
@@ -112,15 +133,24 @@ for (const [width, height] of [...laptops, [390, 760] as const]) {
         photo: page.getByRole('img', { name: portrait }),
         cover: page.getByTestId('cover'),
         birdIcon: page.getByTestId('bird-icon'),
-        noteIcon: page.getByTestId('note-icon'),
+        ...(width > 820 && { noteIcon: page.getByTestId('note-icon') }),
       });
     };
 
+    const phone = width <= 820;
     const usual = await places('playing');
-    expect(Object.keys(usual)).toHaveLength(6);
+    // A phone shows no note.
+    expect(Object.keys(usual)).toHaveLength(phone ? 5 : 6);
     for (const situation of situations) {
       const here = await places(situation);
-      for (const [name, box] of Object.entries(here)) expect(box, `${name} in ${situation}`).toEqual(usual[name]);
+      for (const [name, box] of Object.entries(here)) {
+        const before = usual[name];
+        // In a phone's one column the bird moves up when there is no Record, and the cover takes the
+        // middle by itself when no record sticks out beside it.
+        if (phone && name === 'birdIcon' && ['no-record', 'empty'].includes(situation)) continue;
+        if (phone && name === 'cover') expect(box.slice(1), `${name} in ${situation}`).toEqual(before!.slice(1));
+        else expect(box, `${name} in ${situation}`).toEqual(before);
+      }
 
       const [across, down] = await page.evaluate(() => [
         document.documentElement.scrollWidth,
@@ -153,8 +183,7 @@ async function backgroundHue(page: Page) {
 
 for (const [situation, hue, name] of [
   ['playing', 355, "the cover's hue"],
-  ['lately', 165, 'CV green'],
-  ['colourless', 165, 'CV green'],
+  ['lately', 230, "the cover's hue"],
   ['empty', 165, 'CV green'],
   ['no-record', 165, 'CV green'],
 ] as const) {
@@ -164,6 +193,33 @@ for (const [situation, hue, name] of [
     expect(await backgroundHue(page)).toBeCloseTo(hue, -1);
   });
 }
+
+test('tints the page less for a cover with little colour, and keeps the icons in full', async ({ page }) => {
+  const chromas = async (address: string) => {
+    await page.goto(address);
+    return page.evaluate(() => {
+      const chroma = (colour: string) => Number(colour.match(/[\d.]+/g)![1]);
+      return {
+        background: chroma(getComputedStyle(document.body).backgroundColor),
+        icon: chroma(getComputedStyle(document.querySelector('[data-testid="bird-icon"]')!).fill),
+      };
+    });
+  };
+
+  const full = await chromas('/?hue=30');
+  const little = await chromas('/?hue=30&strength=0.5');
+
+  expect(little.background).toBeCloseTo(full.background / 2, 3);
+  expect(little.icon).toBe(full.icon);
+});
+
+test('turns grey with a cover that has no clear colour', async ({ page }) => {
+  await page.goto('/?signals=colourless');
+
+  const colour = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  // Lightness, chroma and hue: no chroma is grey.
+  expect(Number(colour.match(/[\d.]+/g)![1])).toBe(0);
+});
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`is readable in every hue when ${colorScheme}`, async ({ page }) => {

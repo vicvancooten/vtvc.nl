@@ -33,7 +33,7 @@ async function expectMatch(page: Page, message: string) {
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`has the page's background as theme colour, ${colorScheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
-    for (const address of ['/', '/?signals=lately', '/?signals=empty', '/?hue=100', '/no-such-page', '/connect']) {
+    for (const address of ['/', '/?signals=lately', '/?signals=colourless', '/?signals=empty', '/?hue=100', '/?hue=30&strength=0.4', '/no-such-page', '/connect']) {
       await page.goto(address);
       await expectMatch(page, address);
     }

@@ -103,6 +103,14 @@ describe('a visitor', () => {
     expect(await answerTo('/signals')).toMatch(/<div data-signals data-beat="0\.6s" data-theme-light="[^"]*" data-theme-dark="[^"]*">/);
   });
 
+  it("sees the track's album printed around the record", async () => {
+    await connect();
+
+    await keepOpen(15 * seconds);
+
+    for (const path of ['/', '/signals']) expect(await answerTo(path)).toContain('VTVC.NL · TEATIME ON ORVATHE ·');
+  });
+
   it('sees the next track by itself', async () => {
     await connect();
     await keepOpen(15 * seconds);

@@ -5,6 +5,14 @@ import type { Signals } from '../signals/types.ts';
 type Props = Signals;
 
 const { bird, record } = Astro.props;
+
+// What is printed around the record's label: the site, and the album that is on.
+const album = record?.state === 'lately' ? record.title : (record?.album ?? record?.title);
+const letters = [...(album ?? '')];
+// A longer name is cut off, and a long one is set smaller, so that it goes round once.
+const short = letters.length > 20 ? `${letters.slice(0, 19).join('').trimEnd()}…` : letters.join('');
+const printed = `VTVC.NL · ${short.toUpperCase()} ·`;
+const size = Math.min(6.4, 150 / [...printed].length).toFixed(2);
 ---
 
 {
@@ -28,7 +36,7 @@ const { bird, record } = Astro.props;
       </button>
       <p class="text">
         <small>Last bird heard at home</small>
-        <a class="link" href={birdPage}>
+        <a class="link" href={birdPage} target="_blank" rel="noopener">
           <b>{bird.name}</b>
         </a>
         {bird.speciesToday > 0 && <span>{bird.speciesToday} species today</span>}
@@ -48,7 +56,27 @@ const { bird, record } = Astro.props;
           <div class="bump" data-testid="disc">
             {/* Turned by hand, which a refresh of the open page must leave be. */}
             <div class="hand" data-by-hand>
-              <div class="disc" />
+              <div class="disc">
+                {/* Nothing here is round all the way, so that every turn of the record shows. */}
+                <svg class="marks" viewBox="-50 -50 100 100">
+                  <path class="shade" d="M-22 0A22 22 0 0 1 22 0Z" />
+                  <path id="round-the-label" fill="none" d="M0 16.5A16.5 16.5 0 1 1 0-16.5 16.5 16.5 0 1 1 0 16.5" />
+                  <text style={`font-size: ${size}px`}>
+                    <textPath href="#round-the-label" textLength="101" lengthAdjust="spacing">
+                      {printed}
+                    </textPath>
+                  </text>
+                  <g class="glints">
+                    <path d="M26.8-4.7A27.2 27.2 0 0 1 20.8 17.5" />
+                    <path d="M-30.7 9A32 32 0 0 1-31.5-5.6" />
+                    <path d="M-9.6-35.7A37 37 0 0 1 26.2-26.2" />
+                    <path d="M39.4 14.3A41.9 41.9 0 0 1 21 36.3" />
+                    <path d="M-16.1 44.3A47.1 47.1 0 0 1-44.3 16.1" />
+                    <path d="M-40.7-23.5A47 47 0 0 1-30.2-36" />
+                  </g>
+                  <circle class="hole" r="2.6" />
+                </svg>
+              </div>
             </div>
           </div>
         </div>
@@ -63,7 +91,7 @@ const { bird, record } = Astro.props;
         </svg>
         <div class="text" data-testid="words">
           <small>{record.state === 'now-playing' ? 'Now playing' : 'Lately'}</small>
-          <a class="link" href={record.link}>
+          <a class="link" href={record.link} target="_blank" rel="noopener">
             <b>{record.title}</b>
           </a>
           <span>{record.artist}</span>
@@ -285,7 +313,6 @@ const { bird, record } = Astro.props;
   .bump,
   .hand,
   .disc,
-  .disc::before,
   .bump::after {
     position: absolute;
     border-radius: 50%;
@@ -303,18 +330,35 @@ const { bird, record } = Astro.props;
 
     inset: 0;
     background:
-      radial-gradient(circle, var(--background) 0 3%, transparent 3.6%),
       radial-gradient(circle, var(--centre) 0 31%, transparent 31.6%),
       repeating-radial-gradient(circle, var(--vinyl) 0 2px, color-mix(in oklab, var(--vinyl), #fff 9%) 2px 3px);
   }
 
-  .disc::before {
-    content: '';
-    top: 27%;
-    left: 47.5%;
-    width: 5%;
-    height: 5%;
-    background: #fffc;
+  .marks {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .shade {
+    fill: #0003;
+  }
+
+  .marks text {
+    fill: #fffd;
+    font-weight: 600;
+  }
+
+  /* Light caught in a groove here and there. */
+  .glints {
+    fill: none;
+    stroke: #fff5;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+  }
+
+  .hole {
+    fill: var(--background);
   }
 
   /* The sheen belongs to the light, so it stays put when the disc turns. */
@@ -324,14 +368,14 @@ const { bird, record } = Astro.props;
     background: conic-gradient(#fff0 0 8%, #ffffff30 13%, #fff0 18% 58%, #ffffff30 63%, #fff0 68%);
   }
 
-  /* Centred on the record where it sits out of its sleeve, and twice the photo's width. */
+  /* Centred on the record where it sits out of its sleeve. */
   .ring,
   .burst {
     position: absolute;
-    top: calc(var(--photo) * -0.63);
-    left: calc(var(--photo) * -0.355);
-    width: calc(var(--photo) * 2);
-    height: calc(var(--photo) * 2);
+    top: calc(var(--cover) * -0.85);
+    left: calc(var(--cover) * -0.48);
+    width: calc(var(--cover) * 2.7);
+    height: calc(var(--cover) * 2.7);
     border: 1.6px solid var(--text);
     border-radius: 50%;
     opacity: 0;
@@ -352,7 +396,7 @@ const { bird, record } = Astro.props;
     }
 
     .now-playing .disc {
-      animation: spin 9s linear infinite;
+      animation: spin 3.6s linear infinite;
     }
 
     .now-playing .bump {
@@ -445,29 +489,78 @@ const { bird, record } = Astro.props;
     }
   }
 
+  /* A phone centres each Signal in the column, with its words under its picture. */
   @media (max-width: 820px) {
     .signal {
-      gap: 10px;
+      flex-direction: column;
+      gap: 8px;
+      text-align: center;
     }
 
     .icon {
-      width: 32px;
-      height: 29px;
+      width: 36px;
+      height: 32px;
     }
 
     .text {
-      flex: 1;
-      width: auto;
+      width: min(300px, 80vw);
     }
 
-    /* The label takes two lines here. */
-    .bird .text {
-      height: 5em;
+    a {
+      margin-inline: auto;
+    }
+
+    .record {
+      order: 1;
+      align-self: center;
+      width: var(--cover);
+      margin-top: 10px;
+    }
+
+    /* The cover makes room for the record beside it, so that the two sit in the middle together. */
+    .record.now-playing {
+      translate: calc(var(--cover) * -0.175) 0;
+    }
+
+    .music {
+      order: 2;
+      margin-top: -6px;
+    }
+
+    .bird {
+      order: 3;
+    }
+
+    /* The record says enough, and Spotify's icon takes the note's place above the words. */
+    .music .icon {
+      display: none;
+    }
+
+    /* Room for the icon, the label and two lines each of title and artist. */
+    .music .text {
+      height: calc(5.2em + 54px);
+      padding-top: 0;
+    }
+
+    .spotify {
+      order: -1;
+      align-self: center;
+      margin: 0 0 8px;
+    }
+
+    .music span {
+      margin-bottom: 0;
     }
 
     .cover,
     .peek {
-      border-radius: 4px;
+      border-radius: 6px;
+    }
+  }
+
+  @media (max-width: 820px) and (prefers-reduced-motion: no-preference) {
+    .record {
+      transition: translate 0.8s cubic-bezier(0.3, 0.8, 0.2, 1);
     }
   }
 </style>

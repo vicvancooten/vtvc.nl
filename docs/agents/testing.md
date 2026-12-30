@@ -53,7 +53,7 @@ The one exception: `tests/site/birds.test.ts` makes `SignalStore.getByName` thro
 
 | Command | Does |
 |---|---|
-| `pnpm check` | The whole gate: lint, type check, build, tests. Must be green before a ticket is done. GitHub Actions runs the same |
+| `pnpm check` | The whole gate: lint, type check, build, tests. Must be green before a ticket is done. GitHub Actions runs the same, on our own runner |
 | `scripts/check-since.sh <ref>` | The same as `pnpm check`; the build skills call it |
 | `scripts/with-slot.sh <command>` | Runs another heavy command under the same waiting rule |
 | `pnpm build && pnpm vitest run --project site` | Only the running site |
