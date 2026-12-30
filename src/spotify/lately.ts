@@ -4,6 +4,8 @@
  */
 import { coverColour, type CoverColour } from '../signals/cover-colour.ts';
 import { lately, type Music } from './api.ts';
+import { artistShown, findArtist, type ArtistKept } from './artist.ts';
+import type { ArtistFace } from '../signals/types.ts';
 import type { SpotifyLogin } from './login.ts';
 
 const day = 24 * 60 * 60_000;
@@ -14,7 +16,7 @@ const keptFor = 7 * day;
 const key = 'spotify:lately';
 const askedKey = 'spotify:lately-asked';
 
-interface Kept {
+interface Kept extends ArtistKept {
   music: Music;
   /** The cover's hue, or null when it has no clear colour. Left out when it couldn't be read. */
   hue?: number | null | undefined;
@@ -43,7 +45,16 @@ export async function keepLately(
   const before = kv.get<Kept>(key);
   // A cover that couldn't be read is tried again the next day.
   const colour = (before?.music.cover === music.cover ? known(before) : undefined) ?? (await coverColour(thumbnail));
-  if (holds()) kv.put<Kept>(key, { music, ...colour, checkedAt: Date.now() });
+  // The artist's picture stays while it is the same artist.
+  const sameArtist = music.artistId !== undefined && before?.music.artistId === music.artistId;
+  if (holds()) {
+    kv.put<Kept>(key, {
+      music,
+      ...colour,
+      ...(sameArtist && { artist: before?.artist, artistTried: before?.artistTried }),
+      checkedAt: Date.now(),
+    });
+  }
 }
 
 /** The colour that was read before. One without its strength is from before that was read. */
@@ -69,7 +80,7 @@ export class Lately {
   /** Asks Spotify when a day has passed, and keeps the answer. */
   async check() {
     const asked = this.#kv.get<number>(askedKey);
-    if (asked !== undefined && Date.now() - asked < day) return;
+    if (asked !== undefined && Date.now() - asked < day) return this.#findArtist();
     const access = await this.#login.access();
     if (!access) return;
 
@@ -77,14 +88,29 @@ export class Lately {
     this.#kv.put<number>(askedKey, Date.now());
     const album = await this.#login.readWith(access.token, lately);
     if (access.holds()) await keepLately(this.#kv, album, access.holds);
+    await this.#findArtist();
+  }
+
+  /** Adds the artist's picture to the album that is kept, once per artist. */
+  async #findArtist() {
+    const kept = this.#kv.get<Kept>(key);
+    const id = kept?.music.artistId;
+    if (!kept || !id || kept.artist || kept.artistTried === id || tooOld(kept)) return;
+    const access = await this.#login.access();
+    if (!access) return;
+    this.#kv.put<Kept>(key, { ...kept, artistTried: id });
+    const artist = await findArtist(id, (read) => this.#login.readWith(access.token, read));
+    const now = this.#kv.get<Kept>(key);
+    // Another album may have come meanwhile, or Vic may have disconnected.
+    if (artist && access.holds() && now?.music.artistId === id) this.#kv.put<Kept>(key, { ...now, artist });
   }
 
   /** What may be shown now. The limit follows the clock, so it needs no check. */
-  shown(): (Music & { hue?: number | null; strength?: number }) | undefined {
+  shown(): (Music & { hue?: number | null; strength?: number } & ArtistFace) | undefined {
     const kept = this.#kv.get<Kept>(key);
     if (!kept || tooOld(kept)) return undefined;
-    const { music, hue, strength } = kept;
-    return { ...music, ...(hue !== undefined && { hue }), ...(strength && { strength }) };
+    const { music, hue, strength, artist } = kept;
+    return { ...music, ...(hue !== undefined && { hue }), ...(strength && { strength }), ...artistShown(artist) };
   }
 
   /** Throws away an album that is no longer shown. */

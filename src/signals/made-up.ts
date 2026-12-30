@@ -5,6 +5,7 @@
  * on by itself, and `&step=2` holds it at one moment. Nothing here exists, and the live build never
  * contains this file.
  */
+import artistPicture from './covers/artist.svg?raw';
 import colourlessCover from './covers/colourless.svg?raw';
 import latelyCover from './covers/lately.svg?raw';
 import playingCover from './covers/playing.svg?raw';
@@ -23,6 +24,8 @@ const playing: RecordSignal = {
   link: 'https://open.spotify.com/track/made-up',
   cover: picture(playingCover),
   hue: 355,
+  artistImage: picture(artistPicture),
+  artistHue: 150,
   tempo: 120,
 };
 
@@ -33,6 +36,8 @@ const lately: RecordSignal = {
   link: 'https://open.spotify.com/album/made-up',
   cover: picture(latelyCover),
   hue: 230,
+  artistImage: picture(artistPicture),
+  artistHue: 150,
 };
 
 const colourless: RecordSignal = {
@@ -43,6 +48,26 @@ const colourless: RecordSignal = {
   cover: picture(colourlessCover),
   hue: null,
 };
+
+// The next song on the same album, so with the same cover, and one whose artist has no picture.
+const sameAlbum: RecordSignal = {
+  ...playing,
+  title: 'Teapot Reprise',
+  link: 'https://open.spotify.com/track/made-up-same-album',
+};
+
+const noPicture: RecordSignal = {
+  state: 'now-playing',
+  title: 'Saucer Interlude',
+  artist: 'Fennick Mollusco',
+  link: 'https://open.spotify.com/track/made-up-no-picture',
+  cover: picture(playingCover),
+  hue: 355,
+  tempo: 120,
+};
+
+/** An artist whose picture can't be loaded. */
+const lostPicture: RecordSignal = { ...playing, artistImage: '/no-such-picture.jpg' };
 
 const long: Signals = {
   bird: { name: 'Greater White-fronted Goose', speciesToday: 128 },
@@ -91,6 +116,9 @@ const situations = new Map<string, Signals>([
   ['no-record', { bird }],
   ['no-species-today', { bird: { ...bird, speciesToday: 0 }, record: playing }],
   ['colourless', { bird, record: colourless }],
+  ['same-album', { bird, record: sameAlbum }],
+  ['no-picture', { bird, record: noPicture }],
+  ['lost-picture', { bird, record: lostPicture }],
   ['long', long],
   ['empty', {}],
 ]);

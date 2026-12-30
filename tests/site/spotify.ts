@@ -13,7 +13,7 @@ export function madeUpSpotify() {
   const track = {
     id: 'made-up',
     name: 'Marbelune Drizzle',
-    artists: [{ name: 'The Quillopods' }],
+    artists: [{ id: 'made-up-quillopods', name: 'The Quillopods' }],
     is_local: false,
     external_urls: { spotify: 'https://open.spotify.com/track/made-up' },
     album: { name: 'Teatime on Orvathe', images: cover },
@@ -23,7 +23,7 @@ export function madeUpSpotify() {
     name: 'Kitestring Vellamy',
     album: {
       name: 'Umbrella Weather',
-      artists: [{ name: 'Fennick Mollusco' }, { name: 'Oddny Brackwater' }],
+      artists: [{ id: 'made-up-fennick', name: 'Fennick Mollusco' }, { name: 'Oddny Brackwater' }],
       images: cover,
       external_urls: { spotify: 'https://open.spotify.com/album/made-up' },
     },
@@ -41,6 +41,8 @@ export function madeUpSpotify() {
     me: (): Response => Response.json({ account_id: allowed, id: 'made-up-user' }),
     playing: (): Response => Response.json({ is_playing: true, currently_playing_type: 'track', item: track }),
     top: (): Response => Response.json({ items: [topTrack] }),
+    /** An artist, in Spotify's format, widest picture first. The default is one without a picture. */
+    artist: (id: string): Response => Response.json({ id, name: 'Made-up artist', images: [] }),
     /** What Spotify's picture server answers. A test that is about colour puts a picture here. */
     cover: (): Response => new Response('No such cover', { status: 404 }),
     track,
@@ -58,7 +60,8 @@ export function spotifyAnswers(spotify: ReturnType<typeof madeUpSpotify>, otherw
     const request = new Request(input, init);
     const { url, method, headers } = request;
     const { host, pathname } = new URL(url);
-    const answer = host === 'i.scdn.co' ? () => spotify.cover() : {
+    const [, artistId] = (host + pathname).match(/^api\.spotify\.com\/v1\/artists\/([^/]+)$/) ?? [];
+    const answer = host === 'i.scdn.co' ? () => spotify.cover() : artistId ? () => spotify.artist(artistId) : {
       'accounts.spotify.com/api/token': spotify.token,
       'api.spotify.com/v1/me': spotify.me,
       'api.spotify.com/v1/me/player/currently-playing': spotify.playing,

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">
+  <!-- Drawn for this repo: a made-up artist, a round head and shoulders on green. -->
+  <path fill="#2f9e5b" d="M0 0h300v300H0z"/>
+  <circle cx="150" cy="120" r="56" fill="#f4e6c8"/>
+  <path fill="#f4e6c8" d="M50 300q0-100 100-100t100 100Z"/>
+  <text x="150" y="284" fill="#0f3d22" font-family="monospace" font-size="17" text-anchor="middle">made-up artist</text>
+</svg>

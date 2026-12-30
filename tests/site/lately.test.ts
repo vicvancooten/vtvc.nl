@@ -285,3 +285,80 @@ describe('what is stored', () => {
     expect(await kept()).toEqual({});
   });
 });
+
+describe("the artist's picture of Lately", () => {
+  const picture = 'https://i.scdn.co/image/made-up-fennick';
+  const pictured = (id: string) =>
+    Response.json({ id, images: [640, 320, 160].map((size) => ({ url: `${picture}-${size}`, width: size, height: size })) });
+  const artistAsked = () => spotify.asked.filter((request) => request.url.includes('/v1/artists/'));
+
+  beforeEach(() => {
+    spotify.artist = pictured;
+  });
+
+  it("is on the page from the first check after Vic signs in, for the album's first artist", async () => {
+    await connect();
+    // An open page's request makes that check. The first response of a page waits for none.
+    await answerTo('/signals');
+
+    for (const path of ['/', '/signals']) {
+      const html = await answerTo(path);
+      expect(html).toContain('data-testid="artist"');
+      expect(html).toContain(`src="${picture}-320"`);
+    }
+    expect(artistAsked().map((request) => new URL(request.url).pathname)).toEqual(['/v1/artists/made-up-fennick']);
+  });
+
+  it.each<[string, () => Response]>([
+    ['has no picture', () => Response.json({ images: [] })],
+    ['answers with an error', () => new Response('Oops', { status: 502 })],
+    ['cannot be reached', unreachable],
+  ])('is left out, and not asked for again at the hourly checks, when the artist %s', async (_, answer) => {
+    spotify.artist = answer;
+    await connect();
+
+    await keepOpen(15 * seconds);
+    await pass(3 * hours);
+
+    expect(await shown()).toBe(umbrella);
+    expect(await answerTo('/')).not.toContain('data-testid="artist"');
+    expect(artistAsked()).toHaveLength(1);
+  });
+
+  it('is looked up at a check within the day, when the album was kept without it', async () => {
+    spotify.artist = () => new Response('Oops', { status: 502 });
+    await connect();
+    expect(await answerTo('/')).not.toContain('data-testid="artist"');
+
+    // As kept before artists were looked up.
+    await runInDurableObject(store(), (_, state) => {
+      const before = { ...state.storage.kv.get<Record<string, unknown>>('spotify:lately')! };
+      delete before['artist'];
+      delete before['artistTried'];
+      state.storage.kv.put('spotify:lately', before);
+    });
+    spotify.artist = pictured;
+    await pass(hours);
+
+    expect(checks).toEqual([0]);
+    expect(await answerTo('/')).toContain(`src="${picture}-320"`);
+  });
+
+  it('is dropped when the album is by another artist, and not when it is the same', async () => {
+    await connect();
+    await answerTo('/signals');
+    expect(await answerTo('/')).toContain(`src="${picture}-320"`);
+
+    tops(top('Sprocket Lullabies', { artists: [{ id: 'made-up-fennick', name: 'Fennick Mollusco' }] }));
+    await pass(25 * hours);
+    expect(await answerTo('/')).toContain(`src="${picture}-320"`);
+    expect(artistAsked()).toHaveLength(1);
+
+    spotify.artist = () => Response.json({ images: [] });
+    tops(top('Wicker Parade', { artists: [{ id: 'made-up-other', name: 'Oddny Brackwater' }] }));
+    await pass(25 * hours);
+
+    expect(await shown()).toBe('Lately · Wicker Parade · Oddny Brackwater');
+    expect(await answerTo('/')).not.toContain('data-testid="artist"');
+  });
+});

@@ -1,2 +1,8 @@
 hue: 120
 icon: leaf
+gates:
+  # What Arsenale runs on a finished Work, before its pull request.
+  project-gates:
+    - { id: install, name: Install, run: pnpm install --frozen-lockfile }
+    - { id: browser, name: Test browser, run: pnpm exec playwright install chromium-headless-shell }
+    - { id: check, name: "Lint, types and tests", run: pnpm check }

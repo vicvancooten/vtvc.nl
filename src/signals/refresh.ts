@@ -3,6 +3,7 @@
  * Whatever goes wrong, it does so quietly: the page keeps what it shows.
  */
 import { changeRecord, letOut } from './change.ts';
+import './flip.ts';
 import { aside, keepTime, put } from './swap.ts';
 import { arrive } from './touches.ts';
 
