@@ -1,5 +1,5 @@
 /**
- * Small rewards for curious visitors: the bird hops and chirps, the photo wobbles, the cover tips
+ * Small rewards for curious visitors: the bird hops and chirps, the photo and the cover lean towards a mouse and tip when pressed
  * and lets out notes, the record with Lately peeks out of its sleeve, and a playing record can be
  * spun by hand, or tapped to set the beat.
  *
@@ -88,20 +88,9 @@ export function arrive(bird: Element) {
   );
 }
 
-/** The photo wobbles like jelly, and rings leave it, as around the photo on the CV. */
-function wobble(photo: Element) {
+/** Rings leave the photo, as around the photo on the CV. */
+function ring(photo: Element) {
   if (reduced()) return;
-  photo.animate(
-    [
-      { scale: '1', rotate: '0deg' },
-      { scale: '0.9 0.93', rotate: '0deg', offset: 0.15 },
-      { scale: '1.07 1.05', rotate: '-4deg', offset: 0.4 },
-      { scale: '0.97 0.98', rotate: '2.5deg', offset: 0.62 },
-      { scale: '1.02', rotate: '-1deg', offset: 0.82 },
-      { scale: '1', rotate: '0deg' },
-    ],
-    { duration: 700, easing: 'ease-out' },
-  );
   // Outlines rather than shadows, so that what is behind the rings still shows between them.
   for (const [ring, delay] of [
     [photo, 80],
@@ -117,28 +106,57 @@ function wobble(photo: Element) {
   }
 }
 
-/** The cover tips away where it was pressed and springs back, and a few notes fly out from there. */
-function strum(cover: Element, event: MouseEvent) {
-  if (reduced()) return;
-  const box = cover.getBoundingClientRect();
-  // A click from the keyboard has no place, so it counts as one in the middle.
+const target = (event: Event, selector: string) => (event.target as Element).closest(selector);
+
+/** From -0.5 to 0.5 across and down `thing`, where the pointer is. The record sticks out beside it. */
+function whereOn(thing: Element, x: number, y: number) {
+  const box = thing.getBoundingClientRect();
+  const clamp = (value: number) => Math.max(-0.5, Math.min(0.5, value));
+  return { across: clamp((x - box.left) / box.width - 0.5), down: clamp((y - box.top) / box.height - 0.5) };
+}
+
+const tip = (across: number, down: number, by: number, scale: number) =>
+  `perspective(500px) rotateX(${-down * by}deg) rotateY(${across * by}deg) scale(${scale})`;
+
+/** A thing tips away where it was pressed and springs back. A click from the keyboard presses its middle. */
+function tipAway(thing: Element, event: MouseEvent) {
+  const box = thing.getBoundingClientRect();
   const x = event.detail ? event.clientX : box.left + box.width / 2;
   const y = event.detail ? event.clientY : box.top + box.height / 2;
-  // From -0.5 to 0.5 across the cover. The record sticks out beside it.
-  const across = Math.max(-0.5, Math.min(0.5, (x - box.left) / box.width - 0.5));
-  const down = Math.max(-0.5, Math.min(0.5, (y - box.top) / box.height - 0.5));
-  const tip = (by: number, scale: number) =>
-    `perspective(500px) rotateX(${-down * by}deg) rotateY(${across * by}deg) scale(${scale})`;
-  cover.animate(
+  const { across, down } = whereOn(thing, x, y);
+  thing.animate(
     [
-      { transform: tip(0, 1) },
-      { transform: tip(34, 0.93), offset: 0.22 },
-      { transform: tip(-14, 1.05), offset: 0.55 },
-      { transform: tip(5, 0.99), offset: 0.78 },
-      { transform: tip(0, 1) },
+      { transform: tip(across, down, 0, 1) },
+      { transform: tip(across, down, 34, 0.93), offset: 0.22 },
+      { transform: tip(across, down, -14, 1.05), offset: 0.55 },
+      { transform: tip(across, down, 5, 0.99), offset: 0.78 },
+      { transform: tip(across, down, 0, 1) },
     ],
     { duration: 650, easing: 'ease-out' },
   );
+  return { x, y };
+}
+
+/** Pointing at the photo or the cover with a mouse leans it towards the pointer, gently: a click is stronger. */
+const leans = '.cover, picture img';
+
+aside.addEventListener('pointermove', (event) => {
+  const thing = target(event, leans);
+  if (!thing || event.pointerType !== 'mouse' || reduced() || holding) return;
+  const { across, down } = whereOn(thing, event.clientX, event.clientY);
+  (thing as HTMLElement).style.transform = tip(across, down, 12, 1.03);
+});
+
+aside.addEventListener('pointerout', (event) => {
+  const thing = target(event, leans);
+  if (!thing || thing.contains(event.relatedTarget as Node | null)) return;
+  (thing as HTMLElement).style.transform = '';
+});
+
+/** The cover tips away where it was pressed, and a few notes fly out from there. */
+function strum(cover: Element, event: MouseEvent) {
+  if (reduced()) return;
+  const { x, y } = tipAway(cover, event);
   for (const side of [-1, 0, 1]) {
     const note = document.body.appendChild(document.createElement('i'));
     note.className = 'note';
@@ -159,8 +177,6 @@ function strum(cover: Element, event: MouseEvent) {
   }
 }
 
-const target = (event: Event, selector: string) => (event.target as Element).closest(selector);
-
 aside.addEventListener('pointerover', (event) => {
   const button = target(event, '.chirp');
   if (!button || event.pointerType !== 'mouse' || button.contains(event.relatedTarget as Node | null)) return;
@@ -177,7 +193,10 @@ aside.addEventListener('click', (event) => {
     } else chirp(button);
   }
   const photo = target(event, 'picture')?.querySelector('img');
-  if (photo) wobble(photo);
+  if (photo && !reduced()) {
+    tipAway(photo, event);
+    ring(photo);
+  }
   // The button that peeks is how the keyboard reaches the cover.
   const cover = target(event, '.cover, .peek')?.closest('.record')?.querySelector('.cover');
   if (cover) strum(cover, event);

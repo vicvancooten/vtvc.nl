@@ -153,13 +153,13 @@ for (const [motion, moved] of [
   });
 }
 
-test('wobbles the photo and sends rings out when it is clicked', async ({ page }) => {
+test('tips the photo and sends rings out when it is clicked', async ({ page }) => {
   await remember(page);
   await page.goto('/?signals=lately');
 
   await page.getByRole('img', { name: portrait }).click();
 
-  // The photo itself twice, for the wobble and its ring, and the picture around it for the second ring.
+  // The photo itself twice, for the tip and its ring, and the picture around it for the second ring.
   expect(await times(page)).toEqual({ IMG: 2, PICTURE: 1 });
 });
 
@@ -174,6 +174,26 @@ test('tips the cover and lets notes fly out of it when it is clicked, and clears
   await expect(page.locator('.note')).toHaveCount(0);
 });
 
+/** The transform a thing is leaning with right now. */
+const leaning = (page: Page, thing: ReturnType<Page['locator']>) => thing.evaluate((el) => (el as HTMLElement).style.transform);
+
+test('leans the photo and the cover towards a mouse pointing at them, and lets go', async ({ page }) => {
+  await page.goto('/?signals=playing');
+  await arrived(page);
+  const photo = page.getByRole('img', { name: portrait });
+  const cover = page.getByTestId('cover');
+
+  for (const thing of [photo, cover]) {
+    const box = (await thing.boundingBox())!;
+    await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.5);
+    expect(await leaning(page, thing)).toMatch(/rotateY\(\d/);
+    await page.mouse.move(box.x + box.width * 0.1, box.y + box.height * 0.5);
+    expect(await leaning(page, thing)).toMatch(/rotateY\(-\d/);
+    await page.mouse.move(5, 5);
+    expect(await leaning(page, thing)).toBe('');
+  }
+});
+
 test('keeps the photo and cover still with reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await remember(page);
@@ -183,6 +203,7 @@ test('keeps the photo and cover still with reduced motion', async ({ page }) => 
   await page.getByTestId('cover').click();
 
   expect(await seen(page)).toEqual([]);
+  expect(await leaning(page, page.getByTestId('cover'))).toBe('');
   await expect(page.locator('.note')).toHaveCount(0);
 });
 

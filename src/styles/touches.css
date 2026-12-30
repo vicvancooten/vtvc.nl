@@ -85,6 +85,11 @@
 }
 
 @media (hover: hover) {
+  /* Leans towards a mouse: src/signals/touches.ts. */
+  .aside :is(picture img, .cover) {
+    transition: transform 0.15s ease-out;
+  }
+
   .link:hover {
     background-size: 100% 2px;
   }
