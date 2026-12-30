@@ -24,6 +24,8 @@ export type RecordSignal = {
    * cover couldn't be read.
    */
   hue?: number | null;
+  /** How much of that colour the cover has, from 0.25 to 1. Left out counts as 1. */
+  strength?: number;
 } & (
   | {
       state: 'now-playing';

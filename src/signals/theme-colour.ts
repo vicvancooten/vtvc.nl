@@ -12,5 +12,7 @@ export function themeColours({ record }: Signals) {
   // Null is a cover without a clear colour, which leaves no chroma.
   const grey = record?.hue === null;
   const hue = record?.hue ?? (grey ? 0 : green);
-  return { light: `oklch(0.92 ${grey ? 0 : 0.04} ${hue})`, dark: `oklch(0.19 ${grey ? 0 : 0.045} ${hue})` };
+  const strength = grey ? 0 : (record?.strength ?? 1);
+  const at = (lightness: number, chroma: number) => `oklch(${lightness} ${+(chroma * strength).toFixed(4)} ${hue})`;
+  return { light: at(0.92, 0.04), dark: at(0.19, 0.045) };
 }

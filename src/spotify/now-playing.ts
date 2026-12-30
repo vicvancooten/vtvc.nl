@@ -4,7 +4,7 @@
  * has been out of reach for too long.
  */
 import { tempoOf } from '../reccobeats/tempo.ts';
-import { coverHue } from '../signals/cover-colour.ts';
+import { coverColour } from '../signals/cover-colour.ts';
 import { SlowDown } from '../signals/timetable.ts';
 import { nowPlaying, type Music } from './api.ts';
 import type { SpotifyLogin } from './login.ts';
@@ -23,7 +23,7 @@ const quietKey = 'reccobeats:quietUntil';
 const quietUnsaid = 60 * minute;
 
 /** The track as it may be shown: with its tempo and the cover's hue, as far as they are known. */
-type Shown = Music & { tempo?: number; hue?: number | null };
+type Shown = Music & { tempo?: number; hue?: number | null; strength?: number };
 /** What Spotify says is playing. */
 type PlayingTrack = NonNullable<Awaited<ReturnType<typeof nowPlaying>>>;
 
@@ -35,6 +35,8 @@ interface Playing {
   tempo?: number | undefined;
   /** The cover's hue, or null when it has no clear colour. Left out until that is known. */
   hue?: number | null | undefined;
+  /** How much of that colour the cover has: src/signals/cover-colour.ts. */
+  strength?: number | undefined;
   /** When Spotify last said that this was playing. */
   confirmedAt: number;
   /** When the first check failed, of those since the last that got an answer. */
@@ -95,8 +97,8 @@ export class NowPlaying {
     // Nothing stored means nothing to show, also when Disconnect came while a colour was worked out.
     if (!playing || givenUp(playing)) return undefined;
     if (this.#meanwhile) return this.#meanwhile.shown;
-    const { music, tempo, hue } = playing;
-    return { ...music, ...(tempo && { tempo }), ...(hue !== undefined && { hue }) };
+    const { music, tempo, hue, strength } = playing;
+    return { ...music, ...(tempo && { tempo }), ...(hue !== undefined && { hue }), ...(strength && { strength }) };
   }
 
   /** Throws away a track that is no longer shown. */
@@ -120,6 +122,7 @@ export class NowPlaying {
       trackId,
       tempo: sameTrack ? before.tempo : undefined,
       hue: sameCover ? before.hue : undefined,
+      strength: sameCover ? before.strength : undefined,
       confirmedAt,
     });
     // Once per track, and not waited for: the track is shown without it.
@@ -131,10 +134,10 @@ export class NowPlaying {
   async #findHue(thumbnail: string, cover: string, shown: Shown | undefined) {
     this.#meanwhile = { shown };
     try {
-      const hue = await coverHue(thumbnail);
+      const colour = await coverColour(thumbnail);
       const playing = this.#kv.get<Playing>(key);
       // Vic may have disconnected while the cover was on its way.
-      if (hue !== undefined && playing?.music.cover === cover) this.#kv.put<Playing>(key, { ...playing, hue });
+      if (colour && playing?.music.cover === cover) this.#kv.put<Playing>(key, { ...playing, ...colour });
     } finally {
       this.#meanwhile = undefined;
     }

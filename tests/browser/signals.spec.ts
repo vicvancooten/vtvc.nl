@@ -194,6 +194,25 @@ for (const [situation, hue, name] of [
   });
 }
 
+test('tints the page less for a cover with little colour, and keeps the icons in full', async ({ page }) => {
+  const chromas = async (address: string) => {
+    await page.goto(address);
+    return page.evaluate(() => {
+      const chroma = (colour: string) => Number(colour.match(/[\d.]+/g)![1]);
+      return {
+        background: chroma(getComputedStyle(document.body).backgroundColor),
+        icon: chroma(getComputedStyle(document.querySelector('[data-testid="bird-icon"]')!).fill),
+      };
+    });
+  };
+
+  const full = await chromas('/?hue=30');
+  const little = await chromas('/?hue=30&strength=0.5');
+
+  expect(little.background).toBeCloseTo(full.background / 2, 3);
+  expect(little.icon).toBe(full.icon);
+});
+
 test('turns grey with a cover that has no clear colour', async ({ page }) => {
   await page.goto('/?signals=colourless');
 

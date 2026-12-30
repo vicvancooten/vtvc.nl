@@ -132,6 +132,25 @@ describe('the cover decides the page colour', () => {
   });
 });
 
+describe('how much colour a cover has', () => {
+  const strength = async () => Number((await answerTo('/')).match(/--strength: ([\d.]+)/)?.[1]);
+
+  it.each<[string, keyof Covers, from: number, to: number]>([
+    ['one that is all colour', 'red', 1, 1],
+    ['one with a small coloured part', 'redLight', 0.25, 0.6],
+  ])('decides how strongly the page is tinted: %s', async (_, cover, from, to) => {
+    await connect();
+    spotify.cover = picture(cover);
+
+    await keepOpen(15 * seconds);
+
+    expect((await page()).hue).toBeDefined();
+    expect(await strength()).toBeGreaterThanOrEqual(from);
+    expect(await strength()).toBeLessThanOrEqual(to);
+    expect(await answerTo('/signals')).toContain(`data-strength="${await strength()}"`);
+  });
+});
+
 describe('the cover of Lately', () => {
   beforeEach(() => {
     spotify.playing = () => new Response(null, { status: 204 });

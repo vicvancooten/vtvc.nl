@@ -1,6 +1,7 @@
 /**
  * Made-up Signals for local development and previews. The web address chooses the situation, such
- * as `?signals=no-birds`, and `?hue=30` tries a cover of another colour. `?signals=changing` moves
+ * as `?signals=no-birds`, and `?hue=30` tries a cover of another colour, with `&strength=0.4` for one
+ * that has only a little of it. `?signals=changing` moves
  * on by itself, and `&step=2` holds it at one moment. Nothing here exists, and the live build never
  * contains this file.
  */
@@ -100,5 +101,6 @@ export const signalsFor: SignalsFor = (url) => {
   const signals = situations.get(situation) ?? situations.get('playing')!;
   const hue = Number.parseFloat(url.searchParams.get('hue') ?? '');
   if (signals.record?.state !== 'now-playing' || !Number.isFinite(hue)) return signals;
-  return { ...signals, record: { ...signals.record, hue } };
+  const strength = Number.parseFloat(url.searchParams.get('strength') ?? '');
+  return { ...signals, record: { ...signals.record, hue, ...(Number.isFinite(strength) && { strength }) } };
 };

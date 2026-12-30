@@ -5,7 +5,7 @@
  */
 import { signalsFor } from 'virtual:signals';
 import Signals from '../components/Signals.astro';
-import { tintOf } from '../signals/tint.ts';
+import { strengthOf, tintOf } from '../signals/tint.ts';
 import { beatOf } from '../signals/beat.ts';
 import { themeColours } from '../signals/theme-colour.ts';
 
@@ -20,6 +20,7 @@ const theme = themeColours(signals);
 <div
   data-signals
   data-tint={tintOf(signals)}
+  data-strength={strengthOf(signals)}
   data-beat={beatOf(signals)}
   data-theme-light={theme.light}
   data-theme-dark={theme.dark}

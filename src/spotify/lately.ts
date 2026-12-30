@@ -2,7 +2,7 @@
  * Lately, kept by the Durable Object: the current album only, with the hue of its cover. It is asked
  * for once a day, and goes away when Spotify hasn't answered for too long.
  */
-import { coverHue } from '../signals/cover-colour.ts';
+import { coverColour, type CoverColour } from '../signals/cover-colour.ts';
 import { lately, type Music } from './api.ts';
 import type { SpotifyLogin } from './login.ts';
 
@@ -18,6 +18,8 @@ interface Kept {
   music: Music;
   /** The cover's hue, or null when it has no clear colour. Left out when it couldn't be read. */
   hue?: number | null | undefined;
+  /** How much of that colour the cover has. */
+  strength?: number | undefined;
   /** When Spotify last said that this was Lately. */
   checkedAt: number;
 }
@@ -40,9 +42,14 @@ export async function keepLately(
   const { music, thumbnail } = album;
   const before = kv.get<Kept>(key);
   // A cover that couldn't be read is tried again the next day.
-  const known = before?.music.cover === music.cover ? before.hue : undefined;
-  const hue = known !== undefined ? known : await coverHue(thumbnail);
-  if (holds()) kv.put<Kept>(key, { music, hue, checkedAt: Date.now() });
+  const colour = (before?.music.cover === music.cover ? known(before) : undefined) ?? (await coverColour(thumbnail));
+  if (holds()) kv.put<Kept>(key, { music, ...colour, checkedAt: Date.now() });
+}
+
+/** The colour that was read before. One without its strength is from before that was read. */
+function known({ hue, strength }: Kept): CoverColour | undefined {
+  if (hue === null) return { hue };
+  return hue === undefined || strength === undefined ? undefined : { hue, strength };
 }
 
 /** The next check asks, however recent the last one was. */
@@ -73,11 +80,11 @@ export class Lately {
   }
 
   /** What may be shown now. The limit follows the clock, so it needs no check. */
-  shown(): (Music & { hue?: number | null }) | undefined {
+  shown(): (Music & { hue?: number | null; strength?: number }) | undefined {
     const kept = this.#kv.get<Kept>(key);
     if (!kept || tooOld(kept)) return undefined;
-    const { music, hue } = kept;
-    return { ...music, ...(hue !== undefined && { hue }) };
+    const { music, hue, strength } = kept;
+    return { ...music, ...(hue !== undefined && { hue }), ...(strength && { strength }) };
   }
 
   /** Throws away an album that is no longer shown. */

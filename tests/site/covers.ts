@@ -13,6 +13,8 @@ const shade = (id: string, ...stops: string[]) =>
 
 const drawings = {
   red: `${all('#d3202a')}<circle cx="32" cy="32" r="14" fill="#fff"/>`,
+  // A night, with one red light.
+  redLight: `${all('#0b1210')}<circle cx="34" cy="28" r="7" fill="#e31b12"/>`,
   mutedBlue: `${all('#5b7a99')}<path fill="#d9dde0" d="M8 44h48v8H8z"/>`,
   orange: `${all('#e8731a')}<circle cx="44" cy="20" r="10" fill="#222"/>`,
   blackAndWhite: `${shade('grey', '#111', '#888', '#eee')}<circle cx="24" cy="40" r="14" fill="#fff"/>`,
