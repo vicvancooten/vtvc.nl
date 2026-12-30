@@ -12,7 +12,9 @@ export default defineConfig({
   reporter: process.env['CI'] ? [['list'], ['github']] : 'line',
   use: { ...devices['Desktop Chrome'], baseURL: url, trace: 'retain-on-failure' },
   projects: [
-    { name: 'pages', testIgnore: 'speed.spec.ts' },
+    // Our runner shares a busy machine, where a page now and then fails to load. A test that only
+    // passes when tried again is listed as flaky. The speed limits get no second try.
+    { name: 'pages', testIgnore: 'speed.spec.ts', retries: process.env['CI'] ? 2 : 0 },
     // Last and by itself: Lighthouse reads a slower page while other tests load the machine.
     { name: 'speed', testMatch: 'speed.spec.ts', dependencies: ['pages'] },
   ],

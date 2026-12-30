@@ -52,6 +52,28 @@ async function onRecord(page: Page) {
   return { from: at(-20), to: at(20) };
 }
 
+/**
+ * Presses at the first point, moves past the others and lets go, 10 ms apart by the events' own
+ * times. So a flick or a tap stays one, however busy the machine is.
+ */
+async function gesture(page: Page, ...points: { x: number; y: number }[]) {
+  const mouse = await page.context().newCDPSession(page);
+  const start = Date.now() / 1000;
+  const send = (type: 'mousePressed' | 'mouseMoved' | 'mouseReleased', step: number) =>
+    mouse.send('Input.dispatchMouseEvent', {
+      type,
+      ...points[Math.min(step, points.length - 1)]!,
+      button: 'left',
+      buttons: type === 'mouseReleased' ? 0 : 1,
+      clickCount: 1,
+      timestamp: start + step / 100,
+    });
+  await send('mousePressed', 0);
+  for (let step = 1; step < points.length; step++) await send('mouseMoved', step);
+  await send('mouseReleased', points.length);
+  await mouse.detach();
+}
+
 /** Drags the record round by 40 degrees and lets go while still moving. */
 async function spin(page: Page) {
   // Wait until the record is out of its sleeve.
@@ -198,13 +220,13 @@ test('lets the record peek out with the keyboard, also after new values', async 
 test('spins the record by hand, which coasts to a stop and spins on', async ({ page }) => {
   await page.goto('/?signals=playing');
 
-  // A busy machine can leave the pointer resting before it lets go, which is not a flick: again then.
-  await expect(async () => {
-    await spin(page);
-    const released = await turned(page);
-    expect(released).toBeGreaterThan(30);
-    await expect.poll(() => turned(page), { timeout: 1000 }).toBeGreaterThan(released + 30);
-  }).toPass();
+  await arrived(page);
+  const { from, to } = await onRecord(page);
+  await gesture(page, from, { x: (from.x + to.x) / 2 + 2, y: (from.y + to.y) / 2 }, to);
+
+  const released = await turned(page);
+  expect(released).toBeGreaterThan(30);
+  await expect.poll(() => turned(page)).toBeGreaterThan(released + 30);
   // Still at last: the same twice in a row.
   let before = 0;
   await expect
@@ -302,7 +324,7 @@ test('starts the beat anew where the vinyl is tapped', async ({ page }) => {
   expect(before).toHaveLength(7);
   const { from } = await onRecord(page);
 
-  await page.mouse.click(from.x, from.y);
+  await gesture(page, from);
 
   const moment = await pressed(page);
   for (const start of await beatStarts(page)) expect(start).toBeCloseTo(moment, 0);
