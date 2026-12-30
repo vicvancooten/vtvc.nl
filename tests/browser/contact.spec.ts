@@ -87,6 +87,7 @@ test('reaches every action with the keyboard, in order, each with a ring in the 
     page.getByRole('link', { name: 'GitHub' }),
     page.getByRole('button', { name: 'Make the bird chirp' }),
     page.getByRole('link', { name: 'Robin' }),
+    page.getByRole('button', { name: "Show the artist's picture" }),
     page.getByRole('link', { name: 'Marbelune Drizzle' }),
   ]) {
     await page.keyboard.press('Tab');

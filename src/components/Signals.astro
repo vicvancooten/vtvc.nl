@@ -11,7 +11,7 @@ const { bird, record } = Astro.props;
 // What the page turns into while the cover is flipped, kept on the record for src/signals/change.ts.
 // Without a colour that was read there is none, and the page keeps the cover's.
 const artistTint = record?.artistImage ? artistTintOf({ record }) : undefined;
-const artistTheme = artistTint ? themeColours({ record }, 'artist') : undefined;
+const artistTheme = record && artistTint ? themeColours({ record }, 'artist') : undefined;
 
 // What is printed around the record's label: the site, and the album that is on.
 const album = record?.state === 'lately' ? record.title : (record?.album ?? record?.title);
@@ -103,6 +103,10 @@ const size = Math.min(6.4, 150 / [...printed].length).toFixed(2);
         }
         {/* With Lately, for the keyboard. It is always there, so that a refresh keeps the record's parts. */}
         <button class="peek" type="button" aria-label="Peek at the record" aria-pressed="false" />
+        {/* Turns the cover over for the keyboard, as a swipe does: src/signals/flip.ts. */}
+        {record.artistImage && (
+          <button class="turn" type="button" aria-label="Show the artist's picture" aria-pressed="false" />
+        )}
       </div>
       <div class="signal music">
         <svg class="icon" data-testid="note-icon" viewBox="0 0 32 28" aria-hidden="true">
@@ -323,8 +327,9 @@ const size = Math.min(6.4, 150 / [...printed].length).toFixed(2);
     cursor: grabbing;
   }
 
-  /* Lies over the cover, and shows only its focus ring. A mouse or finger goes straight through. */
-  .peek {
+  /* They lie over the cover, and show only their focus ring. A mouse or finger goes straight through. */
+  .peek,
+  .turn {
     position: absolute;
     top: 0;
     left: 0;
@@ -603,7 +608,8 @@ const size = Math.min(6.4, 150 / [...printed].length).toFixed(2);
     }
 
     .cover,
-    .peek {
+    .peek,
+    .turn {
       border-radius: 6px;
     }
   }

@@ -8,12 +8,18 @@ export const aside = () => document.querySelector<HTMLElement>('.aside')!;
  */
 export const flipped = () => aside().dataset['flipped'] !== undefined;
 /** Turns the cover back to the front. */
-export const unflip = () => delete aside().dataset['flipped'];
+export function unflip() {
+  delete aside().dataset['flipped'];
+  pressTurn();
+}
 /** Turns the cover over, or back. */
 export function toggleFlip() {
-  if (flipped()) unflip();
-  else aside().dataset['flipped'] = '';
+  if (flipped()) return unflip();
+  aside().dataset['flipped'] = '';
+  pressTurn();
 }
+/** The button that turns the cover over for the keyboard says which side shows. */
+const pressTurn = () => aside().querySelector('.turn')?.setAttribute('aria-pressed', String(flipped()));
 
 export function put(part: '.bird' | '.record' | '.music', next: HTMLElement) {
   const now = aside().querySelector<HTMLElement>(part);
@@ -51,8 +57,11 @@ export function keepTime() {
 /** Changes only what differs, so that focus stays on a link and a record keeps its place. */
 function patch(now: Element, next: Element) {
   // What the visitor turned or pressed by hand keeps its own attributes.
-  if (!now.matches('[data-by-hand], .peek')) {
-    for (const { name } of [...now.attributes]) if (!next.hasAttribute(name)) now.removeAttribute(name);
+  if (!now.matches('[data-by-hand], .peek, .turn')) {
+    for (const { name } of [...now.attributes]) {
+      // The `style` of the cover and its back is the lean towards a mouse: src/signals/touches.ts.
+      if (!next.hasAttribute(name) && !(name === 'style' && now.matches('.cover, .artist'))) now.removeAttribute(name);
+    }
     for (const { name, value } of next.attributes) {
       if (now.getAttribute(name) !== value) now.setAttribute(name, value);
     }

@@ -1,7 +1,7 @@
 /**
  * A swipe or drag across the cover turns it over, to the picture of the artist, and another turns it
- * back. The page takes the colour of whichever shows, fading as it does for a new song. A new song
- * or album shows the cover again: src/signals/change.ts.
+ * back; the keyboard has a button for it. The page takes the colour of whichever shows, fading as it
+ * does for a new song. A new song or album shows the cover again: src/signals/change.ts.
  *
  * It listens on `.aside`, so that it also works for what turns up in an open page.
  */
@@ -30,6 +30,8 @@ function turnOver() {
 
 aside.addEventListener('pointerdown', (event) => {
   press = event.button === 0 && onCover(event) ? event : undefined;
+  // So that a mouse may let go anywhere, also outside `.aside`.
+  if (press) (press.target as Element).setPointerCapture(press.pointerId);
 });
 
 aside.addEventListener('pointerup', (event) => {
@@ -44,6 +46,10 @@ aside.addEventListener('pointerup', (event) => {
 });
 
 aside.addEventListener('pointercancel', () => (press = undefined));
+
+aside.addEventListener('click', (event) => {
+  if ((event.target as Element).closest('.turn')) turnOver();
+});
 
 // Before the clicks of src/signals/touches.ts, which a swipe must not tip the cover with.
 aside.addEventListener(

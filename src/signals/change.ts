@@ -89,8 +89,8 @@ export function changeRecord(next: HTMLElement) {
   }
 
   const move = moveTo(next);
-  // A new song or album shows its cover again. Other new values leave the cover as it is.
-  if (move !== 'swap' || coverOf(aside().querySelector('.record')) !== coverOf(next.querySelector('.record'))) unflip();
+  // Right away, so that the cover turns back while the record goes in.
+  showCover(next);
   if (move === 'swap') {
     // Without a record there is nothing left to let out.
     if (!next.querySelector('.record')) stopMoving();
@@ -164,7 +164,21 @@ function moveTo(next: HTMLElement) {
   return then && playing ? 'lately' : 'swap';
 }
 
+const linkOf = (values: Element) => values.querySelector('.music .link')?.getAttribute('href');
+
+/**
+ * A new song or album shows its cover again, and so does one without a picture of the artist, which
+ * has no back to show. Other new values leave the cover as it is.
+ */
+function showCover(next: HTMLElement) {
+  const record = next.querySelector('.record');
+  const same = linkOf(aside()) === linkOf(next) && coverOf(aside().querySelector('.record')) === coverOf(record);
+  if (!same || !record?.querySelector('.artist')) unflip();
+}
+
 function swap(next: HTMLElement) {
+  // Again, because a swipe may have turned the cover while the record went in.
+  showCover(next);
   // Music ends a peek, so that Lately starts again with the record inside.
   if (next.querySelector('.now-playing')) endPeek();
   put('.record', next);
@@ -210,6 +224,7 @@ function colour(to: Colours) {
 /** A swap without a sweep, which also ends one that is still under way in an older colour. */
 function swapAtOnce(next: HTMLElement) {
   const { style } = document.body;
+  showCover(next);
   const wanted = coloursOf(coverColoursOf(next), next.querySelector('.record'));
   const differs = (['tint', 'strength'] as const).some((name) => (wanted[name] ?? '') !== style.getPropertyValue(`--${name}`));
   if (differs) endSweep();

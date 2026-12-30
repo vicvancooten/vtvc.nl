@@ -175,7 +175,7 @@ test('tips the cover and lets notes fly out of it when it is clicked, and clears
 });
 
 /** The transform a thing is leaning with right now. */
-const leaning = (page: Page, thing: ReturnType<Page['locator']>) => thing.evaluate((el) => (el as HTMLElement).style.transform);
+const leaning = (thing: ReturnType<Page['locator']>) => thing.evaluate((el) => (el as HTMLElement).style.transform);
 
 test('leans the photo and the cover towards a mouse pointing at them, and lets go', async ({ page }) => {
   await page.goto('/?signals=playing');
@@ -186,11 +186,11 @@ test('leans the photo and the cover towards a mouse pointing at them, and lets g
   for (const thing of [photo, cover]) {
     const box = (await thing.boundingBox())!;
     await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.5);
-    expect(await leaning(page, thing)).toMatch(/rotateY\(\d/);
+    expect(await leaning(thing)).toMatch(/rotateY\(\d/);
     await page.mouse.move(box.x + box.width * 0.1, box.y + box.height * 0.5);
-    expect(await leaning(page, thing)).toMatch(/rotateY\(-\d/);
+    expect(await leaning(thing)).toMatch(/rotateY\(-\d/);
     await page.mouse.move(5, 5);
-    expect(await leaning(page, thing)).toBe('');
+    expect(await leaning(thing)).toBe('');
   }
 });
 
@@ -260,6 +260,97 @@ test('does not flip a cover that has no artist picture', async ({ page }) => {
   await page.mouse.up();
 
   await expect(page.locator('.aside')).not.toHaveAttribute('data-flipped');
+  await expect(turnButton(page)).toHaveCount(0);
+});
+
+const turnButton = (page: Page) => page.getByRole('button', { name: "Show the artist's picture" });
+
+/** Drags across the cover with the mouse, by default from its left to its right. */
+async function swipe(page: Page, to?: number) {
+  const box = (await page.getByTestId('cover').boundingBox())!;
+  const y = box.y + box.height / 2;
+  const from = to === undefined || to > box.x ? box.x + 20 : box.x + box.width - 20;
+  await page.mouse.move(from, y);
+  await page.mouse.down();
+  await page.mouse.move(to ?? box.x + box.width - 20, y, { steps: 6 });
+  await page.mouse.up();
+}
+
+test('flips the cover with a drag that is let go of far beside it', async ({ page }) => {
+  await page.goto('/?signals=playing');
+  await arrived(page);
+
+  // The other column of the page, where the words are.
+  await swipe(page, 40);
+
+  await expect(page.locator('.aside')).toHaveAttribute('data-flipped', '');
+});
+
+for (const [situation, title] of [
+  ['same-album', 'Teapot Reprise'],
+  ['no-picture', 'Saucer Interlude'],
+] as const) {
+  test(`shows the cover again for a new song with the same cover: ${situation}`, async ({ page }) => {
+    const now = await open(page);
+    await arrived(page);
+    await swipe(page);
+    // Other new values leave the cover as it is.
+    now.answer = 'signals=no-birds';
+    await next(page, now);
+    await expect(page.locator('.aside')).toHaveAttribute('data-flipped', '');
+
+    now.answer = `signals=${situation}`;
+    await next(page, now);
+
+    await expect(page.getByRole('link', { name: title })).toBeVisible();
+    await expect(page.locator('.aside')).not.toHaveAttribute('data-flipped');
+  });
+}
+
+test('shows the new cover when the old one is swiped while the record goes in', async ({ page }) => {
+  const now = await open(page, 'changing&step=0');
+  await arrived(page);
+  // Slows everything that moves, so that the record takes seconds to go in.
+  const browser = await page.context().newCDPSession(page);
+  await browser.send('Animation.enable');
+  await browser.send('Animation.setPlaybackRate', { playbackRate: 0.02 });
+
+  now.answer = 'signals=changing&step=1';
+  await next(page, now);
+  await swipe(page);
+  await expect(page.locator('.aside')).toHaveAttribute('data-record', 'in');
+  await expect(page.locator('.aside')).toHaveAttribute('data-flipped', '');
+
+  await browser.send('Animation.setPlaybackRate', { playbackRate: 1 });
+  await expect(page.getByRole('link', { name: 'Kitestring Vellamy' })).toBeVisible();
+  await expect(page.locator('.aside')).not.toHaveAttribute('data-flipped');
+});
+
+test('turns the cover over and back with the keyboard, also after new values', async ({ page }) => {
+  const now = await open(page, 'lately');
+  const turn = turnButton(page);
+  const aside = page.locator('.aside');
+
+  for (let presses = 0; presses < 20; presses++) {
+    await page.keyboard.press('Tab');
+    if (await turn.evaluate((button) => button === document.activeElement)) break;
+  }
+  await expect(turn).toBeFocused();
+  await expect(turn).toHaveCSS('outline-style', 'solid');
+  await page.keyboard.press('Enter');
+
+  await expect(aside).toHaveAttribute('data-flipped', '');
+  await expect(turn).toHaveAttribute('aria-pressed', 'true');
+  // Turning the cover over leaves the record in its sleeve.
+  await expect(page.getByRole('button', { name: 'Peek at the record' })).toHaveAttribute('aria-pressed', 'false');
+
+  await next(page, now);
+  await expect(turn).toBeFocused();
+  await expect(turn).toHaveAttribute('aria-pressed', 'true');
+
+  await page.keyboard.press('Space');
+  await expect(aside).not.toHaveAttribute('data-flipped');
+  await expect(turn).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('keeps the photo and cover still with reduced motion', async ({ page }) => {
@@ -271,7 +362,7 @@ test('keeps the photo and cover still with reduced motion', async ({ page }) => 
   await page.getByTestId('cover').click();
 
   expect(await seen(page)).toEqual([]);
-  expect(await leaning(page, page.getByTestId('cover'))).toBe('');
+  expect(await leaning(page.getByTestId('cover'))).toBe('');
   await expect(page.locator('.note')).toHaveCount(0);
 });
 

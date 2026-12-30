@@ -296,8 +296,10 @@ describe("the artist's picture of Lately", () => {
     spotify.artist = pictured;
   });
 
-  it("is on the page right after Vic signs in, for the album's first artist", async () => {
+  it("is on the page from the first check after Vic signs in, for the album's first artist", async () => {
     await connect();
+    // An open page's request makes that check. The first response of a page waits for none.
+    await answerTo('/signals');
 
     for (const path of ['/', '/signals']) {
       const html = await answerTo(path);
@@ -344,6 +346,7 @@ describe("the artist's picture of Lately", () => {
 
   it('is dropped when the album is by another artist, and not when it is the same', async () => {
     await connect();
+    await answerTo('/signals');
     expect(await answerTo('/')).toContain(`src="${picture}-320"`);
 
     tops(top('Sprocket Lullabies', { artists: [{ id: 'made-up-fennick', name: 'Fennick Mollusco' }] }));

@@ -49,6 +49,23 @@ const colourless: RecordSignal = {
   hue: null,
 };
 
+// The next song on the same album, so with the same cover, and one whose artist has no picture.
+const sameAlbum: RecordSignal = {
+  ...playing,
+  title: 'Teapot Reprise',
+  link: 'https://open.spotify.com/track/made-up-same-album',
+};
+
+const noPicture: RecordSignal = {
+  state: 'now-playing',
+  title: 'Saucer Interlude',
+  artist: 'Fennick Mollusco',
+  link: 'https://open.spotify.com/track/made-up-no-picture',
+  cover: picture(playingCover),
+  hue: 355,
+  tempo: 120,
+};
+
 const long: Signals = {
   bird: { name: 'Greater White-fronted Goose', speciesToday: 128 },
   record: {
@@ -96,6 +113,8 @@ const situations = new Map<string, Signals>([
   ['no-record', { bird }],
   ['no-species-today', { bird: { ...bird, speciesToday: 0 }, record: playing }],
   ['colourless', { bird, record: colourless }],
+  ['same-album', { bird, record: sameAlbum }],
+  ['no-picture', { bird, record: noPicture }],
   ['long', long],
   ['empty', {}],
 ]);
