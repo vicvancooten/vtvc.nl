@@ -23,7 +23,7 @@ const quietKey = 'reccobeats:quietUntil';
 const quietUnsaid = 60 * minute;
 
 /** The track as it may be shown: with its tempo and the cover's hue, as far as they are known. */
-type Shown = Music & { tempo?: number; hue?: number };
+type Shown = Music & { tempo?: number; hue?: number | null };
 /** What Spotify says is playing. */
 type PlayingTrack = NonNullable<Awaited<ReturnType<typeof nowPlaying>>>;
 
@@ -33,8 +33,8 @@ interface Playing {
   trackId?: string | undefined;
   /** Beats per minute, once ReccoBeats has said. */
   tempo?: number | undefined;
-  /** The cover's hue. Left out when it has no clear colour, and until that is known. */
-  hue?: number | undefined;
+  /** The cover's hue, or null when it has no clear colour. Left out until that is known. */
+  hue?: number | null | undefined;
   /** When Spotify last said that this was playing. */
   confirmedAt: number;
   /** When the first check failed, of those since the last that got an answer. */

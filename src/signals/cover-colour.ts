@@ -15,7 +15,10 @@ const coloured = 0.045;
  */
 const warm = { from: 45, to: 110, coloured: 0.1 };
 
-/** The hue of the cover at `address` in degrees of OKLCH. None when it can't be loaded or read. */
+/**
+ * The hue of the cover at `address` in degrees of OKLCH, or null when it has no clear colour.
+ * Undefined when it can't be loaded or read.
+ */
 export async function coverHue(address: string) {
   try {
     const response = await fetch(address, { signal: AbortSignal.timeout(5_000) });
@@ -57,7 +60,7 @@ const linear = Float64Array.from({ length: 256 }, (_, value) => {
   return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 });
 
-/** RGBA bytes to a hue, or none when under 1% of the pixels have a clear colour. */
+/** RGBA bytes to a hue, or null when under 1% of the pixels have a clear colour. */
 function hueOf(pixels: Uint8ClampedArray) {
   // Per 5 degrees: the chroma found there, and the sum of where it points.
   const weight = new Float64Array(72);
@@ -85,7 +88,7 @@ function hueOf(pixels: Uint8ClampedArray) {
     towardsB[bin]! += B;
     kept++;
   }
-  if (kept < 0.01 * (pixels.length / 4)) return undefined;
+  if (kept < 0.01 * (pixels.length / 4)) return null;
 
   // The strongest of 36 bins of 10 degrees, with its neighbours counting along.
   const at = (bin: number) => {

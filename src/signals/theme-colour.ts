@@ -9,6 +9,8 @@ import type { Signals } from './types.ts';
 const green = 166;
 
 export function themeColours({ record }: Signals) {
-  const hue = record?.hue ?? green;
-  return { light: `oklch(0.92 0.04 ${hue})`, dark: `oklch(0.19 0.045 ${hue})` };
+  // Null is a cover without a clear colour, which leaves no chroma.
+  const grey = record?.hue === null;
+  const hue = record?.hue ?? (grey ? 0 : green);
+  return { light: `oklch(0.92 ${grey ? 0 : 0.04} ${hue})`, dark: `oklch(0.19 ${grey ? 0 : 0.045} ${hue})` };
 }

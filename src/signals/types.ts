@@ -19,8 +19,11 @@ export type RecordSignal = {
   link: string;
   /** Where the cover is loaded from. */
   cover: string;
-  /** The cover's hue in degrees of OKLCH. Left out when the cover has no clear colour. */
-  hue?: number;
+  /**
+   * The cover's hue in degrees of OKLCH, or null when the cover has no clear colour. Left out when the
+   * cover couldn't be read.
+   */
+  hue?: number | null;
 } & (
   | {
       state: 'now-playing';

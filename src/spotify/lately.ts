@@ -16,8 +16,8 @@ const askedKey = 'spotify:lately-asked';
 
 interface Kept {
   music: Music;
-  /** The cover's hue. Left out when it has no clear colour, or couldn't be read. */
-  hue?: number | undefined;
+  /** The cover's hue, or null when it has no clear colour. Left out when it couldn't be read. */
+  hue?: number | null | undefined;
   /** When Spotify last said that this was Lately. */
   checkedAt: number;
 }
@@ -39,8 +39,9 @@ export async function keepLately(
   }
   const { music, thumbnail } = album;
   const before = kv.get<Kept>(key);
-  // A cover without a known hue is tried again the next day.
-  const hue = (before?.music.cover === music.cover ? before.hue : undefined) ?? (await coverHue(thumbnail));
+  // A cover that couldn't be read is tried again the next day.
+  const known = before?.music.cover === music.cover ? before.hue : undefined;
+  const hue = known !== undefined ? known : await coverHue(thumbnail);
   if (holds()) kv.put<Kept>(key, { music, hue, checkedAt: Date.now() });
 }
 
@@ -72,7 +73,7 @@ export class Lately {
   }
 
   /** What may be shown now. The limit follows the clock, so it needs no check. */
-  shown(): (Music & { hue?: number }) | undefined {
+  shown(): (Music & { hue?: number | null }) | undefined {
     const kept = this.#kv.get<Kept>(key);
     if (!kept || tooOld(kept)) return undefined;
     const { music, hue } = kept;

@@ -39,6 +39,7 @@ const colourless: RecordSignal = {
   artist: 'The Grebulon Sisters',
   link: 'https://open.spotify.com/track/made-up',
   cover: picture(colourlessCover),
+  hue: null,
 };
 
 const long: Signals = {

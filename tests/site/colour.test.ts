@@ -38,11 +38,12 @@ async function connect() {
   return vic;
 }
 
-/** The title and the hue of the first response. No hue is CV green. */
+/** The title and the hue of the first response. No hue is CV green, and 'grey' is no chroma. */
 async function page() {
   const html = await answerTo('/');
   const [, hue] = html.match(/<body style="--tint: oklch\(0\.5 0\.4 (\d+)\)/) ?? [];
   const [, title] = html.match(/data-testid="words".*?<b[^>]*>([^<]+)</s) ?? [];
+  if (html.includes('<body style="--tint: oklch(0.5 0 0)')) return { title, hue: 'grey' };
   return { title, hue: hue === undefined ? undefined : Number(hue) };
 }
 
@@ -120,13 +121,13 @@ describe('the cover decides the page colour', () => {
     ['black-and-white', 'blackAndWhite'],
     ['cream', 'cream'],
     ['sepia', 'sepia'],
-  ])('and leaves it CV green with a %s cover', async (_, cover) => {
+  ])('and turns grey with a %s cover', async (_, cover) => {
     await connect();
     spotify.cover = picture(cover);
 
     await keepOpen(15 * seconds);
 
-    expect(await page()).toEqual({ title: 'Marbelune Drizzle', hue: undefined });
+    expect(await page()).toEqual({ title: 'Marbelune Drizzle', hue: 'grey' });
     expect(fetched()).toHaveLength(1);
   });
 });
@@ -156,6 +157,13 @@ describe('the cover of Lately', () => {
 
     expect(fetched().map((request) => request.url)).toEqual(['https://i.scdn.co/image/made-up-64']);
     expect((await page()).hue).toBeDefined();
+  });
+
+  it('turns the page grey when it has no clear colour', async () => {
+    spotify.cover = picture('blackAndWhite');
+    await connect();
+
+    expect(await page()).toEqual({ title: 'Umbrella Weather', hue: 'grey' });
   });
 
   it("leaves it CV green when it can't be loaded, and is tried again the next day", async () => {
@@ -217,10 +225,10 @@ describe('a new cover', () => {
     }
   });
 
-  it.each<[string, () => Response]>([
-    ['is colourless', picture('blackAndWhite')],
-    ["can't be loaded", () => new Response('Away', { status: 503 })],
-  ])('never gets the colour of the one before, when it %s', async (_, cover) => {
+  it.each<[string, () => Response, hue: string | undefined]>([
+    ['is colourless', picture('blackAndWhite'), 'grey'],
+    ["can't be loaded", () => new Response('Away', { status: 503 }), undefined],
+  ])('never gets the colour of the one before, when it %s', async (_, cover, hue) => {
     await connect();
     spotify.cover = picture('red');
     await keepOpen(15 * seconds);
@@ -229,7 +237,7 @@ describe('a new cover', () => {
     plays(otherTrack('Sprocket Lullaby'), cover);
     await keepOpen(15 * seconds);
 
-    expect(await page()).toEqual({ title: 'Sprocket Lullaby', hue: undefined });
+    expect(await page()).toEqual({ title: 'Sprocket Lullaby', hue });
   });
 
   it('appears together with its track: until then the one before stays', async () => {
