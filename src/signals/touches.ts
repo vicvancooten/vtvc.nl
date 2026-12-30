@@ -1,13 +1,13 @@
 /**
  * Small rewards for curious visitors: the bird hops and chirps, the photo wobbles, the cover tips
  * and lets out notes, the record with Lately peeks out of its sleeve, and a playing record can be
- * spun by hand.
+ * spun by hand, or tapped to set the beat.
  *
  * Everything listens on `.aside`, so that it also works for what turns up in an open page.
  */
 
 import { lively, reduced } from './motion.ts';
-import { aside as findAside } from './swap.ts';
+import { aside as findAside, beatFrom } from './swap.ts';
 
 const aside = findAside();
 
@@ -194,8 +194,13 @@ aside.addEventListener('click', (event) => {
  * Spinning by hand: the record turns along with the pointer, and coasts when let go. It turns on a
  * layer of its own, so the record's own turning carries on underneath.
  */
-/** The pointer that holds the record, and the record it holds. */
-let holding: { on: Element; id: number; at: number; time: number; speed: number } | undefined;
+/**
+ * The pointer that holds the record, the record it holds, and the press that took hold of it: when,
+ * where, and whether it has been dragged since.
+ */
+let holding:
+  | { on: Element; id: number; at: number; time: number; speed: number; press: PointerEvent; dragged: boolean }
+  | undefined;
 let coasting = 0;
 
 /** Where the pointer is, in degrees around the middle of the record. */
@@ -220,7 +225,15 @@ aside.addEventListener('pointerdown', (event) => {
   event.preventDefault();
   cancelAnimationFrame(coasting);
   vinyl.setPointerCapture(event.pointerId);
-  holding = { on: vinyl, id: event.pointerId, at: around(vinyl, event), time: event.timeStamp, speed: 0 };
+  holding = {
+    on: vinyl,
+    id: event.pointerId,
+    at: around(vinyl, event),
+    time: event.timeStamp,
+    speed: 0,
+    press: event,
+    dragged: false,
+  };
 });
 
 aside.addEventListener('pointermove', (event) => {
@@ -233,11 +246,17 @@ aside.addEventListener('pointermove', (event) => {
   holding.speed = degrees / Math.max(1, event.timeStamp - holding.time);
   holding.at = at;
   holding.time = event.timeStamp;
+  // Further than a finger wobbles on a tap.
+  const { clientX, clientY } = holding.press;
+  holding.dragged ||= Math.hypot(event.clientX - clientX, event.clientY - clientY) > 6;
 });
 
 function release(event: PointerEvent) {
   if (holding?.id !== event.pointerId) return;
   let { speed } = holding;
+  const { press, dragged } = holding;
+  // A tap sets the beat, from the moment it came down. Holding the record still does not.
+  if (event.type === 'pointerup' && !dragged && event.timeStamp - press.timeStamp < 500) beatFrom(press.timeStamp);
   // Held still before letting go.
   const still = event.timeStamp - holding.time > 80;
   holding = undefined;

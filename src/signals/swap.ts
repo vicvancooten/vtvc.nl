@@ -12,11 +12,23 @@ export function put(part: '.bird' | '.record' | '.music', next: HTMLElement) {
   else aside().insertBefore(then, part === '.bird' ? aside().querySelector('picture')!.nextSibling : null);
 }
 
-/** What turned up later, such as a new bird, moves on the same beat as the record. */
-export function keepTime() {
-  const beats = document
+/** Everything that moves on the beat. */
+const onTheBeat = () =>
+  document
     .getAnimations()
     .filter((animation) => animation instanceof CSSAnimation && /(bump|ring|nod)$/.test(animation.animationName));
+
+/**
+ * Starts the beat anew at `moment`, on the page's clock. The tempo is that of the music, so a visitor
+ * who taps along brings the page in step with it.
+ */
+export function beatFrom(moment: number) {
+  for (const animation of onTheBeat()) animation.startTime = moment;
+}
+
+/** What turned up later, such as a new bird, moves on the same beat as the record. */
+export function keepTime() {
+  const beats = onTheBeat();
   // One that only starts now has no start time yet, and then they all start together.
   const start = beats.find((animation) => animation.startTime !== null)?.startTime;
   if (start == null) return;

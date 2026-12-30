@@ -21,6 +21,7 @@ What a person still has to look at, because a test can't judge it. Each ticket a
 - [ ] A click or tap on the photo and on the cover feels good, on a laptop and a real phone, light and dark.
 - [ ] The one-column layout on a real phone, light and dark, in every `?signals=` situation: it feels centred and calm, and the step sideways of the cover when music starts or stops is smooth.
 - [ ] On the deployed site, install it from the browser's menu on a phone (Android and iPhone) and a laptop: the icon looks right, it opens in a window of its own, and links to elsewhere open in the browser.
+- [ ] With music you know playing, tap the vinyl on the beat, on a real phone and with a mouse: the rings and the bump follow the music from there.
 - [ ] `?signals=lately` on a real phone: a tap lets the record peek out and another puts it back. (#40)
 - [ ] `?signals=playing` on a real phone, also an iPhone: the strip of record beside the cover is easy to grab and coasts nicely, and a swipe anywhere else on the Record scrolls the page. (#40)
 - [ ] Once `vtvc.nl` is attached: a link sent in WhatsApp, Slack or LinkedIn shows the name, the description and the share image. (#44)

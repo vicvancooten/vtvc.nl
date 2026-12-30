@@ -59,10 +59,8 @@ async function spin(page: Page) {
   const { from, to } = await onRecord(page);
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
-  await page.mouse.move(from.x + ((to.x - from.x) * 3) / 4, from.y + ((to.y - from.y) * 3) / 4, { steps: 3 });
-  // Sent together: a busy machine could otherwise leave the pointer resting before it lets go, which
-  // is not a flick.
-  await Promise.all([page.mouse.move(to.x, to.y), page.mouse.up()]);
+  await page.mouse.move(to.x, to.y, { steps: 4 });
+  await page.mouse.up();
 }
 
 test('chirps without a sound when the bird is clicked', async ({ page }) => {
@@ -200,11 +198,13 @@ test('lets the record peek out with the keyboard, also after new values', async 
 test('spins the record by hand, which coasts to a stop and spins on', async ({ page }) => {
   await page.goto('/?signals=playing');
 
-  await spin(page);
-
-  const released = await turned(page);
-  expect(released).toBeGreaterThan(30);
-  await expect.poll(() => turned(page)).toBeGreaterThan(released + 30);
+  // A busy machine can leave the pointer resting before it lets go, which is not a flick: again then.
+  await expect(async () => {
+    await spin(page);
+    const released = await turned(page);
+    expect(released).toBeGreaterThan(30);
+    await expect.poll(() => turned(page), { timeout: 1000 }).toBeGreaterThan(released + 30);
+  }).toPass();
   // Still at last: the same twice in a row.
   let before = 0;
   await expect
@@ -275,6 +275,53 @@ test('starts a record that comes back from where it is, not from where the last 
 
   expect(await turned(page)).toBeCloseTo(40, 0);
   await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
+/** When each thing that moves on the beat started, on the page's clock. */
+const beatStarts = (page: Page) =>
+  page.evaluate(() =>
+    document
+      .getAnimations()
+      .filter((animation) => animation instanceof CSSAnimation && /(bump|ring|nod)$/.test(animation.animationName))
+      .map((animation) => Number(animation.startTime)),
+  );
+
+/** Notes when the last press came down. */
+const notePresses = (page: Page) =>
+  page.evaluate(() =>
+    document.addEventListener('pointerdown', (event) => Object.assign(window, { pressed: event.timeStamp }), true),
+  );
+const pressed = (page: Page) => page.evaluate(() => (window as unknown as { pressed: number }).pressed);
+
+test('starts the beat anew where the vinyl is tapped', async ({ page }) => {
+  await page.goto('/?signals=playing');
+  await arrived(page);
+  await notePresses(page);
+  const before = await beatStarts(page);
+  // The bump, four rings and two nodding icons.
+  expect(before).toHaveLength(7);
+  const { from } = await onRecord(page);
+
+  await page.mouse.click(from.x, from.y);
+
+  const moment = await pressed(page);
+  for (const start of await beatStarts(page)) expect(start).toBeCloseTo(moment, 0);
+  expect(before[0]).not.toBeCloseTo(moment, 0);
+});
+
+test('leaves the beat be when the record is dragged, or held still', async ({ page }) => {
+  await page.goto('/?signals=playing');
+  await arrived(page);
+  const before = await beatStarts(page);
+
+  await spin(page);
+  const { from } = await onRecord(page);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.waitForTimeout(600);
+  await page.mouse.up();
+
+  expect(await beatStarts(page)).toEqual(before);
 });
 
 test('does not turn the record with Lately', async ({ page }) => {
